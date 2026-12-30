@@ -4,6 +4,7 @@ import { lepasSemua } from '../game/masukan'
 import { KURSI, MEJA, MEJA_MAKAN } from '../game/peta'
 import { buatSim, kosongkanNampan, type Kejadian, type Karyawan, type Sim, type StatusPelanggan } from '../game/sim'
 import { berikutnya } from '../game/upgrade'
+import { useSetelan } from './setelan'
 import { muat, simpan, SIMPANAN_BARU, type Simpanan } from './simpan'
 
 export interface TampilPelanggan {
@@ -74,6 +75,9 @@ export const useGame = create<GameState>((set) => ({
   setIkon: (ikon) => set({ ikon }),
 }))
 
+/** False di layar rekap dan toko, dan waktu setting terbuka. */
+export const permainanJalan = () => useGame.getState().layar === 'main' && !useSetelan.getState().terbuka
+
 function catat(simpanan: Simpanan) {
   useGame.setState({ simpanan, gagalSimpan: !simpan(simpanan) })
 }
@@ -88,6 +92,11 @@ export function tutupHari() {
   // Jempolnya mungkin masih menempel waktu layarnya berganti.
   lepasSemua()
   useGame.setState({ layar: 'rekap' })
+}
+
+export function bukaSetelan(terbuka: boolean) {
+  lepasSemua()
+  useSetelan.setState({ terbuka })
 }
 
 export const bukaToko = () => useGame.setState({ layar: 'toko' })

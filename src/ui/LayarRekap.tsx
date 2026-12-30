@@ -20,20 +20,27 @@ export function LayarRekap() {
   const kemarin = riwayat.at(-2)
   const beda = kemarin ? r.penghasilan - kemarin.penghasilan : 0
   const total = riwayat.reduce((a, x) => ({ masuk: a.masuk + x.penghasilan, keluar: a.keluar + x.belanja }), { masuk: 0, keluar: 0 })
+  const kepala = (
+    <>
+      <p className="text-lg leading-6 font-semibold">Penghasilan hari ini</p>
+      <p className="font-judul text-3xl leading-10 tabular-nums">{rupiah(r.penghasilan)}</p>
+      {kemarin && (
+        <p className={`text-base leading-5 font-bold ${beda >= 0 ? 'text-[#7dffa6]' : 'text-[#ff9c8e]'}`}>
+          {beda === 0 ? 'Sama dengan kemarin' : beda > 0 ? `Naik ${rupiah(beda)} dari kemarin` : `Turun ${rupiah(-beda)} dari kemarin`}
+        </p>
+      )}
+      <p className="mt-3 text-lg leading-6 font-semibold">Uang kamu sekarang</p>
+      <p className="font-judul text-2xl leading-8 text-kuning tabular-nums">{rupiah(uang)}</p>
+    </>
+  )
   return (
-    <Lembar judul={`Hari ${r.hari} selesai!`} tombol="Belanja upgrade" onTombol={bukaToko}>
-      <div className="rounded-3xl bg-krem p-5 text-malam">
-        <p className="text-lg leading-6 font-semibold">Penghasilan hari ini</p>
-        <p className="font-judul text-4xl leading-12 tabular-nums">{rupiah(r.penghasilan)}</p>
-        {kemarin && (
-          <p className={`text-base font-bold ${beda >= 0 ? 'text-[#14693a]' : 'text-[#a8261a]'}`}>
-            {beda === 0 ? 'Sama dengan kemarin' : beda > 0 ? `Naik ${rupiah(beda)} dari kemarin` : `Turun ${rupiah(-beda)} dari kemarin`}
-          </p>
-        )}
-        <dl className="mt-3">
-          <Baris nama="Jualan" nilai={rupiah(r.jualan)} />
+    <Lembar judul={`Hari ${r.hari} selesai!`} tombol="Belanja upgrade" onTombol={bukaToko} kepala={kepala}>
+      <div className="rounded-3xl bg-krem px-5 py-4 text-malam">
+        <dl>
+ <Baris nama="Jualan" nilai={rupiah(r.jualan)} />
           <Baris nama="Tip" nilai={rupiah(r.tip)} />
           {r.kembalian > 0 && <Baris nama="Uang dikembalikan" nilai={rupiah(-r.kembalian)} />}
+          <Baris tebal nama="Penghasilan" nilai={rupiah(r.penghasilan)} />
           <Baris nama="Belanja upgrade" nilai={rupiah(-r.belanja)} />
           <Baris tebal nama="Sisa hari ini" nilai={rupiah(r.penghasilan - r.belanja)} />
         </dl>
@@ -51,10 +58,6 @@ export function LayarRekap() {
           </div>
         ))}
       </dl>
-
-      <p className="mt-4 flex items-baseline justify-between gap-3 text-lg">
-        Uang kamu sekarang <span className="font-judul text-xl text-kuning tabular-nums">{rupiah(uang)}</span>
-      </p>
 
       {riwayat.length > 1 && (
         <>

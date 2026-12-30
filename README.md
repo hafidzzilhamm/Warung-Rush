@@ -14,7 +14,7 @@ npm run preview  # coba hasil build
 npm test         # tes logika permainan
 ```
 
-Kontrol HP: jempol kiri untuk jalan, geser layar untuk memutar kamera, tombol oranye untuk aksi. Di laptop: WASD atau panah, geser mouse, lalu E atau spasi.
+Permainan selalu landscape: kalau HP dipegang tegak, layarnya otomatis tampil miring. Kontrol HP: jempol kiri untuk jalan, geser layar untuk memutar kamera, tombol oranye untuk aksi. Di laptop: WASD atau panah, geser mouse, lalu E atau spasi.
 
 Buka alamat `Local` di laptop. Untuk HP, sambungkan ke Wi-Fi yang sama lalu buka alamat `Network` yang muncul di terminal.
 
@@ -37,7 +37,8 @@ Buka alamat `Local` di laptop. Untuk HP, sambungkan ke Wi-Fi yang sama lalu buka
 - [x] 1. Warung, model prosedural, tekstur PBR
 - [x] 2. Dunia orang ketiga dan permainan inti (dikerjakan sendiri)
 - [x] 3. Sistem hari dan rekap, karyawan, upgrade, meja tambahan, menu baru, simpan otomatis
-- [ ] 4. Refleksi, bloom, volumetric light, color grading, preset grafis
-- [ ] 5. Animasi, suara, menu dan pengaturan, tes, optimasi
+- [x] Tambahan: keramaian lewat upgrade promosi, selalu landscape, menu setting
+- [ ] 4. Refleksi, bloom, volumetric light, color grading, dan efeknya per preset grafis
+- [ ] 5. Animasi, suara, menu utama, tes, optimasi
 
 `three` ditahan di 0.187 karena `postprocessing` 6.39 baru mendukung three di bawah 0.188.

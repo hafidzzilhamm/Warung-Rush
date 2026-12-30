@@ -7,6 +7,7 @@ export const gelembung = new Map<number, HTMLElement>()
 export const barSabar = new Set<{ id: number; el: HTMLElement }>()
 export const cincinAksi: { el: SVGCircleElement | null } = { el: null }
 
+export const fpsLayar: { el: HTMLElement | null } = { el: null }
 export const jamHari: { teks: HTMLElement | null; isi: HTMLElement | null } = { teks: null, isi: null }
 
 /** Waktu simulasi jadi jam dinding, dibulatkan ke 10 menit. */
@@ -50,7 +51,7 @@ export function perbaruiLapisan(camera: Camera, w: number, h: number) {
     const skala = Math.max(0.72, Math.min(1, 6.5 / jauh))
     el.style.visibility = 'visible'
     el.style.zIndex = String(100 - Math.round(jauh * 4))
-    el.style.transform = `translate(${t.x.toFixed(1)}px, ${Math.max(150, t.y).toFixed(1)}px) translate(-50%, -100%) scale(${skala.toFixed(3)})`
+    el.style.transform = `translate(${t.x.toFixed(1)}px, ${Math.max(186, t.y).toFixed(1)}px) translate(-50%, -100%) scale(${skala.toFixed(3)})`
   }
   for (const { id, el } of barSabar) {
     const s = Math.max(0, sim.pelanggan.find((x) => x.id === id)?.sabar ?? 0)
@@ -68,6 +69,6 @@ export function perbaruiLapisan(camera: Camera, w: number, h: number) {
     const u = (kini - m.lahir) / 1500
     const t = proyeksi(camera, m.x, m.y + u * 0.7, m.z, w, h)
     m.el.style.opacity = t ? String(Math.min(1, 2.4 * (1 - u))) : '0'
-    if (t) m.el.style.transform = `translate(${t.x}px, ${Math.max(140, t.y)}px) translate(-50%, -50%)`
+    if (t) m.el.style.transform = `translate(${t.x}px, ${Math.max(110, t.y)}px) translate(-50%, -50%)`
   }
 }

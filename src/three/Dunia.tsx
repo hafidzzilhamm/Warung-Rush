@@ -2,12 +2,14 @@ import { Canvas } from '@react-three/fiber'
 import { ACESFilmicToneMapping, PCFShadowMap } from 'three'
 import { GRAFIS } from '../config'
 import { useApp } from '../store/app'
+import { tingkatGrafis, useSetelan } from '../store/setelan'
 import { dunia, useGame } from '../store/game'
 import { kamera } from '../game/masukan'
 import { langkah } from '../game/sim'
 import { Cahaya } from './scene/Cahaya'
 import { Dapur } from './scene/Dapur'
 import { Jalan } from './scene/Jalan'
+import { Kualitas } from './scene/Kualitas'
 import { Mesin } from './scene/Mesin'
 import { Pemain, SemuaKaryawan, SemuaPelanggan } from './scene/Orang'
 import { Penunjuk } from './scene/Penunjuk'
@@ -16,18 +18,27 @@ import { Warung } from './scene/Warung'
 
 export function Dunia() {
   const siap = useApp((s) => s.setSiap)
+  const tingkat = useSetelan(tingkatGrafis)
+  // Di balik layar rekap, toko, dan setting gambarnya diam, jadi HP tidak usah kerja terus.
+  const sudahSiap = useApp((s) => s.siap)
+  const jeda = useSetelan((s) => s.terbuka)
+  const diam = useGame((s) => s.layar !== 'main') || jeda
   return (
     <Canvas
       shadows={{ type: PCFShadowMap }}
-      dpr={[1, GRAFIS.pixelRatioMaks]}
+      frameloop={sudahSiap && diam ? 'demand' : 'always'}
+      dpr={[1, GRAFIS.tingkat[tingkat].pixelRatio]}
+      // Ukuran asli elemen, karena panggungnya bisa sedang diputar 90 derajat.
+      resize={{ offsetSize: true }}
       gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: ACESFilmicToneMapping, toneMappingExposure: GRAFIS.exposure }}
       onCreated={(s) => {
         // Buat ngukur dan ngetes dari luar. Tidak ikut di hasil build biasa.
-        if (import.meta.env.DEV || import.meta.env.MODE === 'uji') Object.assign(window, { __r3f: s, __dunia: dunia, __game: useGame, __kamera: kamera, __langkah: langkah })
+        if (import.meta.env.DEV || import.meta.env.MODE === 'uji') Object.assign(window, { __r3f: s, __dunia: dunia, __game: useGame, __setelan: useSetelan, __kamera: kamera, __langkah: langkah })
       }}
     >
       <color attach="background" args={['#0a1230']} />
       <fogExp2 attach="fog" args={['#121c42', 0.032]} />
+      <Kualitas />
       <Mesin />
       <Cahaya />
       <Jalan />

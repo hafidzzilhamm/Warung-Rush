@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BINTANG, HARI, MENU, PELANGGAN, UPGRADE } from '../config'
+import { rapikanSetelan, SETELAN_BAWAAN } from '../store/setelan'
 import { rapikan, SIMPANAN_BARU } from '../store/simpan'
 import { cariJalan } from './navigasi'
 import { KASIR } from './peta'
@@ -97,16 +98,26 @@ describe('permainan inti', () => {
 const SEMUA = Object.fromEntries(UPGRADE.map((u) => [u.id, u.tingkat.length])) as Tingkat
 
 describe('hari', () => {
-  it('paling ramai di tengah hari dan makin ramai tiap hari', () => {
+  it('paling ramai di tengah hari, dan promosi yang bikin makin ramai, bukan nomor harinya', () => {
     const [pagi, tengah, akhir] = [0, 0.5, 1].map((t) => keramaian(1, t * HARI.durasi)) as [number, number, number]
     expect(tengah).toBeGreaterThan(pagi * 2)
     expect(tengah).toBeGreaterThan(akhir * 2)
-    expect(keramaian(5, 0)).toBeGreaterThan(keramaian(1, 0))
+    const datang = (hari: number, upgrade: Tingkat) => {
+      let n = 0
+      for (const seed of [1, 2, 3]) {
+        const s = buatSim(seed, { hari, bintang: 4, upgrade: { ...SEMUA, ...upgrade } })
+        main(s, 400, () => diam)
+        n += s.catatan.dilayani + s.catatan.kabur
+      }
+      return n
+    }
+    expect(datang(30, { promosi: 0 })).toBe(datang(1, { promosi: 0 }))
+    expect(datang(1, { promosi: 5 })).toBeGreaterThan(datang(1, { promosi: 0 }) * 1.7)
   })
 
   it('setelah tutup tidak ada pembeli baru, dan hari selalu bisa selesai', () => {
     for (const hari of [1, 8, 30]) {
-      const s = buatSim(hari, { hari, bintang: 5 })
+      const s = buatSim(hari, { hari, bintang: 5, upgrade: { promosi: 5 } })
       const log = main(s, HARI.durasi + PELANGGAN.sabarMakanan + 40, () => diam)
       expect(log.filter((k) => k.jenis === 'tutup')).toHaveLength(1)
       expect(s.fase).toBe('selesai')
@@ -128,15 +139,15 @@ describe('karyawan', () => {
   })
 
   it('pelayan sendirian membantu pemain, tidak mengganggu', () => {
-    const tanpa = buatSim(11, { hari: 5, bintang: 4 })
-    const dengan = buatSim(11, { hari: 5, bintang: 4, upgrade: { pelayan: 1 } })
+    const tanpa = buatSim(11, { bintang: 4, upgrade: { promosi: 2 } })
+    const dengan = buatSim(11, { bintang: 4, upgrade: { promosi: 2, pelayan: 1 } })
     main(tanpa, 400, bot)
     main(dengan, 400, bot)
     expect(dengan.catatan.dilayani).toBeGreaterThan(tanpa.catatan.dilayani)
   })
 
   it('menu yang belum dibeli tidak pernah dipesan', () => {
-    const s = buatSim(12, { hari: 9, bintang: 5 })
+    const s = buatSim(12, { hari: 9, bintang: 5, upgrade: { promosi: 5 } })
     for (let i = 0; i < 100 / DT; i++) {
       langkah(s, DT, diam)
       for (const p of s.pelanggan) for (const o of p.pesanan) expect(['bakso', 'esJeruk']).not.toContain(o.menu)
@@ -166,6 +177,7 @@ describe('upgrade dan simpanan', () => {
       expect(s.riwayat).toEqual([])
       expect(() => buatSim(1, s)).not.toThrow()
     }
+    expect(rapikanSetelan({ grafis: 'ultra', kepekaan: 99, kidal: 'ya' })).toEqual({ ...SETELAN_BAWAAN, kepekaan: 2 })
     expect(rapikan({ upgrade: { pelayan: 99 } }).upgrade).toEqual({ pelayan: 3 })
     expect(rapikan(JSON.parse(JSON.stringify(SIMPANAN_BARU)))).toEqual(SIMPANAN_BARU)
   })

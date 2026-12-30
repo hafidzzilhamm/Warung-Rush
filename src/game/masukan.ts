@@ -18,9 +18,9 @@ export function lepasSemua() {
 /** Arah kamera mengelilingi karakter. yaw = arah pandang. */
 export const kamera = { yaw: Math.PI, tunduk: KAMERA.tunduk.awal as number, terakhirDigeser: -10 }
 
-export function geserKamera(dx: number, dy: number) {
-  kamera.yaw -= dx * KAMERA.sensitif
-  kamera.tunduk = Math.max(KAMERA.tunduk.min, Math.min(KAMERA.tunduk.maks, kamera.tunduk + dy * KAMERA.sensitif * 0.6))
+export function geserKamera(dx: number, dy: number, kepekaan = 1) {
+  kamera.yaw -= dx * KAMERA.sensitif * kepekaan
+  kamera.tunduk = Math.max(KAMERA.tunduk.min, Math.min(KAMERA.tunduk.maks, kamera.tunduk + dy * KAMERA.sensitif * kepekaan * 0.6))
   kamera.terakhirDigeser = performance.now() / 1000
 }
 

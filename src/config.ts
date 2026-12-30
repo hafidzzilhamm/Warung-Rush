@@ -54,9 +54,8 @@ export const PELANGGAN = {
   maksAntre: 4,
   /** Jeda pembeli baru saat bintang 1 dan saat bintang 5, sebelum dikali keramaian. */
   jedaDatang: { bintang1: 25, bintang5: 12 },
-  /** Dari hari ke-`hariBanyakItem`, satu orang bisa pesan sampai 3 macam. */
+  /** Kalau menunya sudah ditambah, satu orang bisa pesan sampai 3 macam. */
   itemMaks: 2,
-  hariBanyakItem: 4,
   /** Tip hanya kalau sisa kesabaran di atas batas ini. */
   batasTip: 0.5,
   persenTip: 0.3,
@@ -66,7 +65,7 @@ export const BINTANG = { awal: 3, min: 1, maks: 5, puas: 0.07, lama: 0.02, kabur
 
 export const MEJA_AWAL = 2
 
-/** Satu hari buka. Paling ramai di tengah, lalu warung tutup dan muncul rekap. */
+/** Satu hari buka. Paling ramai di tengah hari, lalu warung tutup dan muncul rekap. */
 export const HARI = {
   durasi: 150,
   jamBuka: 17,
@@ -74,9 +73,6 @@ export const HARI = {
   /** Pengali keramaian di jam sepi dan jam puncak. */
   sepi: 0.7,
   puncak: 1.7,
-  /** Tambahan keramaian tiap hari dan batas atasnya. */
-  naikPerHari: 0.13,
-  maksNaik: 3.4,
 }
 
 export const KARYAWAN = {
@@ -87,17 +83,29 @@ export const KARYAWAN = {
   terimaPesanan: 2,
 }
 
-export type UpgradeId = 'pelayan' | 'kasir' | 'koki' | 'meja' | 'kompor' | 'nampan' | 'sepatu' | 'nyaman' | 'toples' | 'bakso' | 'esJeruk'
+export type UpgradeId = 'promosi' | 'pelayan' | 'kasir' | 'koki' | 'meja' | 'kompor' | 'nampan' | 'sepatu' | 'nyaman' | 'toples' | 'bakso' | 'esJeruk'
 
 export interface Upgrade {
   id: UpgradeId
-  kelompok: 'Karyawan' | 'Tempat dan dapur' | 'Menu baru' | 'Pelayanan'
+  kelompok: 'Keramaian' | 'Karyawan' | 'Tempat dan dapur' | 'Menu baru' | 'Pelayanan'
   nama: string
   /** Satu entri per tingkat: keterangan dan harganya. */
   tingkat: { teks: string; harga: number }[]
 }
 
 export const UPGRADE: Upgrade[] = [
+  {
+    id: 'promosi',
+    kelompok: 'Keramaian',
+    nama: 'Promosi',
+    tingkat: [
+      { teks: 'Bagi brosur, pembeli 30% lebih ramai', harga: 80_000 },
+      { teks: 'Posting di medsos, 70% lebih ramai', harga: 180_000 },
+      { teks: 'Daftar ojek online, 2 kali lebih ramai', harga: 350_000 },
+      { teks: 'Undang food vlogger, 2,6 kali lebih ramai', harga: 600_000 },
+      { teks: 'Warung viral, 3,3 kali lebih ramai', harga: 1_000_000 },
+    ],
+  },
   {
     id: 'pelayan',
     kelompok: 'Karyawan',
@@ -191,8 +199,8 @@ export const SEED = 2407
 
 /** Kamera orang ketiga di belakang karakter. */
 export const KAMERA = {
-  jarak: { tegak: 5.3, lebar: 4.9 },
-  fov: { tegak: 62, lebar: 50 },
+  jarak: 4.9,
+  fov: 50,
   tinggiLihat: 1.2,
   tunduk: { awal: 0.37, min: 0.12, maks: 0.44 },
   sensitif: 0.0052,
@@ -200,10 +208,18 @@ export const KAMERA = {
   ikut: 1.15,
 } as const
 
+export type TingkatGrafis = 'rendah' | 'sedang' | 'tinggi'
+
 export const GRAFIS = {
-  pixelRatioMaks: 1.5,
+  /** Dari paling ringan ke paling berat. `bayanganTiap`: bayangan digambar ulang tiap sekian frame. */
+  tingkat: {
+    rendah: { pixelRatio: 1, shadowMap: 1024, bayanganTiap: 3 },
+    sedang: { pixelRatio: 1.5, shadowMap: 2048, bayanganTiap: 2 },
+    tinggi: { pixelRatio: 2, shadowMap: 2048, bayanganTiap: 1 },
+  } satisfies Record<TingkatGrafis, { pixelRatio: number; shadowMap: number; bayanganTiap: number }>,
+  /** Mode otomatis turun satu tingkat kalau FPS di bawah batas selama `lama` detik. */
+  otomatis: { batasFps: 38, lama: 4, pemanasan: 5 },
   ukuranTekstur: 512,
-  shadowMap: 2048,
   /** Resolusi environment map yang dipotret dari scene. */
   envMap: 256,
   exposure: 1.08,

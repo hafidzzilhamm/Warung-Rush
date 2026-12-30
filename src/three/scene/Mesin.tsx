@@ -6,7 +6,8 @@ import { arahJalan, kamera, masukan, pasangKeyboard } from '../../game/masukan'
 import { RINTANGAN_TETAP } from '../../game/peta'
 import { langkah } from '../../game/sim'
 import { useApp } from '../../store/app'
-import { dunia, siarkanKejadian, sinkron, tutupHari, useGame } from '../../store/game'
+import { dunia, siarkanKejadian, sinkron, tutupHari, permainanJalan } from '../../store/game'
+import { useSetelan } from '../../store/setelan'
 import { perbaruiLapisan } from '../../ui/lapisan'
 
 const LANGKAH_MAKS = 1 / 30
@@ -43,23 +44,21 @@ export function Mesin() {
     const { sim } = dunia
     const arah = arahJalan()
 
-    if (siap && useGame.getState().layar === 'main') {
+    if (siap && permainanJalan()) {
       const aksi = masukan.tahanAksi || masukan.tapAksi
       masukan.tapAksi = false
       const n = Math.max(1, Math.ceil(dt / LANGKAH_MAKS))
       for (let i = 0; i < n; i++) langkah(sim, dt / n, { x: arah.x, z: arah.z, aksi: aksi && (masukan.tahanAksi || i === 0) })
       // Jalan menyamping memutar kamera pelan-pelan, kecuali baru saja digeser manual.
-      if (performance.now() / 1000 - kamera.terakhirDigeser > 0.7) kamera.yaw -= arah.samping * KAMERA.ikut * dt
+      if (useSetelan.getState().kameraIkut && performance.now() / 1000 - kamera.terakhirDigeser > 0.7) kamera.yaw -= arah.samping * KAMERA.ikut * dt
       if (sim.fase === 'selesai') tutupHari()
     }
     sinkron()
     siarkanKejadian()
 
     if (camera instanceof PerspectiveCamera) {
-      const t = MathUtils.smoothstep(size.width / size.height, 0.46, 1.78)
-      const fov = MathUtils.lerp(KAMERA.fov.tegak, KAMERA.fov.lebar, t)
-      if (Math.abs(camera.fov - fov) > 0.01) {
-        camera.fov = fov
+      if (camera.fov !== KAMERA.fov) {
+        camera.fov = KAMERA.fov
         camera.near = 0.1
         camera.far = 60
         camera.updateProjectionMatrix()
@@ -68,7 +67,7 @@ export function Mesin() {
       const f = fokus.current
       f.x = MathUtils.damp(f.x, pos.x, 14, dt)
       f.z = MathUtils.damp(f.z, pos.z, 14, dt)
-      const jarak = MathUtils.lerp(KAMERA.jarak.tegak, KAMERA.jarak.lebar, t)
+      const { jarak } = KAMERA
       const datar = Math.cos(kamera.tunduk) * jarak
       const bx = -Math.sin(kamera.yaw) * datar
       const bz = -Math.cos(kamera.yaw) * datar

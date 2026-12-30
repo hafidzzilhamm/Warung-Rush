@@ -2,12 +2,15 @@ import { createPortal, useFrame } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import type { MenuId } from '../../config'
-import { dunia, useGame } from '../../store/game'
+import { dunia, permainanJalan, useGame } from '../../store/game'
 import { getMakanan } from '../geometry/makanan'
 import { nampan } from '../geometry/warung'
 import { Orang3D } from '../orang/Orang3D'
 import type { IdOrang } from '../orang/rangka'
 import { Model } from './Model'
+
+/** Semua orang diam di tempat waktu permainan berhenti. */
+const langkahGerak = (dt: number) => (permainanJalan() ? Math.min(dt, 0.1) : 0)
 
 function useOrang(id: IdOrang) {
   const orang = useMemo(() => new Orang3D(id), [id])
@@ -25,7 +28,7 @@ function Pelanggan({ id, tampang }: { id: number; tampang: number }) {
     // Kepala yang menempel di lensa disembunyikan.
     orang.visible = Math.hypot(camera.position.x - p.pos.x, camera.position.y - 1.5, camera.position.z - p.pos.z) > 1.15
     orang.rotation.y = p.arah
-    orang.gerak({ laju: p.jalan ? 1.55 : 0, duduk, makan: p.status === 'makan', suasana: p.suasana === 'biasa' && p.sabar < 0.25 ? 'marah' : p.suasana, luapan: p.status === 'pulang' && p.timer > 0 }, Math.min(dt, 0.1))
+    orang.gerak({ laju: p.jalan ? 1.55 : 0, duduk, makan: p.status === 'makan', suasana: p.suasana === 'biasa' && p.sabar < 0.25 ? 'marah' : p.suasana, luapan: p.status === 'pulang' && p.timer > 0 }, langkahGerak(dt))
   })
   return <primitive object={orang} dispose={null} />
 }
@@ -65,7 +68,7 @@ function Pekerja({ id, isi }: { id: string; isi: MenuId[] }) {
     if (!k) return
     orang.position.set(k.pos.x, 0.02, k.pos.z)
     orang.rotation.y = k.arah
-    orang.gerak({ laju: k.jalan ? k.laju : 0, bawaNampan: k.nampan.length > 0, sibuk: !k.jalan && k.proses > 0 }, Math.min(dt, 0.1))
+    orang.gerak({ laju: k.jalan ? k.laju : 0, bawaNampan: k.nampan.length > 0, sibuk: !k.jalan && k.proses > 0 }, langkahGerak(dt))
   })
   return (
     <>
@@ -87,7 +90,7 @@ export function Pemain() {
     const { pemain, proses } = dunia.sim
     orang.position.set(pemain.pos.x, 0.02, pemain.pos.z)
     orang.rotation.y = pemain.arah
-    orang.gerak({ laju: useGame.getState().layar === 'main' ? pemain.laju : 0, bawaNampan: pemain.nampan.length > 0, sibuk: proses > 0 }, Math.min(dt, 0.1))
+    orang.gerak({ laju: pemain.laju, bawaNampan: pemain.nampan.length > 0, sibuk: proses > 0 }, langkahGerak(dt))
   })
   return (
     <>

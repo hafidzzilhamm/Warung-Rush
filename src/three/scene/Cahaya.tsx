@@ -1,6 +1,7 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import type { SpotLight } from 'three'
 import { GRAFIS } from '../../config'
+import { tingkatGrafis, useSetelan } from '../../store/setelan'
 
 /** Satu lampu berbayangan dari atas tenda, sisanya cahaya isian tanpa bayangan. */
 export function Cahaya() {
@@ -10,6 +11,15 @@ export function Cahaya() {
     l.target.position.set(0, 0, 0.5)
     l.target.updateMatrixWorld()
   }, [])
+  const peta = GRAFIS.tingkat[useSetelan(tingkatGrafis)].shadowMap
+  useEffect(() => {
+    const { shadow } = utama.current!
+    if (shadow.mapSize.x === peta) return
+    shadow.mapSize.set(peta, peta)
+    // Dibuang supaya dibuat ulang dengan ukuran baru.
+    shadow.map?.dispose()
+    shadow.map = null
+  }, [peta])
   return (
     <>
       <hemisphereLight args={['#5a74cc', '#3a2a30', 0.9]} />
@@ -25,7 +35,6 @@ export function Cahaya() {
         decay={1.7}
         distance={16}
         castShadow
-        shadow-mapSize={[GRAFIS.shadowMap, GRAFIS.shadowMap]}
         shadow-bias={-0.0004}
         shadow-normalBias={0.025}
         shadow-camera-near={2}

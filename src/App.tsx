@@ -7,7 +7,10 @@ import { Hud } from './ui/Hud'
 import { Kendali } from './ui/Kendali'
 import { LayarLoading } from './ui/LayarLoading'
 import { LayarRekap } from './ui/LayarRekap'
+import { LayarSetelan } from './ui/LayarSetelan'
 import { LayarToko } from './ui/LayarToko'
+import { pasangPanggung } from './ui/panggung'
+import { useSetelan } from './store/setelan'
 
 const muatDunia = () => import('./three/Dunia')
 const Dunia = lazy(() => muatDunia().then((m) => ({ default: m.Dunia })))
@@ -28,9 +31,10 @@ export function App() {
   const teksturSiap = useApp((s) => s.teksturSiap)
   const siap = useApp((s) => s.siap)
   const layar = useGame((s) => s.layar)
+  const setelan = useSetelan((s) => s.terbuka)
   useEffect(() => void siapkan(), [])
   return (
-    <main className="relative h-full w-full overflow-hidden bg-malam text-krem select-none">
+    <main ref={pasangPanggung} className="panggung overflow-hidden bg-malam text-krem select-none">
       {teksturSiap && (
         <Suspense fallback={null}>
           <Dunia />
@@ -44,6 +48,7 @@ export function App() {
       )}
       {siap && layar === 'rekap' && <LayarRekap />}
       {siap && layar === 'toko' && <LayarToko />}
+      {siap && setelan && <LayarSetelan />}
       <LayarLoading />
     </main>
   )

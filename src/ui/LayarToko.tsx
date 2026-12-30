@@ -1,8 +1,8 @@
-import { useState } from 'react'
 import { UPGRADE, type Upgrade } from '../config'
 import { berikutnya } from '../game/upgrade'
-import { beli, bukaWarung, mulaiDariAwal, useGame } from '../store/game'
+import { beli, bukaWarung, useGame } from '../store/game'
 import { Lembar } from './Lembar'
+import { TombolSetelan } from './TombolSetelan'
 import { rupiah } from './rupiah'
 
 const KELOMPOK = [...new Set(UPGRADE.map((u) => u.kelompok))]
@@ -46,52 +46,31 @@ function Barang({ u }: { u: Upgrade }) {
 /** Belanja sebelum warung buka. Belanjaannya dicatat sebagai pengeluaran hari itu. */
 export function LayarToko() {
   const { hari, uang, belanja } = useGame((s) => s.simpanan)
-  const [yakin, setYakin] = useState(false)
   return (
     <Lembar
       judul={`Persiapan Hari ${hari}`}
       tombol={`Buka warung Hari ${hari}`}
       onTombol={bukaWarung}
+      pojok={<TombolSetelan />}
       kepala={
-        <dl className="mt-1 flex justify-between gap-3 text-base leading-6" aria-live="polite">
-          <div>
-            <dt>Uang kamu</dt>
-            <dd className="font-judul text-2xl text-kuning tabular-nums">{rupiah(uang)}</dd>
-          </div>
-          <div className="text-right">
-            <dt>Belanja upgrade</dt>
-            <dd className="font-judul text-2xl tabular-nums">{rupiah(-belanja)}</dd>
-          </div>
+        <dl aria-live="polite">
+          <dt className="text-lg leading-6 font-semibold">Uang kamu</dt>
+          <dd className="font-judul text-3xl leading-10 text-kuning tabular-nums">{rupiah(uang)}</dd>
+          <dt className="mt-2 text-lg leading-6 font-semibold">Belanja upgrade</dt>
+          <dd className="font-judul text-2xl leading-8 tabular-nums">{rupiah(-belanja)}</dd>
         </dl>
       }
     >
       {KELOMPOK.map((k) => (
         <section key={k} className="mb-5">
           <h2 className="font-judul mb-2 text-xl">{k}</h2>
-          <ul className="grid gap-2">
+          <ul className="grid gap-2 @3xl:grid-cols-2">
             {UPGRADE.filter((u) => u.kelompok === k).map((u) => (
               <Barang key={u.id} u={u} />
             ))}
           </ul>
         </section>
       ))}
-      {yakin ? (
-        <div className="rounded-2xl bg-krem/12 p-4">
-          <p className="text-lg leading-6 font-semibold">Hapus semua progres dan balik ke Hari 1?</p>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <button type="button" onClick={() => setYakin(false)} className="h-12 rounded-xl bg-krem text-base font-bold text-malam">
-              Nggak jadi
-            </button>
-            <button type="button" onClick={mulaiDariAwal} className="h-12 rounded-xl bg-[#b52a1c] text-base font-bold">
-              Hapus progres
-            </button>
-          </div>
-        </div>
-      ) : (
-        <button type="button" onClick={() => setYakin(true)} className="h-12 w-full rounded-xl text-base font-semibold underline underline-offset-4">
-          Mulai dari awal
-        </button>
-      )}
     </Lembar>
   )
 }

@@ -4,8 +4,10 @@ import type { MenuId } from '../config'
 import { masukan } from '../game/masukan'
 import { infoMenu } from '../game/sim'
 import { buangIsiNampan, dengarKejadian, useGame, type TampilPelanggan } from '../store/game'
+import { useSetelan } from '../store/setelan'
 import { rupiah } from './rupiah'
-import { barSabar, cincinAksi, jamHari, gelembung, melayang, type Melayang } from './lapisan'
+import { TombolSetelan } from './TombolSetelan'
+import { barSabar, cincinAksi, fpsLayar, jamHari, gelembung, melayang, type Melayang } from './lapisan'
 
 
 function Ikon({ menu, className = '', redup = false }: { menu: MenuId; className?: string; redup?: boolean }) {
@@ -55,7 +57,7 @@ function Gelembung({ p }: { p: TampilPelanggan }) {
   return (
     <div ref={ref} className="invisible absolute top-0 left-0 origin-bottom">
       <div className="min-w-16 rounded-2xl bg-krem px-2 pt-1 pb-2 shadow-[0_3px_0_rgb(0_0_0/.3)]">
-        {p.status === 'antre' ? <p className="px-1 text-center text-base leading-6 font-bold text-malam">Mau pesan!</p> : <Pesanan p={p} ukuran="size-11" />}
+        {p.status === 'antre' ? <p className="px-1 text-center text-base leading-6 font-bold text-malam">Mau pesan!</p> : <Pesanan p={p} ukuran="size-10" />}
         <BarSabar id={p.id} />
       </div>
       <div className="mx-auto h-2 w-4 bg-krem [clip-path:polygon(0_0,100%_0,50%_100%)]" />
@@ -67,11 +69,11 @@ function Gelembung({ p }: { p: TampilPelanggan }) {
 function DaftarPesanan({ daftar }: { daftar: TampilPelanggan[] }) {
   if (!daftar.length) return null
   return (
-    <ul className="flex gap-2 overflow-hidden" aria-label="Pesanan aktif">
+    <ul className="flex gap-1.5 overflow-hidden" aria-label="Pesanan aktif">
       {daftar.map((p) => (
-        <li key={p.id} className="shrink-0 rounded-xl bg-krem px-2 pt-0.5 pb-1.5 shadow-[0_3px_0_rgb(0_0_0/.3)]">
-          <p className="text-center text-sm leading-5 font-bold text-malam">Meja {p.meja + 1}</p>
-          <Pesanan p={p} ukuran="size-9" />
+        <li key={p.id} className="shrink-0 rounded-xl bg-krem px-1.5 pb-1 shadow-[0_3px_0_rgb(0_0_0/.3)]">
+          <p className="text-center text-sm leading-4.5 font-bold text-malam">Meja {p.meja + 1}</p>
+          <Pesanan p={p} ukuran="size-7.5" />
           <BarSabar id={p.id} />
         </li>
       ))}
@@ -81,6 +83,7 @@ function DaftarPesanan({ daftar }: { daftar: TampilPelanggan[] }) {
 
 function TombolAksi() {
   const aksi = useGame((s) => s.aksi)
+  const kidal = useSetelan((s) => s.kidal)
   const cincin = useRef<SVGCircleElement>(null)
   useEffect(() => {
     cincinAksi.el = cincin.current
@@ -89,7 +92,7 @@ function TombolAksi() {
     }
   }, [])
   return (
-    <div className="absolute right-4 bottom-[calc(env(safe-area-inset-bottom)+20px)] flex w-36 flex-col items-center gap-1.5">
+    <div className={`absolute bottom-[calc(var(--aman-bawah)+18px)] flex w-40 flex-col items-center gap-1.5 ${kidal ? 'left-[max(8px,var(--aman-kiri))]' : 'right-[max(8px,var(--aman-kanan))]'}`}>
       <p className={`rounded-lg bg-malam/80 px-2 py-0.5 text-center text-base leading-5 font-semibold text-krem transition-opacity ${aksi ? '' : 'opacity-0'}`} aria-live="polite">
         {aksi?.label ?? ' '}
       </p>
@@ -125,11 +128,12 @@ function TombolAksi() {
 }
 
 function Nampan() {
+  const kidal = useSetelan((s) => s.kidal)
   const muat = useGame((s) => s.muatNampan)
   const isi = useGame((s) => s.nampan)
   if (!isi.length) return null
   return (
-    <div className="absolute right-4 bottom-[calc(env(safe-area-inset-bottom)+166px)] flex items-center gap-1.5 rounded-2xl bg-malam/75 p-1.5">
+    <div className={`absolute bottom-[calc(var(--aman-bawah)+18px)] flex items-center ${kidal ? 'left-[calc(max(8px,var(--aman-kiri))+164px)]' : 'right-[calc(max(8px,var(--aman-kanan))+164px)]'} gap-1.5 rounded-2xl bg-malam/75 p-1.5`}>
       <button type="button" onClick={buangIsiNampan} aria-label="Kosongkan nampan" className="pointer-events-auto grid size-12 place-items-center rounded-xl bg-krem/15 active:bg-krem/35">
         <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" />
@@ -236,13 +240,25 @@ function Pengumuman() {
   )
 }
 
+function Fps() {
+  const ref = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    fpsLayar.el = ref.current
+    return () => {
+      fpsLayar.el = null
+    }
+  }, [])
+  return <p ref={ref} className="rounded-full bg-malam/75 px-3 py-1 text-base font-semibold whitespace-nowrap tabular-nums" />
+}
+
 export function Hud() {
   const uang = useGame((s) => s.uang)
   const tujuan = useGame((s) => s.tujuan)
   const pelanggan = useGame(useShallow((s) => s.pelanggan))
+  const tampilFps = useSetelan((s) => s.tampilFps)
   const menunggu = pelanggan.filter((p) => p.status === 'menunggu')
   return (
-    <div className="pointer-events-none absolute inset-0">
+    <div className="pointer-events-none absolute inset-0 isolate">
       {pelanggan
         .filter((p) => p.status === 'menunggu' || p.status === 'antre')
         .map((p) => (
@@ -250,16 +266,24 @@ export function Hud() {
         ))}
       <TeksMelayang />
       <Pengumuman />
-      <header className="absolute inset-x-0 top-0 z-[300] flex flex-col gap-2 p-3 pt-[max(12px,env(safe-area-inset-top))]">
-        <div className="flex items-center justify-between gap-1.5">
+      <header className="absolute inset-x-0 top-0 z-[300] pt-[max(10px,var(--aman-atas))] pr-[max(14px,var(--aman-kanan))] pl-[max(14px,var(--aman-kiri))]">
+        <div className="flex items-center gap-2">
           <p className="font-judul rounded-full bg-malam/75 px-3 py-1 text-lg text-kuning tabular-nums">{rupiah(uang)}</p>
           <Jam />
+          <div className="flex min-w-0 flex-1 justify-center">
+            <p className="rounded-xl bg-malam/75 px-3 py-1 text-center text-lg leading-6 font-semibold text-balance" role="status">
+              {tujuan}
+            </p>
+          </div>
+          {tampilFps && <Fps />}
           <Bintang />
+          <div className="pointer-events-auto">
+            <TombolSetelan />
+          </div>
         </div>
-        <p className="self-center rounded-xl bg-malam/75 px-3 py-1 text-center text-lg leading-6 font-semibold text-balance" role="status">
-          {tujuan}
-        </p>
-        <DaftarPesanan daftar={menunggu} />
+        <div className="mt-2">
+          <DaftarPesanan daftar={menunggu} />
+        </div>
       </header>
       <div className="contents [&_button]:pointer-events-auto">
         <Nampan />

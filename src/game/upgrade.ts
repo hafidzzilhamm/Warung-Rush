@@ -4,6 +4,8 @@ export type Tingkat = Partial<Record<UpgradeId, number>>
 
 /** Kemampuan warung hari ini, hasil hitungan dari semua upgrade yang sudah dibeli. */
 export interface Stat {
+  /** Pengali jumlah pembeli dari promosi. */
+  ramai: number
   menu: MenuId[]
   jumlahMeja: number
   muatNampan: number
@@ -22,6 +24,7 @@ export interface Stat {
 export function hitungStat(t: Tingkat): Stat {
   const l = (id: UpgradeId) => t[id] ?? 0
   return {
+    ramai: [1, 1.3, 1.7, 2, 2.6, 3.3][l('promosi')]!,
     menu: MENU.filter((m) => m.awal || l(m.id as UpgradeId) > 0).map((m) => m.id),
     jumlahMeja: MEJA_AWAL + l('meja'),
     muatNampan: PEMAIN.muatNampan + l('nampan'),

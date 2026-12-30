@@ -201,7 +201,7 @@ function datang(s: Sim) {
   const dipakai = new Set(s.pelanggan.map((p) => p.tampang))
   const bebas = Array.from({ length: JUMLAH_TAMPANG }, (_, i) => i).filter((i) => !dipakai.has(i))
   const sisa = [...s.stat.menu]
-  const n = s.rng.int(1, PELANGGAN.itemMaks + (s.hari >= PELANGGAN.hariBanyakItem ? 1 : 0))
+  const n = s.rng.int(1, PELANGGAN.itemMaks + (MENU.some((m) => !m.awal && sisa.includes(m.id)) ? 1 : 0))
   const pesanan = Array.from({ length: n }, () => ({ menu: sisa.splice(s.rng.int(0, sisa.length - 1), 1)[0]!, diantar: false }))
   const pos = { ...s.rng.pick(PINTU_DUNIA) }
   s.pelanggan.push({
@@ -601,11 +601,11 @@ export function cariTujuan(s: Sim): Tujuan {
   return { teks: s.karyawan.length && s.pelanggan.length ? 'Karyawanmu lagi kerja, pantau saja' : 'Tunggu pembeli datang', pos: null }
 }
 
-/** Pengali keramaian: naik ke tengah hari, turun lagi menjelang tutup, dan makin tinggi tiap hari. */
-export function keramaian(hari: number, waktu: number) {
+/** Pengali keramaian: naik ke tengah hari, lalu turun lagi menjelang tutup. Tingginya dari upgrade promosi, bukan dari nomor hari. */
+export function keramaian(ramai: number, waktu: number) {
   const t = Math.min(1, waktu / HARI.durasi)
   const lonceng = Math.sin(t * Math.PI) ** 1.5
-  return (HARI.sepi + (HARI.puncak - HARI.sepi) * lonceng) * Math.min(HARI.maksNaik, 1 + HARI.naikPerHari * (hari - 1))
+  return (HARI.sepi + (HARI.puncak - HARI.sepi) * lonceng) * ramai
 }
 
 export function langkah(s: Sim, dt: number, masukan: Masukan) {
@@ -644,7 +644,7 @@ export function langkah(s: Sim, dt: number, masukan: Masukan) {
   }
 
   // Pembeli baru
-  s.jedaDatang -= dt * keramaian(s.hari, s.waktu)
+  s.jedaDatang -= dt * keramaian(s.stat.ramai, s.waktu)
   // Pintu masuk ditutup sedikit lebih awal supaya tidak ada yang datang sia-sia.
   if (s.fase === 'buka' && s.jedaDatang <= 0 && s.waktu < HARI.durasi - 12) {
     if (antrean(s).length < PELANGGAN.maksAntre) datang(s)

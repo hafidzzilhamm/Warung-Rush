@@ -1,0 +1,78 @@
+import { create } from 'zustand'
+import { GRAFIS, type TingkatGrafis } from '../config'
+
+export const PILIHAN_GRAFIS = ['otomatis', 'rendah', 'sedang', 'tinggi'] as const
+export type PilihanGrafis = (typeof PILIHAN_GRAFIS)[number]
+
+/** Yang diingat browser. */
+export interface Setelan {
+  grafis: PilihanGrafis
+  /** Pengali geseran kamera. */
+  kepekaan: number
+  /** Kamera pelan-pelan berputar ke belakang karakter waktu jalan menyamping. */
+  kameraIkut: boolean
+  /** Joystick di kanan dan tombol aksi di kiri. */
+  kidal: boolean
+  tampilFps: boolean
+}
+
+export const KEPEKAAN = { min: 0.4, maks: 2, langkah: 0.2 }
+const KUNCI = 'warung-rush-setelan-1'
+export const SETELAN_BAWAAN: Setelan = { grafis: 'otomatis', kepekaan: 1, kameraIkut: true, kidal: false, tampilFps: false }
+
+export function rapikanSetelan(mentah: unknown): Setelan {
+  const d = (typeof mentah === 'object' && mentah !== null ? mentah : {}) as Record<string, unknown>
+  const b = SETELAN_BAWAAN
+  const ya = (v: unknown, c: boolean) => (typeof v === 'boolean' ? v : c)
+  return {
+    grafis: PILIHAN_GRAFIS.find((p) => p === d.grafis) ?? b.grafis,
+    kepekaan: typeof d.kepekaan === 'number' && Number.isFinite(d.kepekaan) ? Math.min(KEPEKAAN.maks, Math.max(KEPEKAAN.min, d.kepekaan)) : b.kepekaan,
+    kameraIkut: ya(d.kameraIkut, b.kameraIkut),
+    kidal: ya(d.kidal, b.kidal),
+    tampilFps: ya(d.tampilFps, b.tampilFps),
+  }
+}
+
+function muat() {
+  try {
+    return rapikanSetelan(JSON.parse(localStorage.getItem(KUNCI) ?? 'null'))
+  } catch {
+    return SETELAN_BAWAAN
+  }
+}
+
+const layarSentuh = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches
+
+interface SetelanState extends Setelan {
+  /** Menu setting sedang dibuka. Permainan berhenti sebentar. */
+  terbuka: boolean
+  /** Tingkat yang dipakai mode otomatis saat ini. Turun sendiri kalau berat. */
+  otomatis: TingkatGrafis
+  ubah(s: Partial<Setelan>): void
+}
+
+export const useSetelan = create<SetelanState>((set, get) => ({
+  ...muat(),
+  terbuka: false,
+  otomatis: layarSentuh ? 'sedang' : 'tinggi',
+  ubah: (s) => {
+    set(s)
+    const { grafis, kepekaan, kameraIkut, kidal, tampilFps } = get()
+    try {
+      localStorage.setItem(KUNCI, JSON.stringify({ grafis, kepekaan, kameraIkut, kidal, tampilFps }))
+    } catch {
+      // Tetap berlaku sampai halaman ditutup.
+    }
+  },
+}))
+
+export const tingkatGrafis = (s: SetelanState) => (s.grafis === 'otomatis' ? s.otomatis : s.grafis)
+
+/** Dipanggil waktu FPS rendah. Hanya berpengaruh di mode otomatis. */
+export function turunkanGrafis() {
+  const s = useSetelan.getState()
+  if (s.grafis !== 'otomatis') return
+  const urutan = Object.keys(GRAFIS.tingkat) as TingkatGrafis[]
+  const i = urutan.indexOf(s.otomatis)
+  if (i > 0) useSetelan.setState({ otomatis: urutan[i - 1]! })
+}
