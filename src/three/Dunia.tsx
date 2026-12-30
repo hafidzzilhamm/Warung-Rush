@@ -22,7 +22,7 @@ export function Dunia() {
   // Di balik layar rekap, toko, dan setting gambarnya diam, jadi HP tidak usah kerja terus.
   const sudahSiap = useApp((s) => s.siap)
   const jeda = useSetelan((s) => s.terbuka)
-  const diam = useGame((s) => s.layar !== 'main') || jeda
+  const diam = useGame((s) => s.layar !== 'main' || s.tokoTerbuka) || jeda
   return (
     <Canvas
       shadows={{ type: PCFShadowMap }}

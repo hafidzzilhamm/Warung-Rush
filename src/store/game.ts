@@ -3,7 +3,7 @@ import type { MenuId, UpgradeId } from '../config'
 import { lepasSemua } from '../game/masukan'
 import { KURSI, MEJA, MEJA_MAKAN } from '../game/peta'
 import { buatSim, kosongkanNampan, type Kejadian, type Karyawan, type Sim, type StatusPelanggan } from '../game/sim'
-import { berikutnya } from '../game/upgrade'
+import { berikutnya, type Tingkat } from '../game/upgrade'
 import { useSetelan } from './setelan'
 import { muat, simpan, SIMPANAN_BARU, type Simpanan } from './simpan'
 
@@ -27,6 +27,12 @@ export type Layar = 'main' | 'rekap' | 'toko'
 
 interface GameState {
   layar: Layar
+  /** Toko dibuka di tengah hari. Permainan berhenti sebentar. */
+  tokoTerbuka: boolean
+  /** Semua upgrade yang sudah dibeli, termasuk yang baru aktif besok. Yang sedang berlaku ada di `sim.stat`. */
+  upgrade: Tingkat
+  /** Belanja di hari ini. */
+  belanja: number
   simpanan: Simpanan
   /** Browser menolak menyimpan. */
   gagalSimpan: boolean
@@ -56,6 +62,9 @@ export const dunia: { sim: Sim } = { sim: simBaru(awal) }
 
 export const useGame = create<GameState>((set) => ({
   layar: awal.hari > 1 ? 'toko' : 'main',
+  tokoTerbuka: false,
+  upgrade: awal.upgrade,
+  belanja: awal.belanja,
   simpanan: awal,
   gagalSimpan: false,
   hari: awal.hari,
@@ -76,22 +85,25 @@ export const useGame = create<GameState>((set) => ({
 }))
 
 /** False di layar rekap dan toko, dan waktu setting terbuka. */
-export const permainanJalan = () => useGame.getState().layar === 'main' && !useSetelan.getState().terbuka
+export const permainanJalan = () => {
+  const { layar, tokoTerbuka } = useGame.getState()
+  return layar === 'main' && !tokoTerbuka && !useSetelan.getState().terbuka
+}
 
 function catat(simpanan: Simpanan) {
-  useGame.setState({ simpanan, gagalSimpan: !simpan(simpanan) })
+  useGame.setState({ simpanan, uang: simpanan.uang, upgrade: simpanan.upgrade, belanja: simpanan.belanja, gagalSimpan: !simpan(simpanan) })
 }
 
 /** Warung tutup: hitung hasil hari ini dan buat checkpoint untuk besok. */
 export function tutupHari() {
   const { sim } = dunia
   const { jualan, tip, kembalian, dilayani, kabur } = sim.catatan
-  const lama = useGame.getState().simpanan
-  const rekap = { hari: sim.hari, jualan, tip, kembalian, penghasilan: jualan + tip - kembalian, belanja: lama.belanja, dilayani, kabur, bintang: sim.bintang }
-  catat({ hari: sim.hari + 1, uang: sim.uang, bintang: sim.bintang, upgrade: lama.upgrade, belanja: 0, riwayat: [...lama.riwayat, rekap] })
+  const { simpanan: lama, upgrade, belanja } = useGame.getState()
+  const rekap = { hari: sim.hari, jualan, tip, kembalian, penghasilan: jualan + tip - kembalian, belanja, dilayani, kabur, bintang: sim.bintang }
+  catat({ hari: sim.hari + 1, uang: sim.uang, bintang: sim.bintang, upgrade, belanja: 0, riwayat: [...lama.riwayat, rekap] })
   // Jempolnya mungkin masih menempel waktu layarnya berganti.
   lepasSemua()
-  useGame.setState({ layar: 'rekap' })
+  useGame.setState({ layar: 'rekap', tokoTerbuka: false })
 }
 
 export function bukaSetelan(terbuka: boolean) {
@@ -101,18 +113,33 @@ export function bukaSetelan(terbuka: boolean) {
 
 export const bukaToko = () => useGame.setState({ layar: 'toko' })
 
+export function bukaTokoHariIni(tokoTerbuka: boolean) {
+  lepasSemua()
+  useGame.setState({ tokoTerbuka })
+}
+
+/**
+ * Beli satu tingkat upgrade. Sebelum buka, langsung masuk checkpoint dan berlaku hari itu.
+ * Di tengah hari, uangnya langsung dipotong tapi simulasi yang sedang jalan tidak diubah, jadi baru terasa besok.
+ */
 export function beli(id: UpgradeId) {
-  const { simpanan: s, layar } = useGame.getState()
+  const s = useGame.getState()
+  const { sim } = dunia
+  const uang = s.layar === 'main' ? sim.uang : s.uang
   const t = berikutnya(id, s.upgrade)
-  if (layar !== 'toko' || !t || s.uang < t.harga) return
-  catat({ ...s, uang: s.uang - t.harga, belanja: s.belanja + t.harga, upgrade: { ...s.upgrade, [id]: (s.upgrade[id] ?? 0) + 1 } })
+  if (s.layar === 'rekap' || !t || uang < t.harga) return
+  const belanja = s.belanja + t.harga
+  const upgrade = { ...s.upgrade, [id]: (s.upgrade[id] ?? 0) + 1 }
+  if (s.layar === 'toko') return catat({ ...s.simpanan, uang: uang - t.harga, belanja, upgrade })
+  sim.uang -= t.harga
+  useGame.setState({ uang: sim.uang, belanja, upgrade })
 }
 
 export function bukaWarung() {
   dunia.sim = simBaru(useGame.getState().simpanan)
   versi = -1
   sinkron()
-  useGame.setState({ layar: 'main' })
+  useGame.setState({ layar: 'main', tokoTerbuka: false })
 }
 
 export function mulaiDariAwal() {

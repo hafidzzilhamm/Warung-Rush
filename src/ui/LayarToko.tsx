@@ -1,6 +1,6 @@
 import { UPGRADE, type Upgrade } from '../config'
 import { berikutnya } from '../game/upgrade'
-import { beli, bukaWarung, useGame } from '../store/game'
+import { beli, bukaTokoHariIni, bukaWarung, useGame } from '../store/game'
 import { Lembar } from './Lembar'
 import { TombolSetelan } from './TombolSetelan'
 import { rupiah } from './rupiah'
@@ -8,7 +8,10 @@ import { rupiah } from './rupiah'
 const KELOMPOK = [...new Set(UPGRADE.map((u) => u.kelompok))]
 
 function Barang({ u }: { u: Upgrade }) {
-  const { uang, upgrade } = useGame((s) => s.simpanan)
+  const uang = useGame((s) => s.uang)
+  const upgrade = useGame((s) => s.upgrade)
+  // Dibeli waktu warungnya sedang buka.
+  const besok = useGame((s) => s.layar === 'main' && (s.upgrade[u.id] ?? 0) > (s.simpanan.upgrade[u.id] ?? 0))
   const punya = upgrade[u.id] ?? 0
   const t = berikutnya(u.id, upgrade)
   const kurang = t ? t.harga - uang : 0
@@ -24,6 +27,7 @@ function Barang({ u }: { u: Upgrade }) {
           </span>
         </div>
         <p className="text-base leading-5">{t ? t.teks : u.tingkat.length > 1 ? 'Semua tingkat sudah kamu beli' : 'Sudah ada di menu'}</p>
+        {besok && <p className="text-base leading-5 font-bold text-[#14693a]">Sudah dibeli, aktif mulai besok</p>}
         {t && kurang > 0 && <p className="text-base leading-5 font-bold text-[#a8261a]">Kurang {rupiah(kurang)}</p>}
       </div>
       {t ? (
@@ -43,22 +47,28 @@ function Barang({ u }: { u: Upgrade }) {
   )
 }
 
-/** Belanja sebelum warung buka. Belanjaannya dicatat sebagai pengeluaran hari itu. */
+/** Belanja sebelum warung buka atau di tengah hari. Belanjaannya dicatat sebagai pengeluaran hari itu. */
 export function LayarToko() {
-  const { hari, uang, belanja } = useGame((s) => s.simpanan)
+  const hari = useGame((s) => s.simpanan.hari)
+  const uang = useGame((s) => s.uang)
+  const belanja = useGame((s) => s.belanja)
+  const sedangMain = useGame((s) => s.layar === 'main')
   return (
     <Lembar
-      judul={`Persiapan Hari ${hari}`}
-      tombol={`Buka warung Hari ${hari}`}
-      onTombol={bukaWarung}
-      pojok={<TombolSetelan />}
+      judul={sedangMain ? 'Toko upgrade' : `Persiapan Hari ${hari}`}
+      tombol={sedangMain ? 'Lanjut main' : `Buka warung Hari ${hari}`}
+      onTombol={sedangMain ? () => bukaTokoHariIni(false) : bukaWarung}
+      pojok={!sedangMain && <TombolSetelan />}
       kepala={
+        <>
+        {sedangMain && <p className="mb-2 text-lg leading-6 font-semibold text-[#ffd9a8]">Yang kamu beli sekarang baru aktif di Hari {hari + 1}.</p>}
         <dl aria-live="polite">
           <dt className="text-lg leading-6 font-semibold">Uang kamu</dt>
           <dd className="font-judul text-3xl leading-10 text-kuning tabular-nums">{rupiah(uang)}</dd>
           <dt className="mt-2 text-lg leading-6 font-semibold">Belanja upgrade</dt>
           <dd className="font-judul text-2xl leading-8 tabular-nums">{rupiah(-belanja)}</dd>
         </dl>
+        </>
       }
     >
       {KELOMPOK.map((k) => (

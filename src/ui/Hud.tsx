@@ -7,6 +7,7 @@ import { buangIsiNampan, dengarKejadian, useGame, type TampilPelanggan } from '.
 import { useSetelan } from '../store/setelan'
 import { rupiah } from './rupiah'
 import { TombolSetelan } from './TombolSetelan'
+import { TombolToko } from './TombolToko'
 import { barSabar, cincinAksi, fpsLayar, jamHari, gelembung, melayang, type Melayang } from './lapisan'
 
 
@@ -277,7 +278,8 @@ export function Hud() {
           </div>
           {tampilFps && <Fps />}
           <Bintang />
-          <div className="pointer-events-auto">
+          <div className="pointer-events-auto flex gap-2">
+            <TombolToko />
             <TombolSetelan />
           </div>
         </div>

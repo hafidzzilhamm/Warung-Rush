@@ -31,6 +31,7 @@ export function App() {
   const teksturSiap = useApp((s) => s.teksturSiap)
   const siap = useApp((s) => s.siap)
   const layar = useGame((s) => s.layar)
+  const tokoTerbuka = useGame((s) => s.tokoTerbuka)
   const setelan = useSetelan((s) => s.terbuka)
   useEffect(() => void siapkan(), [])
   return (
@@ -47,7 +48,7 @@ export function App() {
         </>
       )}
       {siap && layar === 'rekap' && <LayarRekap />}
-      {siap && layar === 'toko' && <LayarToko />}
+      {siap && (layar === 'toko' || tokoTerbuka) && <LayarToko />}
       {siap && setelan && <LayarSetelan />}
       <LayarLoading />
     </main>

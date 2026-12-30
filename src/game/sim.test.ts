@@ -170,7 +170,7 @@ describe('upgrade dan simpanan', () => {
   })
 
   it('simpanan rusak atau aneh tetap bisa dipakai', () => {
-    for (const x of [null, 5, 'a', {}, { hari: 'x', uang: -9, upgrade: { pelayan: 99, ngawur: 3 }, riwayat: [null, {}] }]) {
+    for (const x of [null, 5, 'a', {}, { hari: 'x', uang: 'banyak', upgrade: { pelayan: 99, ngawur: 3 }, riwayat: [null, {}] }]) {
       const s = rapikan(x)
       expect(s.hari).toBe(1)
       expect(s.uang).toBe(0)
@@ -178,6 +178,8 @@ describe('upgrade dan simpanan', () => {
       expect(() => buatSim(1, s)).not.toThrow()
     }
     expect(rapikanSetelan({ grafis: 'ultra', kepekaan: 99, kidal: 'ya' })).toEqual({ ...SETELAN_BAWAAN, kepekaan: 2 })
+    // Uang minus itu sah: sudah dibelanjakan di tengah hari, lalu ada yang minta uangnya balik.
+    expect(rapikan({ uang: -9000 }).uang).toBe(-9000)
     expect(rapikan({ upgrade: { pelayan: 99 } }).upgrade).toEqual({ pelayan: 3 })
     expect(rapikan(JSON.parse(JSON.stringify(SIMPANAN_BARU)))).toEqual(SIMPANAN_BARU)
   })

@@ -9,7 +9,7 @@ export interface Rekap {
   kembalian: number
   /** jualan + tip - kembalian. */
   penghasilan: number
-  /** Belanja upgrade sebelum warung buka di hari itu. */
+  /** Belanja upgrade di hari itu, sebelum buka maupun waktu warung jalan. */
   belanja: number
   dilayani: number
   kabur: number
@@ -45,7 +45,8 @@ export function rapikan(mentah: unknown): Simpanan {
   const riwayat = (Array.isArray(d.riwayat) ? d.riwayat : []).filter((r): r is Rekap => typeof r === 'object' && r !== null && kunci.every((k) => Number.isFinite((r as Rekap)[k])))
   return {
     hari: Math.max(1, Math.floor(angka(d.hari, 1))),
-    uang: Math.max(0, Math.round(angka(d.uang, 0))),
+    // Bisa minus: uangnya sudah dibelanjakan, lalu ada pembeli kabur yang minta uangnya balik.
+    uang: Math.round(angka(d.uang, 0)),
     bintang: Math.min(BINTANG.maks, Math.max(BINTANG.min, angka(d.bintang, BINTANG.awal))),
     upgrade,
     belanja: Math.max(0, angka(d.belanja, 0)),
