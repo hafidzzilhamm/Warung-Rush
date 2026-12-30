@@ -29,6 +29,7 @@ Buka alamat `Local` di laptop. Untuk HP, sambungkan ke Wi-Fi yang sama lalu buka
 | `src/three/textures` | Generator tekstur PBR (albedo, normal, ORM) |
 | `src/three/geometry` | Pembuat model prosedural, tanpa React |
 | `src/three/orang` | Karakter bertulang dan gerakannya |
+| `src/three/efek` | Pantulan lantai, glow, cahaya di udara, asap, warna akhir |
 | `src/three/scene` | Komponen React Three Fiber |
 | `src/ui` | Layar HTML di atas canvas |
 
@@ -38,7 +39,8 @@ Buka alamat `Local` di laptop. Untuk HP, sambungkan ke Wi-Fi yang sama lalu buka
 - [x] 2. Dunia orang ketiga dan permainan inti (dikerjakan sendiri)
 - [x] 3. Sistem hari dan rekap, karyawan, upgrade, meja tambahan, menu baru, simpan otomatis
 - [x] Tambahan: keramaian lewat upgrade promosi, selalu landscape, menu setting
-- [ ] 4. Refleksi, bloom, volumetric light, color grading, dan efeknya per preset grafis
+- [x] Tambahan: toko bisa dibuka kapan saja, upgrade berlaku mulai besok
+- [x] 4. Refleksi, bloom, cahaya volumetrik, asap, color grading, dan efeknya per preset grafis
 - [ ] 5. Animasi, suara, menu utama, tes, optimasi
 
 `three` ditahan di 0.187 karena `postprocessing` 6.39 baru mendukung three di bawah 0.188.

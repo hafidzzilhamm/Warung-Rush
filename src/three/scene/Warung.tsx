@@ -9,12 +9,13 @@ import { getTexture } from '../textures'
 import { bidangTeks } from '../textures/papanTeks'
 import { getTeksturSpanduk } from '../textures/spanduk'
 import { Instances, ModelInstances, type Titik } from './Instances'
+import { TanpaPantulan } from '../efek/Pantulan'
 import { JauhLensa, MukaWarung } from './JauhLensa'
 import { Model } from './Model'
 
 const WARNA_HIAS = ['#ff9a1f', '#ff1f4a', '#12b4ff', '#35ff2a']
 const WARNA_KURSI = ['#e2382b', '#2f7fe0', '#27a567', '#e2382b', '#2f7fe0', '#27a567']
-const LAMPU: Titik[] = [-3.4, 0.1, 3.6].flatMap((x) => [-1.7, 1.6].map((z): Titik => ({ pos: [x, 3.02 + (z > 0 ? 0.36 : 0), z] })))
+export const LAMPU: Titik[] = [-3.4, 0.1, 3.6].flatMap((x) => [-1.7, 1.6].map((z): Titik => ({ pos: [x, 3.02 + (z > 0 ? 0.36 : 0), z] })))
 
 /** Meja di luar tenda punya lantai dan payung sendiri. */
 const diLuar = (m: { x: number }) => Math.abs(m.x) > TENDA.x
@@ -92,7 +93,8 @@ export function Warung() {
       ))}
 
       <ModelInstances parts={g.meja} titik={titik.meja} cast />
-      <ModelInstances parts={g.nomor} titik={titik.nomor} />
+      <TanpaPantulan>
+        <ModelInstances parts={g.nomor} titik={titik.nomor} />
       {meja.map((m, i) => (
         <group key={i} position={[m.x, MEJA_MAKAN.tinggi + 0.02, m.z - 0.25]}>
           <Model parts={[{ geo: g.angka[i]!, mat: 'papanTeks' }]} position={[0, 0.076, 0.021]} rotation={[-0.14, 0, 0]} cast={false} />
@@ -100,6 +102,11 @@ export function Warung() {
         </group>
       ))}
       <Instances geo={g.kursi} mat="plastik" titik={titik.kursi} cast />
+      <Instances geo={g.kerupuk} mat="makanan" titik={g.isiStoples} />
+      <Model parts={g.gas} position={[GAS.x, 0, GAS.z]} />
+      <ModelInstances parts={g.bumbu} titik={titik.bumbu} />
+      <SajianMeja />
+      </TanpaPantulan>
 
       <group position={[KASIR.x, 0, KASIR.z]}>
         <Model parts={g.kasir} />
@@ -108,9 +115,6 @@ export function Warung() {
         <Model parts={[{ geo: g.papanKasir, mat: 'papanTeks' }]} position={[0, 0.5, KASIR.dalam / 2 + 0.012]} cast={false} />
         <Model parts={g.stoples} position={[0.55, KASIR.tinggi, 0]} />
       </group>
-      <Instances geo={g.kerupuk} mat="makanan" titik={g.isiStoples} />
-      <Model parts={g.gas} position={[GAS.x, 0, GAS.z]} />
-      <ModelInstances parts={g.bumbu} titik={titik.bumbu} />
       {meja.filter(diLuar).map((m) => (
         <group key={m.x} position={[m.x, 0, m.z]}>
           <Model parts={g.lantaiLuar} position={[0, 0.016, 0]} cast={false} />
@@ -119,8 +123,6 @@ export function Warung() {
           </JauhLensa>
         </group>
       ))}
-
-      <SajianMeja />
     </>
   )
 }

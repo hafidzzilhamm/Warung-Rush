@@ -6,6 +6,12 @@ import { bisaLayarPenuh, gantiLayarPenuh } from './panggung'
 
 const NAMA: Record<PilihanGrafis, string> = { otomatis: 'Otomatis', rendah: 'Rendah', sedang: 'Sedang', tinggi: 'Tinggi' }
 
+const ISI = {
+  rendah: 'Paling ringan. Tanpa pantulan dan cahaya di udara.',
+  sedang: 'Ada pantulan di jalan basah dan cahaya lampu di udara.',
+  tinggi: 'Paling tajam, semua efek nyala. Buat laptop atau HP kencang.',
+}
+
 function Pilihan<T extends string>({ label, nilai, daftar, onPilih }: { label: string; nilai: T; daftar: readonly (readonly [T, string])[]; onPilih(v: T): void }) {
   return (
     <fieldset>
@@ -66,7 +72,7 @@ export function LayarSetelan() {
     <Lembar judul="Setting" tombol={sedangMain ? 'Lanjut main' : 'Selesai'} onTombol={() => bukaSetelan(false)} kepala={sedangMain && <p className="text-lg leading-6">Warungnya berhenti sebentar.</p>}>
       <Kartu judul="Tampilan">
         <Pilihan label="Kualitas grafis" nilai={s.grafis} daftar={PILIHAN_GRAFIS.map((p) => [p, NAMA[p]] as const)} onPilih={(grafis) => s.ubah({ grafis })} />
-        <p className="-mt-2 text-base leading-5">{s.grafis === 'otomatis' ? `Sekarang pakai ${NAMA[s.otomatis]}. Turun sendiri kalau HP keberatan.` : 'Kalau patah-patah, pilih yang lebih rendah.'}</p>
+        <p className="-mt-2 text-base leading-5">{s.grafis === 'otomatis' ? `Sekarang pakai ${NAMA[s.otomatis]}. Turun sendiri kalau HP keberatan.` : ISI[s.grafis]}</p>
         <Saklar label="Tampilkan FPS" nyala={s.tampilFps} onUbah={(tampilFps) => s.ubah({ tampilFps })} />
         {bisaLayarPenuh() && <Saklar label="Layar penuh" nyala={penuh} onUbah={() => void gantiLayarPenuh()} />}
       </Kartu>

@@ -210,17 +210,36 @@ export const KAMERA = {
 
 export type TingkatGrafis = 'rendah' | 'sedang' | 'tinggi'
 
+export interface Preset {
+  pixelRatio: number
+  shadowMap: number
+  /** Bayangan digambar ulang tiap sekian frame. */
+  bayanganTiap: number
+  /** Jumlah sampel anti-aliasing. */
+  msaa: number
+  /** Lebar tekstur pantulan lantai, dan diperbarui tiap sekian frame. */
+  pantulan: { lebar: number; tiap: number } | null
+  bloom: { level: number; kuat: number }
+  /** Kerucut cahaya di bawah lampu. */
+  kerucut: boolean
+  debu: number
+  /** Gumpalan asap per tungku. */
+  asap: number
+}
+
 export const GRAFIS = {
-  /** Dari paling ringan ke paling berat. `bayanganTiap`: bayangan digambar ulang tiap sekian frame. */
+  /** Dari paling ringan ke paling berat. */
   tingkat: {
-    rendah: { pixelRatio: 1, shadowMap: 1024, bayanganTiap: 3 },
-    sedang: { pixelRatio: 1.5, shadowMap: 2048, bayanganTiap: 2 },
-    tinggi: { pixelRatio: 2, shadowMap: 2048, bayanganTiap: 1 },
-  } satisfies Record<TingkatGrafis, { pixelRatio: number; shadowMap: number; bayanganTiap: number }>,
+    rendah: { pixelRatio: 1, shadowMap: 1024, bayanganTiap: 3, msaa: 0, pantulan: null, bloom: { level: 4, kuat: 0.55 }, kerucut: false, debu: 0, asap: 5 },
+    sedang: { pixelRatio: 1.5, shadowMap: 2048, bayanganTiap: 2, msaa: 2, pantulan: { lebar: 512, tiap: 2 }, bloom: { level: 6, kuat: 0.75 }, kerucut: true, debu: 60, asap: 8 },
+    tinggi: { pixelRatio: 2, shadowMap: 2048, bayanganTiap: 1, msaa: 4, pantulan: { lebar: 1024, tiap: 1 }, bloom: { level: 7, kuat: 0.8 }, kerucut: true, debu: 140, asap: 12 },
+  } satisfies Record<TingkatGrafis, Preset>,
   /** Mode otomatis turun satu tingkat kalau FPS di bawah batas selama `lama` detik. */
   otomatis: { batasFps: 38, lama: 4, pemanasan: 5 },
   ukuranTekstur: 512,
   /** Resolusi environment map yang dipotret dari scene. */
   envMap: 256,
   exposure: 1.08,
+  /** Permukaan biasa dibatasi sampai sini, jadi hanya lampu, neon, dan api yang lebih terang dan ikut glow. */
+  batasTerang: 1.5,
 } as const

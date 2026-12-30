@@ -1,6 +1,45 @@
-import { Color, DoubleSide, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, RepeatWrapping, Vector2, type MeshStandardMaterialParameters, type Texture } from 'three'
+import { Color, DoubleSide, ShaderLib, type WebGLProgramParametersWithUniforms, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, RepeatWrapping, Vector2, type MeshStandardMaterialParameters, type Texture } from 'three'
+import { GRAFIS } from '../config'
+import { pantul } from './efek/seragam'
 import { getTexture, type TextureName } from './textures'
 import { getAtlasPapan } from './textures/papanTeks'
+
+/**
+ * Kilap di piring atau kepala bisa jauh lebih terang dari 1. Kalau dibiarkan ikut glow, makanannya jadi silau.
+ * Jadi semua permukaan yang kena cahaya dibatasi, dan glow cuma milik material `nyala`.
+ */
+ShaderLib.physical.fragmentShader = ShaderLib.physical.fragmentShader.replace(
+  '#include <opaque_fragment>',
+  `outgoingLight /= max( 1.0, max( outgoingLight.r, max( outgoingLight.g, outgoingLight.b ) ) / ${GRAFIS.batasTerang.toFixed(2)} );\n#include <opaque_fragment>`,
+)
+
+/** Tambahkan pantulan dari `Pantulan` ke material lantai. Makin kasar permukaannya, makin buram dan redup. */
+function pasangPantulan(shader: WebGLProgramParametersWithUniforms, { basah, kering, goyang, lod }: { basah: number; kering: number; goyang: number; lod: number }) {
+  Object.assign(shader.uniforms, pantul)
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nuniform mat4 uPantulMatriks;\nvarying vec4 vPantul;')
+    .replace('#include <project_vertex>', '#include <project_vertex>\nvPantul = uPantulMatriks * modelMatrix * vec4( transformed, 1.0 );')
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nuniform sampler2D uPantul;\nuniform float uPantulKuat, uPantulLod;\nvarying vec4 vPantul;')
+    .replace('#include <emissivemap_fragment>', PANTULAN.replace('GOYANG', goyang.toFixed(3)).replace('LOD', lod.toFixed(2)).replace('BASAH', basah.toFixed(2)).replace('KERING', kering.toFixed(2)))
+}
+
+const PANTULAN = `#include <emissivemap_fragment>
+#ifdef USE_NORMALMAP
+{
+  vec3 arahLihat = normalize( vViewPosition );
+  float hadap = saturate( dot( nonPerturbedNormal, arahLihat ) );
+  float fresnel = 0.05 + 0.95 * pow( 1.0 - hadap, 4.0 );
+  vec2 uvP = vPantul.xy / vPantul.w + ( normal - nonPerturbedNormal ).xy * GOYANG;
+  float lod = max( 0.0, roughnessFactor * LOD + uPantulLod );
+  // Diregangkan ke atas dan bawah, seperti cahaya di jalan basah.
+  float regang = 0.012 + roughnessFactor * 0.05;
+  vec3 p = textureLod( uPantul, uvP, lod ).rgb * 0.4;
+  p += textureLod( uPantul, uvP + vec2( 0.0, regang ), lod ).rgb * 0.3;
+  p += textureLod( uPantul, uvP - vec2( 0.0, regang ), lod ).rgb * 0.3;
+  totalEmissiveRadiance += min( p, vec3( 2.5 ) ) * fresnel * uPantulKuat * mix( BASAH, KERING, smoothstep( 0.08, 0.75, roughnessFactor ) );
+}
+#endif`
 
 function pbr(name: TextureName, normal = 1, extra: MeshStandardMaterialParameters = {}) {
   const t = getTexture(name)
@@ -41,7 +80,15 @@ function buatAspal() {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat kering = smoothstep( 0.05, 0.7, roughnessFactor );\ndiffuseColor.rgb *= mix( 0.35, 1.0, kering );')
       .replace('#include <normal_fragment_maps>', 'vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;\nmapN.xy *= normalScale * kering;\nnormal = normalize( tbn * mapN );')
+    pasangPantulan(shader, { basah: 3.4, kering: 0.9, goyang: 0.12, lod: 5.5 })
   }
+  return m
+}
+
+/** Tegel yang baru dipel: memantulkan lampu dan orang dengan buram. */
+function buatTegel() {
+  const m = new MeshStandardMaterial(pbr('tegel', 0.8, { metalness: 0 }))
+  m.onBeforeCompile = (shader) => pasangPantulan(shader, { basah: 3.2, kering: 2.2, goyang: 0.08, lod: 4.2 })
   return m
 }
 
@@ -90,7 +137,7 @@ function buat() {
     makanan: new MeshStandardMaterial({ vertexColors: true, roughness: 0.42, normalMap: getTexture('renyah').normalMap, normalScale: new Vector2(0.25, 0.25) }),
     renyah: new MeshStandardMaterial(pbr('renyah', 0.8, { metalness: 0 })),
     plester: new MeshStandardMaterial(pbr('plester', 0.8, { metalness: 0 })),
-    tegel: new MeshStandardMaterial(pbr('tegel', 0.8, { metalness: 0 })),
+    tegel: buatTegel(),
     aspal: buatAspal(),
     /** Semua yang benar-benar menyala. Warnanya dari vertex color dan boleh lebih dari 1 (HDR). */
     nyala: new MeshBasicMaterial({ vertexColors: true }),

@@ -29,8 +29,8 @@ const NEON: (Neon & { pos: V3 })[] = [
 const [BX, BY, BZ]: V3 = [-3.3, 2.5, -4.12]
 
 const rakitNeon = (n: Neon) => [
-  { geo: neonTeks(n.teks, n.tinggi, n.warna, 1.9, n.tinggi * 0.045).translate(0, -n.tinggi / 2, 0), mat: 'nyala' as const },
-  { geo: neonKotak(...n.kotak, n.bingkai, 1.6, n.tinggi * 0.036), mat: 'nyala' as const },
+  { geo: neonTeks(n.teks, n.tinggi, n.warna, 3.4, n.tinggi * 0.045).translate(0, -n.tinggi / 2, 0), mat: 'nyala' as const },
+  { geo: neonKotak(...n.kotak, n.bingkai, 2.7, n.tinggi * 0.036), mat: 'nyala' as const },
 ]
 
 export function Jalan() {

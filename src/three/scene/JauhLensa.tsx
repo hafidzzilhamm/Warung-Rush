@@ -14,12 +14,13 @@ export function JauhLensa({ pos, radius, children }: { pos: V3; radius: number; 
   return <group ref={ref}>{children}</group>
 }
 
-/** Papan di muka warung: disembunyikan waktu kamera di luar tapi pemainnya di dalam. */
+/** Papan di muka warung: disembunyikan waktu posisinya ada di antara kamera dan pemain. */
 export function MukaWarung({ children }: { children: ReactNode }) {
   const ref = useRef<Group>(null)
   useFrame(({ camera }) => {
     const z = camera.position.z - TENDA.zJalan
-    ref.current!.visible = !(z < 0.9 && z > -4.5 && dunia.sim.pemain.pos.z > TENDA.zJalan - 0.3)
+    const diDalam = dunia.sim.pemain.pos.z > TENDA.zJalan - 0.3
+    ref.current!.visible = !(diDalam ? z < 0.9 && z > -4.5 : z > -0.3 && z < 4.5)
   })
   return <group ref={ref}>{children}</group>
 }

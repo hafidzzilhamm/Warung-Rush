@@ -4,6 +4,7 @@ import { GRAFIS } from '../../config'
 import { useApp } from '../../store/app'
 import { permainanJalan } from '../../store/game'
 import { tingkatGrafis, turunkanGrafis, useSetelan } from '../../store/setelan'
+import { bingkai } from '../efek/seragam'
 import { fpsLayar } from '../../ui/lapisan'
 
 /** Atur seberapa sering bayangan digambar, hitung FPS, dan turunkan preset otomatis kalau perangkatnya keberatan. */
@@ -12,7 +13,7 @@ export function Kualitas() {
   const tingkat = useSetelan(tingkatGrafis)
   const siap = useApp((s) => s.siap)
   const preset = GRAFIS.tingkat[tingkat]
-  const hitung = useRef({ frame: 0, n: 0, waktu: 0, pelan: 0, tunggu: 0 })
+  const hitung = useRef({ n: 0, waktu: 0, pelan: 0, tunggu: 0 })
 
   useEffect(() => {
     hitung.current.tunggu = GRAFIS.otomatis.pemanasan
@@ -26,7 +27,7 @@ export function Kualitas() {
 
   useFrame((_, delta) => {
     const h = hitung.current
-    gl.shadowMap.needsUpdate = h.frame++ % preset.bayanganTiap === 0
+    gl.shadowMap.needsUpdate = ++bingkai.n % preset.bayanganTiap === 0
     // Jeda panjang berarti tab baru dibuka lagi, bukan perangkat yang berat.
     if (!siap || delta > 0.5) {
       h.n = h.waktu = 0

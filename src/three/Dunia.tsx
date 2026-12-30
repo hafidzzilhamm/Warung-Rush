@@ -6,6 +6,10 @@ import { tingkatGrafis, useSetelan } from '../store/setelan'
 import { dunia, useGame } from '../store/game'
 import { kamera } from '../game/masukan'
 import { langkah } from '../game/sim'
+import { Asap } from './efek/Asap'
+import { Debu, KerucutCahaya } from './efek/CahayaUdara'
+import { Efek } from './efek/Efek'
+import { Pantulan, TanpaPantulan } from './efek/Pantulan'
 import { Cahaya } from './scene/Cahaya'
 import { Dapur } from './scene/Dapur'
 import { Jalan } from './scene/Jalan'
@@ -14,7 +18,7 @@ import { Mesin } from './scene/Mesin'
 import { Pemain, SemuaKaryawan, SemuaPelanggan } from './scene/Orang'
 import { Penunjuk } from './scene/Penunjuk'
 import { PotretLingkungan } from './scene/PotretLingkungan'
-import { Warung } from './scene/Warung'
+import { LAMPU, Warung } from './scene/Warung'
 
 export function Dunia() {
   const siap = useApp((s) => s.setSiap)
@@ -23,14 +27,15 @@ export function Dunia() {
   const sudahSiap = useApp((s) => s.siap)
   const jeda = useSetelan((s) => s.terbuka)
   const diam = useGame((s) => s.layar !== 'main' || s.tokoTerbuka) || jeda
+  const g = GRAFIS.tingkat[tingkat]
   return (
     <Canvas
       shadows={{ type: PCFShadowMap }}
       frameloop={sudahSiap && diam ? 'demand' : 'always'}
-      dpr={[1, GRAFIS.tingkat[tingkat].pixelRatio]}
+      dpr={[1, g.pixelRatio]}
       // Ukuran asli elemen, karena panggungnya bisa sedang diputar 90 derajat.
       resize={{ offsetSize: true }}
-      gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: ACESFilmicToneMapping, toneMappingExposure: GRAFIS.exposure }}
+      gl={{ antialias: false, alpha: false, powerPreference: 'high-performance', toneMapping: ACESFilmicToneMapping, toneMappingExposure: GRAFIS.exposure }}
       onCreated={(s) => {
         // Buat ngukur dan ngetes dari luar. Tidak ikut di hasil build biasa.
         if (import.meta.env.DEV || import.meta.env.MODE === 'uji') Object.assign(window, { __r3f: s, __dunia: dunia, __game: useGame, __setelan: useSetelan, __kamera: kamera, __langkah: langkah })
@@ -43,12 +48,20 @@ export function Dunia() {
       <Cahaya />
       <Jalan />
       <Warung />
-      <Dapur />
+      <TanpaPantulan>
+        <Dapur />
+        <Asap gumpal={g.asap} />
+        {g.kerucut && <KerucutCahaya lampu={LAMPU} />}
+        {g.debu > 0 && <Debu jumlah={g.debu} lampu={LAMPU} />}
+        <Penunjuk />
+      </TanpaPantulan>
       <Pemain />
       <SemuaKaryawan />
       <SemuaPelanggan />
-      <Penunjuk />
       <PotretLingkungan onSelesai={siap} />
+      {/* Paling akhir, setelah semua benda bergerak. */}
+      {g.pantulan && <Pantulan {...g.pantulan} />}
+      <Efek msaa={g.msaa} bloom={g.bloom} />
     </Canvas>
   )
 }
