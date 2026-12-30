@@ -1,0 +1,59 @@
+import { Vector3, type Camera } from 'three'
+import { dunia } from '../store/game'
+
+/** Elemen HTML yang ditempel ke dunia 3D. Diperbarui langsung tiap frame tanpa render React. */
+export const gelembung = new Map<number, HTMLElement>()
+export const barSabar = new Set<{ id: number; el: HTMLElement }>()
+export const cincinAksi: { el: SVGCircleElement | null } = { el: null }
+
+export interface Melayang {
+  el: HTMLElement
+  x: number
+  y: number
+  z: number
+  lahir: number
+}
+export const melayang = new Set<Melayang>()
+
+const v = new Vector3()
+const TINGGI_KEPALA = 1.92
+
+function proyeksi(camera: Camera, x: number, y: number, z: number, w: number, h: number) {
+  v.set(x, y, z).project(camera)
+  return v.z < 1 && v.z > -1 ? { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h } : null
+}
+
+const warnaSabar = (s: number) => (s > 0.5 ? '#46d17a' : s > 0.25 ? '#ffb52e' : '#ff4b3a')
+
+export function perbaruiLapisan(camera: Camera, w: number, h: number) {
+  const { sim } = dunia
+  for (const [id, el] of gelembung) {
+    const p = sim.pelanggan.find((x) => x.id === id)
+    const t = p && proyeksi(camera, p.pos.x, p.status === 'menunggu' ? TINGGI_KEPALA - 0.05 : TINGGI_KEPALA, p.pos.z, w, h)
+    // Yang masih berjalan ke antrean belum perlu dilayani.
+    const belumSampai = p?.status === 'antre' && p.jalan
+    const jauh = p ? Math.hypot(camera.position.x - p.pos.x, camera.position.z - p.pos.z) : 99
+    if (!t || belumSampai || t.x < -80 || t.x > w + 80 || t.y > h || jauh > 15) {
+      el.style.visibility = 'hidden'
+      continue
+    }
+    // Mengecil sedikit kalau jauh, tapi tidak pernah sampai susah dibaca.
+    const skala = Math.max(0.72, Math.min(1, 6.5 / jauh))
+    el.style.visibility = 'visible'
+    el.style.zIndex = String(100 - Math.round(jauh * 4))
+    el.style.transform = `translate(${t.x.toFixed(1)}px, ${Math.max(150, t.y).toFixed(1)}px) translate(-50%, -100%) scale(${skala.toFixed(3)})`
+  }
+  for (const { id, el } of barSabar) {
+    const s = Math.max(0, sim.pelanggan.find((x) => x.id === id)?.sabar ?? 0)
+    el.style.transform = `scaleX(${s.toFixed(3)})`
+    el.style.backgroundColor = warnaSabar(s)
+  }
+  if (cincinAksi.el) cincinAksi.el.style.strokeDashoffset = String(101 - sim.proses * 101)
+  const kini = performance.now()
+  for (const m of melayang) {
+    const u = (kini - m.lahir) / 1500
+    const t = proyeksi(camera, m.x, m.y + u * 0.7, m.z, w, h)
+    m.el.style.opacity = t ? String(Math.min(1, 2.4 * (1 - u))) : '0'
+    if (t) m.el.style.transform = `translate(${t.x}px, ${Math.max(140, t.y)}px) translate(-50%, -50%)`
+  }
+}

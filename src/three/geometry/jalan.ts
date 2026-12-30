@@ -1,41 +1,39 @@
-import { BufferGeometry, Color, CylinderGeometry } from 'three'
+import { BoxGeometry, BufferGeometry, Color, CylinderGeometry } from 'three'
 import { SEED } from '../../config'
+import { TIANG_LISTRIK } from '../../game/peta'
 import { createNoise } from '../../lib/noise'
 import { createRng } from '../../lib/rng'
 import { box, lathe, merge, paint, paintBy, place, tube, uv, type Part, type V3 } from './helpers'
 
 const noise = createNoise(SEED + 70)
 
-/** Jarak deretan ruko di seberang jalan. */
-export const Z_RUKO = -9.2
-
-/** Deretan ruko di seberang: tembok, rolling door, kanopi, jendela menyala. */
-export function ruko(): Part[] {
-  const rng = createRng(SEED + 200)
+/** Deretan ruko menghadap +z, mukanya di z = 0: tembok, rolling door, kanopi, jendela menyala. */
+export function ruko(xMulai: number, xAkhir: number, seed: number, dalam = 2, trotoar = false): Part[] {
+  const rng = createRng(SEED + seed)
   const tembok: BufferGeometry[] = []
   const pintu: BufferGeometry[] = []
   const nyala: BufferGeometry[] = []
   const cat = ['#6f86b8', '#a8788f', '#5f938d', '#9c8a6a', '#7c76a8']
-  let x = -13
+  let x = xMulai
   let i = 0
-  while (x < 13) {
-    const w = rng.range(2.5, 3.4)
+  while (x < xAkhir - 1) {
+    const w = Math.min(rng.range(2.7, 3.6), xAkhir - x)
     const h = rng.range(4.6, 6.4)
     const cx = x + w / 2
-    const z = Z_RUKO - 1 + rng.range(-0.12, 0.12)
-    tembok.push(paint(uv(place(box(w - 0.04, h, 2, 0.02, 1), [cx, h / 2, z]), 1.4), cat[i % cat.length]!))
-    tembok.push(paint(uv(place(box(w + 0.02, 0.16, 2.3, 0.02, 1), [cx, h - 0.4, z]), 1), '#8b93a8'))
+    const z = -1 + rng.range(-0.12, 0.12)
+    tembok.push(paint(uv(place(new BoxGeometry(w - 0.04, h, dalam), [cx, h / 2, z + 1 - dalam / 2]), 1.4), cat[i % cat.length]!))
+    tembok.push(paint(uv(place(new BoxGeometry(w + 0.02, 0.16, dalam + 0.3), [cx, h - 0.4, z + 1 - dalam / 2]), 1), '#8b93a8'))
     // Kanopi miring.
-    tembok.push(paint(uv(place(box(w - 0.2, 0.05, 0.95, 0.01, 1), [cx, 2.62, z + 1.4], [0.3, 0, 0]), 1), rng.pick(['#8c2f2a', '#2f5d8c', '#3b7a4f'])))
+    tembok.push(paint(uv(place(new BoxGeometry(w - 0.2, 0.05, 0.95), [cx, 2.62, z + 1.4], [0.3, 0, 0]), 1), rng.pick(['#8c2f2a', '#2f5d8c', '#3b7a4f'])))
     const buka = i % 3 === 1
     if (buka) {
       // Toko masih buka: ruangan hangat di balik etalase.
-      nyala.push(paintBy(place(box(w - 0.8, 2, 0.04, 0.005, 1), [cx, 1.12, z + 1.0]), (px, py, _pz, out) => {
+      nyala.push(paintBy(place(new BoxGeometry(w - 0.8, 2, 0.04), [cx, 1.12, z + 1.0]), (px, py, _pz, out) => {
         const n = noise.noise3(px * 3, py * 2.4, i) * 0.5 + 0.5
         out.set('#ff9a3c').multiplyScalar(0.22 + n * 0.55)
       }))
-      for (let k = 0; k < 4; k++) tembok.push(paint(place(box(0.05, 2.05, 0.06, 0.01, 1), [cx - (w - 0.8) / 2 + ((w - 0.8) * k) / 3, 1.12, z + 1.05]), '#2a2f42'))
-      tembok.push(paint(place(box(w - 0.8, 0.5, 0.14, 0.01, 1), [cx, 0.36, z + 1.08]), '#39415c'))
+      for (let k = 0; k < 4; k++) tembok.push(paint(place(new BoxGeometry(0.05, 2.05, 0.06), [cx - (w - 0.8) / 2 + ((w - 0.8) * k) / 3, 1.12, z + 1.05]), '#2a2f42'))
+      tembok.push(paint(place(new BoxGeometry(w - 0.8, 0.5, 0.14), [cx, 0.36, z + 1.08]), '#39415c'))
     } else {
       // Rolling door bergelombang.
       for (let k = 0; k < 17; k++) pintu.push(place(new CylinderGeometry(0.066, 0.066, w - 0.7, 7, 1), [cx, 0.14 + k * 0.128, z + 0.99], [0, 0, Math.PI / 2], [1, 1, 0.6]))
@@ -43,17 +41,20 @@ export function ruko(): Part[] {
     // Jendela lantai dua, sebagian menyala.
     for (let k = 0; k < 2; k++) {
       const jx = cx + (k - 0.5) * w * 0.46
-      tembok.push(paint(place(box(0.92, 1.04, 0.06, 0.01, 1), [jx, 3.7, z + 1.0]), '#c9cfdd'))
+      tembok.push(paint(place(new BoxGeometry(0.92, 1.04, 0.06), [jx, 3.7, z + 1.0]), '#c9cfdd'))
       const terang = rng.chance(0.55)
-      nyala.push(paint(place(box(0.78, 0.9, 0.05, 0.005, 1), [jx, 3.7, z + 1.02]), rng.pick(['#ffb65c', '#ff9d42', '#8fc7ff']), terang ? 0.75 : 0.03))
-      tembok.push(paint(place(box(0.035, 0.92, 0.04, 0.005, 1), [jx, 3.7, z + 1.05]), '#c9cfdd'))
+      nyala.push(paint(place(new BoxGeometry(0.78, 0.9, 0.05), [jx, 3.7, z + 1.02]), rng.pick(['#ffb65c', '#ff9d42', '#8fc7ff']), terang ? 0.75 : 0.03))
+      tembok.push(paint(place(new BoxGeometry(0.035, 0.92, 0.04), [jx, 3.7, z + 1.05]), '#c9cfdd'))
     }
     x += w
     i++
   }
-  // Trotoar dan kanstin belang.
-  tembok.push(paint(uv(place(box(27, 0.18, 1.6, 0.03, 1), [0, 0.09, Z_RUKO + 0.75]), 14, 1), '#8b90a0'))
-  for (let k = 0; k < 34; k++) tembok.push(paint(place(box(0.76, 0.2, 0.16, 0.02, 1), [-13 + k * 0.79, 0.1, Z_RUKO + 1.6]), k % 2 ? '#d9d9d9' : '#22252e'))
+  if (trotoar) {
+    const L = xAkhir - xMulai
+    tembok.push(paint(uv(place(new BoxGeometry(L, 0.18, 1.6), [(xMulai + xAkhir) / 2, 0.09, 0.75]), L / 2, 1), '#8b90a0'))
+    const n = Math.floor(L / 0.79)
+    for (let k = 0; k < n; k++) tembok.push(paint(place(new BoxGeometry(0.76, 0.2, 0.16), [xMulai + 0.4 + k * 0.79, 0.1, 1.6]), k % 2 ? '#d9d9d9' : '#22252e'))
+  }
   return [
     { geo: merge(tembok), mat: 'plester' },
     { geo: paint(merge(pintu), '#9aa4b8'), mat: 'plastik' },
@@ -67,8 +68,8 @@ export function tiangListrik(): Part[] {
   const kabel: BufferGeometry[] = []
   const lampu: BufferGeometry[] = []
   const rng = createRng(SEED + 210)
-  const tiang = [-13, -4.35, 4.05]
-  const zt = Z_RUKO + 1.35
+  const tiang = TIANG_LISTRIK.map((t) => t.x)
+  const zt = TIANG_LISTRIK[0]!.z
   for (const x of tiang) {
     beton.push(paint(uv(place(lathe([[0.1, 0], [0.085, 3], [0.07, 6.6], [0, 6.62]], 16), [x, 0, zt]), 0.5, 4), '#a7a9ad'))
     beton.push(paint(place(box(1.1, 0.07, 0.07, 0.01, 1), [x, 5.7, zt]), '#6a6d75'))
@@ -95,7 +96,7 @@ export function tiangListrik(): Part[] {
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * 6.28
       const r = 0.2 + k * 0.03 + rng.range(-0.02, 0.02)
-      pts.push([4.05 + Math.cos(a) * r, 5.05 + Math.sin(a) * r, zt + 0.12 + k * 0.012])
+      pts.push([tiang[2]! + Math.cos(a) * r, 5.05 + Math.sin(a) * r, zt + 0.12 + k * 0.012])
     }
     kabel.push(paint(tube(pts, 0.012, 36, 5, true), '#05060a'))
   }

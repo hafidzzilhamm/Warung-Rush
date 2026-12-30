@@ -2,6 +2,8 @@ import '@fontsource/titan-one'
 import '@fontsource-variable/baloo-2'
 import { lazy, Suspense, useEffect } from 'react'
 import { useApp } from './store/app'
+import { Hud } from './ui/Hud'
+import { Kendali } from './ui/Kendali'
 import { LayarLoading } from './ui/LayarLoading'
 
 const muatDunia = () => import('./three/Dunia')
@@ -22,7 +24,6 @@ function siapkan() {
 export function App() {
   const teksturSiap = useApp((s) => s.teksturSiap)
   const siap = useApp((s) => s.siap)
-  const ganti = useApp((s) => s.gantiPembeli)
   useEffect(() => void siapkan(), [])
   return (
     <main className="relative h-full w-full overflow-hidden bg-malam text-krem select-none">
@@ -32,10 +33,10 @@ export function App() {
         </Suspense>
       )}
       {siap && (
-        // Sementara, khusus tahap 1: buat ngecek variasi pembeli.
-        <button type="button" onClick={ganti} className="font-judul absolute bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 min-h-14 -translate-x-1/2 rounded-2xl bg-jingga px-7 text-lg text-malam shadow-[0_4px_0_#9c3c06] active:translate-y-1 active:shadow-none">
-          Ganti pembeli
-        </button>
+        <>
+          <Kendali />
+          <Hud />
+        </>
       )}
       <LayarLoading />
     </main>

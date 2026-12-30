@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef } from 'react'
 import { Color, Euler, Matrix4, Quaternion, Vector3, type BufferGeometry, type InstancedMesh } from 'three'
-import type { V3 } from '../geometry/helpers'
+import type { Part, V3 } from '../geometry/helpers'
 import { getMaterials, type MaterialName } from '../materials'
+import { TANPA_BAYANGAN, urutanGambar } from './Model'
 
 export interface Titik {
   pos: V3
@@ -30,5 +31,11 @@ export function Instances({ geo, mat, titik, cast = false }: { geo: BufferGeomet
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
     mesh.computeBoundingSphere()
   }, [titik])
-  return <instancedMesh ref={ref} args={[undefined, undefined, titik.length]} geometry={geo} material={getMaterials()[mat]} castShadow={cast} receiveShadow={mat !== 'nyala'} dispose={null} />
+  // key: jumlah instance tidak bisa diubah setelah dibuat.
+  return <instancedMesh key={titik.length} ref={ref} args={[undefined, undefined, titik.length]} geometry={geo} material={getMaterials()[mat]} castShadow={cast && !TANPA_BAYANGAN.has(mat)} receiveShadow={mat !== 'nyala'} renderOrder={urutanGambar(mat)} dispose={null} />
+}
+
+/** Sama seperti Instances, tapi untuk model yang terdiri dari beberapa material. */
+export function ModelInstances({ parts, titik, cast }: { parts: Part[]; titik: readonly Titik[]; cast?: boolean }) {
+  return parts.map((p, i) => <Instances key={i} geo={p.geo} mat={p.mat} titik={titik} cast={cast} />)
 }

@@ -1,58 +1,22 @@
 import { BufferAttribute, BufferGeometry, Color, CylinderGeometry, ExtrudeGeometry, Path, Shape, TorusGeometry } from 'three'
 import { SEED } from '../../config'
+import { POS_TENDA, TENDA } from '../../game/peta'
 import { createNoise, lerp, smoothstep } from '../../lib/noise'
 import { createRng } from '../../lib/rng'
 import { ball, box, curve, lathe, limb, merge, paint, paintBy, place, roundedRect, slab, tube, uv, type Part, type V3 } from './helpers'
-import { butirNasi, kerupuk } from './makanan'
+import { butirNasi, helaiMie, kerupuk } from './makanan'
 
 const noise = createNoise(SEED + 60)
 
-export const MEJA = { lebar: 3.3, tebal: 0.07, tinggi: 0.82, zBelakang: -0.78, zDepan: 1.72 }
-/** Tepi terpal sisi jalan, tempat spanduk digantung. */
-export const TERPAL = { tinggi: 2.62, zJalan: -1.55, zDapur: 2.6, lebar: 5.2 }
-
-export function meja(): Part[] {
-  const { lebar, tebal, tinggi, zBelakang, zDepan } = MEJA
-  const dalam = zDepan - zBelakang
-  const zc = (zDepan + zBelakang) / 2
-  // Papan dibuat terpisah supaya ada celah dan beda tinggi sedikit.
-  const rng = createRng(SEED + 1)
-  const papan = []
-  const N = 7
-  for (let i = 0; i < N; i++) {
-    const w = dalam / N
-    const g = box(lebar + rng.range(-0.03, 0.03), tebal, w - 0.007, 0.012, 3)
-    // UV dari posisi: satu papan persis satu papan di tekstur.
-    const p = g.getAttribute('position')
-    const n = g.getAttribute('normal')
-    const t = g.getAttribute('uv')
-    const geser = rng.next()
-    for (let k = 0; k < p.count; k++) {
-      const atas = Math.abs(n.getY(k)) > 0.5
-      const lintang = atas ? p.getZ(k) / w + 0.5 : p.getY(k) / tebal + 0.5
-      t.setXY(k, p.getX(k) * 0.42 + geser, (rng2(i) + 0.06 + lintang * 0.88) / 4)
-    }
-    place(g, [0, tinggi - tebal / 2 + rng.range(-0.002, 0.002), zBelakang + w * (i + 0.5)])
-    papan.push(paint(g, new Color('#ffffff').multiplyScalar(rng.range(0.82, 1.08))))
-  }
-  const kaki = []
-  for (const x of [-1, 1]) {
-    for (const z of [zBelakang + 0.12, zDepan - 0.12]) kaki.push(paint(uv(place(box(0.09, tinggi - tebal, 0.09, 0.01), [x * (lebar / 2 - 0.14), (tinggi - tebal) / 2, z]), 0.3), '#a98b70'))
-    kaki.push(paint(uv(place(box(0.04, 0.09, dalam - 0.1, 0.01), [x * (lebar / 2 - 0.14), tinggi - tebal - 0.05, zc]), 0.3), '#a98b70'))
-  }
-  kaki.push(paint(uv(place(box(lebar - 0.2, 0.1, 0.03, 0.01), [0, tinggi - tebal - 0.055, zBelakang + 0.07]), 1, 0.3), '#a98b70'))
-  return [
-    { geo: merge(papan), mat: 'meja' },
-    { geo: merge(kaki), mat: 'kayu' },
-  ]
-}
-const rng2 = (i: number) => (i * 3 + 1) % 4
+const TERPAL = { tinggi: TENDA.tinggi, zJalan: TENDA.zJalan, zDapur: TENDA.zDapur + 0.3, lebar: TENDA.x * 2 + 0.3 }
+/** Tinggi terpal di atas titik z tertentu. */
+export const tinggiTerpal = (z: number) => TERPAL.tinggi + ((z - TERPAL.zJalan) / (TERPAL.zDapur - TERPAL.zJalan)) * 0.85
 
 /** Terpal bergelombang: BufferGeometry kustom, kendur di antara tali dan berlipit di tepinya. */
 export function terpal(): Part[] {
   const { tinggi, zJalan, zDapur, lebar } = TERPAL
-  const NX = 96
-  const NZ = 44
+  const NX = 132
+  const NZ = 48
   const pos = new Float32Array((NX + 1) * (NZ + 1) * 3)
   const col = new Float32Array((NX + 1) * (NZ + 1) * 3)
   const uvs = new Float32Array((NX + 1) * (NZ + 1) * 2)
@@ -66,17 +30,17 @@ export function terpal(): Part[] {
       const k = j * (NX + 1) + i
       const x = (s - 0.5) * lebar
       // Tiga petak antar-bambu, tiap petak melendut.
-      const petak = Math.abs(Math.sin(s * Math.PI * 4))
+      const petak = Math.abs(Math.sin(s * Math.PI * 6))
       const kendur = petak * Math.sin(Math.min(1, t * 1.15) * Math.PI) * 0.16
-      const lipit = Math.sin(s * 74 + noise.noise3(s * 6, 0, 1) * 4) * 0.02 * smoothstep(0.16, 0, t)
+      const lipit = Math.sin(s * 140 + noise.noise3(s * 6, 0, 1) * 4) * 0.02 * smoothstep(0.16, 0, t)
       const riak = noise.noise3(x * 1.6, t * 5, 4) * 0.035
       const menjuntai = smoothstep(0.07, 0, t)
       const y = tinggi + t * 0.85 - kendur + riak - menjuntai * (0.15 + petak * 0.035)
       const z = lerp(zJalan, zDapur, Math.max(0, t - 0.05) / 0.95) - menjuntai * 0.05 + lipit
       pos.set([x, y, z], k * 3)
-      const c = Math.floor(s * 12) % 2 ? biru : oranye
+      const c = Math.floor(s * 18) % 2 ? biru : oranye
       col.set([c.r, c.g, c.b], k * 3)
-      uvs.set([s * 9, t * 8], k * 2)
+      uvs.set([s * 17, t * 14], k * 2)
       if (i < NX && j < NZ) idx.push(k, k + 1, k + NX + 1, k + 1, k + NX + 2, k + NX + 1)
     }
   }
@@ -108,13 +72,9 @@ export function terpal(): Part[] {
     g.rotateX(pitch).rotateY(yaw).translate(...from)
     bambu.push(g)
   }
-  const xt = lebar / 2 - 0.25
-  for (const x of [-xt, xt]) {
-    batang([x, 0, zJalan + 0.08], [x, tinggi + 0.08, zJalan + 0.08], 0.036)
-    batang([x, tinggi - 0.02, zJalan], [x, tinggi + 0.8, zDapur])
-  }
-  for (const x of [-xt / 2, 0, xt / 2]) batang([x, tinggi - 0.02, zJalan], [x, tinggi + 0.8, zDapur], 0.022)
-  batang([-lebar / 2 - 0.1, tinggi - 0.05, zJalan + 0.07], [lebar / 2 + 0.1, tinggi - 0.03, zJalan + 0.07], 0.03)
+  for (const p of POS_TENDA) batang([p.x, 0, p.z], [p.x, tinggiTerpal(p.z) - 0.03, p.z], 0.042)
+  for (const x of [-5, -1.65, 1.85, 5]) batang([x, tinggi - 0.05, zJalan], [x, tinggi + 0.78, zDapur], 0.028)
+  for (const z of [zJalan + 0.1, 0.4, zDapur - 0.15]) batang([-lebar / 2, tinggiTerpal(z) - 0.07, z], [lebar / 2, tinggiTerpal(z) - 0.07, z], 0.03)
   return [
     { geo, mat: 'terpal' },
     { geo: merge(bambu), mat: 'kayu' },
@@ -184,15 +144,15 @@ export function kabelLampuHias() {
   const { tinggi, zJalan, lebar } = TERPAL
   const titik: V3[] = []
   const bohlam: V3[] = []
-  const N = 60
+  const N = 120
   for (let i = 0; i <= N; i++) {
     const s = i / N
-    const ayun = Math.abs(Math.sin(s * Math.PI * 5)) * 0.11
-    const p: V3 = [(s - 0.5) * (lebar + 0.05), tinggi - 0.13 - ayun, zJalan + 0.12]
+    const ayun = Math.abs(Math.sin(s * Math.PI * 9)) * 0.13
+    const p: V3 = [(s - 0.5) * (lebar + 0.05), tinggi - 0.3 - ayun, zJalan - 0.02]
     titik.push(p)
-    if (i % 3 === 1) bohlam.push([p[0], p[1] - 0.035, p[2]])
+    if (i % 4 === 1) bohlam.push([p[0], p[1] - 0.035, p[2]])
   }
-  return { kabel: paint(tube(titik, 0.0055, 160, 5), '#101010'), bohlam }
+  return { kabel: paint(tube(titik, 0.0065, 240, 4), '#101010'), bohlam }
 }
 
 export const bohlamKecil = () => paint(lathe([[0, -0.026], [0.012, -0.02], [0.0165, -0.004], [0.011, 0.014], [0.007, 0.024], [0, 0.026]], 12), '#ffffff')
@@ -218,7 +178,7 @@ export function kompor(): Part[] {
     paint(place(new CylinderGeometry(0.027, 0.03, 0.022, 24), [0, 0.057, 0.22], [Math.PI / 2, 0, 0]), '#1c1c1c'),
     paint(place(box(0.009, 0.045, 0.014, 0.003), [0, 0.057, 0.235], [0, 0, -0.7]), '#e8e8e8'),
   ]
-  const slang = paint(tube([[-0.22, 0.05, -0.12], [-0.34, 0.02, -0.18], [-0.52, 0.012, -0.12], [-0.8, 0.012, -0.08], [-0.93, -0.03, -0.08], [-0.95, -0.35, -0.06], [-0.93, -0.5, 0]], 0.0125, 46, 8), '#e8661c')
+  const slang = paint(tube([[0.2, 0.05, 0.1], [0.28, 0.03, 0.2], [0.3, 0.015, 0.3]], 0.0125, 12, 6), '#e8661c')
   return [
     { geo: merge(logam), mat: 'logam' },
     { geo: merge(hitam), mat: 'besi' },
@@ -241,35 +201,42 @@ export function api(): BufferGeometry {
   return merge(lidah)
 }
 
-/** Wajan besar berisi nasi goreng yang sedang dimasak, lengkap dengan sutil. */
+/** Wajan kosong dengan dua kuping. Isinya terpisah supaya bisa berganti. */
 export function wajan(): Part[] {
   const R = 0.255
   const luar: [number, number][] = []
   const dalam: [number, number][] = []
-  for (let i = 0; i <= 14; i++) {
-    const a = (i / 14) * 1.12
+  for (let i = 0; i <= 10; i++) {
+    const a = (i / 10) * 1.12
     const s = R / Math.sin(1.12)
     luar.push([Math.sin(a) * s, (1 - Math.cos(a)) * s])
     dalam.unshift([Math.sin(a) * (s - 0.006), (1 - Math.cos(a)) * (s - 0.006) + 0.006])
   }
-  const mangkuk = uv(lathe([...luar, [R + 0.004, luar[14]![1] + 0.004], ...dalam], 56), 3, 1)
-  paint(mangkuk, '#c9c4c0')
+  const mangkuk = paint(uv(lathe([...luar, [R + 0.004, luar[10]![1] + 0.004], ...dalam], 44), 3, 1), '#c9c4c0')
   const kuping = [-1, 1].map((s) =>
-    paint(tube([[s * 0.235, 0.135, -0.055], [s * 0.285, 0.16, -0.05], [s * 0.312, 0.168, 0], [s * 0.285, 0.16, 0.05], [s * 0.235, 0.135, 0.055]], 0.0085, 22, 8), '#b8b2ac'),
+    paint(tube([[s * 0.235, 0.135, -0.055], [s * 0.285, 0.16, -0.05], [s * 0.312, 0.168, 0], [s * 0.285, 0.16, 0.05], [s * 0.235, 0.135, 0.055]], 0.0085, 14, 6), '#b8b2ac'),
   )
+  return [{ geo: merge([mangkuk, ...kuping]), mat: 'besi' }]
+}
+
+export function isiWajan(menu: 'nasiGoreng' | 'mieGoreng'): Part[] {
   const rng = createRng(SEED + 130)
-  const alas = paint(place(ball(1, 26, 12), [0.02, 0.045, 0], [0, 0, 0], [0.165, 0.055, 0.155]), '#c97a28')
-  const isi = [alas, ...butirNasi(rng, 420, 0.17, 0.062, 0.043)]
-  const sutil = [
-    paint(limb(curve([0.06, 0.1, 0.03], [0.19, 0.24, 0.1], [0.3, 0.37, 0.16]), (t) => 0.0065 + t * 0.002, 12, 8), '#dddddd'),
-    paint(place(box(0.085, 0.004, 0.075, 0.0015), [0.035, 0.08, 0.02], [0.2, -0.45, 0.75]), '#dddddd'),
-  ]
-  const gagang = paint(limb(curve([0.29, 0.36, 0.155], [0.35, 0.42, 0.185], [0.385, 0.458, 0.202]), (t) => 0.012 + Math.sin(t * 3) * 0.003, 8, 10), '#b0703a')
+  const alas = place(ball(1, 22, 10), [0, 0.045, 0], [0, 0, 0], [0.165, 0.052, 0.155])
+  const isi = menu === 'nasiGoreng' ? [paint(alas, '#c97a28'), ...butirNasi(rng, 190, 0.17, 0.062, 0.043, 1.9)] : [paint(alas, '#a85a1c'), ...helaiMie(rng, 34, 0.18, 0.055, 0.046)]
+  return [{ geo: merge(isi), mat: 'makanan' }]
+}
+
+/** Sutil, pangkalnya di titik asal supaya gampang diayun. */
+export function sutil(): Part[] {
   return [
-    { geo: merge([mangkuk, ...kuping]), mat: 'besi' },
-    { geo: merge(isi), mat: 'makanan' },
-    { geo: merge(sutil), mat: 'logam' },
-    { geo: merge([gagang]), mat: 'kayu' },
+    {
+      geo: merge([
+        paint(limb(curve([0, 0.015, 0], [0.13, 0.15, 0.05], [0.24, 0.28, 0.1]), (t) => 0.0065 + t * 0.002, 8, 6), '#dddddd'),
+        paint(place(box(0.085, 0.004, 0.075, 0.0015, 1), [-0.02, 0, 0], [0.2, -0.45, 0.75]), '#dddddd'),
+      ]),
+      mat: 'logam',
+    },
+    { geo: paint(limb(curve([0.23, 0.27, 0.097], [0.29, 0.33, 0.125], [0.325, 0.368, 0.142]), (t) => 0.012 + Math.sin(t * 3) * 0.003, 6, 8), '#b0703a'), mat: 'kayu' },
   ]
 }
 
@@ -343,7 +310,7 @@ export function bumbu(): Part[] {
   for (let i = 0; i < 7; i++) {
     const a = (i / 7) * 6.28
     const miring = rng.range(0.1, 0.2)
-    const g = merge([limb(curve([0, 0, 0], [0, 0.07, 0.002], [0, 0.135, 0]), () => 0.0032, 6, 6), place(ball(1, 12, 8), [0, 0.158, 0], [0, 0, 0], [0.0135, 0.026, 0.0035])])
+    const g = merge([limb(curve([0, 0, 0], [0, 0.07, 0.002], [0, 0.135, 0]), () => 0.0032, 6, 6), place(ball(1, 8, 6), [0, 0.158, 0], [0, 0, 0], [0.0135, 0.026, 0.0035])])
     alat.push(place(g, [-0.12 + Math.cos(a) * 0.018, 0.02, 0.03 + Math.sin(a) * 0.018], [Math.sin(a) * miring, a, -Math.cos(a) * miring]))
   }
   return [
@@ -353,9 +320,7 @@ export function bumbu(): Part[] {
 }
 
 /** Nampan plastik toska: warnanya sengaja beda jauh dari meja dan piring. */
-export function nampan(): Part[] {
-  const w = 0.92
-  const d = 0.4
+export function nampan(w = 0.62, d = 0.34): Part[] {
   const alas = slab(roundedRect(w, d, 0.07), 0.004, 0)
   const bibirLuar = roundedRect(w + 0.05, d + 0.05, 0.09)
   const lubang = new Path(roundedRect(w - 0.004, d - 0.004, 0.068).getPoints(10))
@@ -423,6 +388,7 @@ const HURUF: Record<string, Garis[]> = {
   S: [[...busur(0.27, 0.75, 0.25, 0.25, 0.2, 1.5), ...busur(0.27, 0.25, 0.27, 0.25, 0.5, -0.85)]],
   T: [[[0, 1], [0.6, 1]], [[0.3, 1], [0.3, 0]]],
   U: [[[0, 1], [0, 0.3], ...busur(0.29, 0.3, 0.29, 0.3, 1, 2), [0.58, 1]]],
+  '1': [[[0.05, 0.8], [0.25, 1], [0.25, 0]]],
   '2': [[...busur(0.26, 0.73, 0.26, 0.27, 0.95, -0.2), [0, 0], [0.55, 0]]],
   '4': [[[0.42, 0], [0.42, 1], [0, 0.32], [0.58, 0.32]]],
 }

@@ -3,7 +3,10 @@ import type { Part } from '../geometry/helpers'
 import { getMaterials, type MaterialName } from '../materials'
 
 /** Yang tembus pandang dan yang menyala tidak usah bikin bayangan. */
-const TANPA_BAYANGAN = new Set<MaterialName>(['kaca', 'nyala', 'cairan', 'es'])
+export const TANPA_BAYANGAN = new Set<MaterialName>(['kaca', 'nyala', 'cairan', 'es'])
+
+/** Isi gelas digambar dulu, kacanya belakangan. */
+export const urutanGambar = (mat: MaterialName) => (mat === 'kaca' ? 3 : mat === 'es' ? 2 : mat === 'cairan' ? 1 : 0)
 
 type Props = ThreeElements['group'] & { parts: Part[]; cast?: boolean; receive?: boolean }
 
@@ -13,7 +16,7 @@ export function Model({ parts, cast = true, receive = true, children, ...group }
   return (
     <group {...group} dispose={null}>
       {parts.map((p, i) => (
-        <mesh key={i} geometry={p.geo} material={mat[p.mat]} castShadow={cast && !TANPA_BAYANGAN.has(p.mat)} receiveShadow={receive && p.mat !== 'nyala'} renderOrder={p.mat === 'kaca' ? 3 : p.mat === 'es' ? 2 : p.mat === 'cairan' ? 1 : 0} />
+        <mesh key={i} geometry={p.geo} material={mat[p.mat]} castShadow={cast && !TANPA_BAYANGAN.has(p.mat)} receiveShadow={receive && p.mat !== 'nyala'} renderOrder={urutanGambar(p.mat)} />
       ))}
       {children}
     </group>

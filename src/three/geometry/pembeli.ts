@@ -1,7 +1,7 @@
-import { Color, CylinderGeometry, TorusGeometry, Vector3 } from 'three'
+import { Color, CylinderGeometry, PlaneGeometry, TorusGeometry, Vector3 } from 'three'
 import { createNoise, lerp, smoothstep } from '../../lib/noise'
 import { createRng } from '../../lib/rng'
-import { ball, curve, deform, lathe, limb, merge, paint, paintBy, place, tube, uv, type Part, type V3 } from './helpers'
+import { ball, box, curve, deform, lathe, limb, merge, paint, paintBy, place, tube, uv, type Part, type V3 } from './helpers'
 
 export type Rambut = 'pendek' | 'belahSamping' | 'kribo' | 'bob' | 'cepol' | 'kuncir' | 'hijab' | 'peci' | 'topi'
 type Baju = 'polos' | 'garis' | 'batik' | 'raglan'
@@ -20,6 +20,8 @@ export interface Tampang {
   kumis: boolean
   gemuk: number
   tinggi: number
+  /** Warna celemek, khusus orang warung. */
+  celemek?: string
 }
 
 const GAYA_PRIA: Rambut[] = ['pendek', 'belahSamping', 'kribo', 'peci', 'topi']
@@ -72,7 +74,7 @@ const diKepala = (yaw: number, pitch: number, luar = 1): V3 => [Math.sin(yaw) * 
 function wajah(t: Tampang) {
   const kulit = new Color(t.kulit)
   const pipi = new Color(t.kulit).lerp(tmp.set('#ff5a4a'), 0.42)
-  const kepala = deform(ball(R, 44, 32), (v) => {
+  const kepala = deform(ball(R, 30, 22), (v) => {
     const pipiTembam = smoothstep(0.02, -0.12, v.y) * smoothstep(-0.26, -0.05, v.y)
     v.x *= 1 + pipiTembam * 0.07
     v.y *= 0.95
@@ -98,7 +100,7 @@ function wajah(t: Tampang) {
  * dan disembunyikan ke dalam kepala di bawahnya.
  */
 function helm(garis: (depan: number, sisi: number, azim: number) => number, tebal: number, helai: number, warna: Color, bentuk?: (v: Vector3, a: number) => void) {
-  const g = ball(1, 72, 52)
+  const g = ball(1, 48, 34)
   deform(g, (v) => {
     const h = Math.hypot(v.x, v.z) || 1e-6
     const depan = v.z / h
@@ -143,8 +145,8 @@ function rambut(t: Tampang): Part[] {
     case 'kribo': {
       const rng = createRng(5)
       const g = [helm((d, s) => (d > 0 ? lerp(-0.05, 0.44, d) : lerp(-0.05, -0.42, -d)) - (s > 0.93 ? 0.06 : 0), 1.16, 0, w)]
-      for (let i = 0; i < 120; i++) {
-        const y = 1 - (i / 119) * 1.32
+      for (let i = 0; i < 90; i++) {
+        const y = 1 - (i / 89) * 1.32
         const a = i * 2.39996
         const h = Math.sqrt(Math.max(0, 1 - y * y))
         const x = Math.cos(a) * h
@@ -152,7 +154,7 @@ function rambut(t: Tampang): Part[] {
         const batas = z > 0 ? lerp(0.02, 0.5, z / (h || 1)) : -0.35
         if (y < batas) continue
         const rr = R * 1.2
-        g.push(paint(place(ball(rng.range(0.04, 0.056), 8, 6), [x * rr, y * rr, z * rr]), w.clone().multiplyScalar(rng.range(0.9, 1.7))))
+        g.push(paint(place(ball(rng.range(0.046, 0.062), 7, 5), [x * rr, y * rr, z * rr]), w.clone().multiplyScalar(rng.range(0.9, 1.7))))
       }
       parts.push({ geo: merge(g), mat: 'rambut' })
       break
@@ -198,7 +200,7 @@ function rambut(t: Tampang): Part[] {
     case 'hijab': {
       const aksen = new Color(t.aksen)
       const lipat = (x: number, y: number, z: number, out: Color) => out.copy(aksen).multiplyScalar(0.86 + noise.noise3(x * 14, y * 9, z * 14) * 0.16)
-      const kerudung = deform(ball(1, 72, 52), (v) => {
+      const kerudung = deform(ball(1, 48, 34), (v) => {
         // Bukaan wajah berbentuk oval.
         const ov = Math.hypot(v.x / 0.72, (v.y + 0.04) / 0.8)
         const a = v.z > 0 ? smoothstep(0.93, 1.03, ov) : 1
@@ -300,7 +302,33 @@ function badan(t: Tampang): Part[] {
     const kerah = [-1, 1].map((s) => paint(place(ball(1, 14, 8), [s * 0.045, P + 0.468, 0.075], [0.75, s * 0.4, s * 0.55], [0.05, 0.009, 0.03]), a.clone().multiplyScalar(0.8)))
     parts.push({ geo: merge(kerah), mat: 'kain' })
   }
+  if (t.celemek) parts.push({ geo: celemek(t.celemek, g, perut), mat: 'kain' })
   return parts
+}
+
+/** Celemek: potongan silinder yang menempel di dada, plus tali dan kantong. */
+function celemek(warna: string, g: number, perut: number) {
+  const P = RANGKA.pinggul
+  const kain = deform(new PlaneGeometry(1, 1, 14, 12), (v) => {
+    const t = v.y + 0.5
+    const lebar = lerp(1.15, 0.62, smoothstep(0.5, 0.72, t))
+    const a = v.x * 2 * lebar
+    const y = P - 0.12 + t * 0.52
+    const r = lerp(0.186 * g, Math.max(perut * 1.05, 0.172 * g), smoothstep(P - 0.08, P + 0.1, y)) + 0.012
+    v.set(Math.sin(a) * r, y, Math.cos(a) * r * 0.86)
+  })
+  const kantong = place(box(0.13, 0.075, 0.012, 0.006), [0, P + 0.03, 0.158 * g + 0.008], [0.05, 0, 0])
+  // Punggung: tali silang, ikat pinggang, dan pita. Ini sisi yang paling sering dilihat pemain.
+  const gelap = new Color(warna).multiplyScalar(0.8)
+  const rp = Math.max(perut * 1.05, 0.172 * g) + 0.008
+  const diPunggung = (a: number, y: number, r: number): V3 => [Math.sin(a) * r, y, -Math.cos(a) * r * 0.86]
+  const tali = [-1, 1].map((s) => tube([diPunggung(s * 1.25, P + 0.36, 0.182 * g), diPunggung(s * 0.55, P + 0.31, 0.186 * g), diPunggung(-s * 0.25, P + 0.19, rp + 0.006), diPunggung(-s * 0.95, P + 0.09, rp + 0.004)], 0.012, 18, 6))
+  const pinggang = tube(Array.from({ length: 9 }, (_, i) => diPunggung(-1.9 + (i / 8) * 3.8, P + 0.075, rp + 0.004)), 0.014, 26, 6)
+  const pita = [-1, 1].flatMap((s) => [
+    place(ball(1, 12, 8), [s * 0.05, P + 0.085, -rp * 0.86 - 0.02], [0, 0, s * 0.35], [0.05, 0.028, 0.014]),
+    tube([[s * 0.01, P + 0.075, -rp * 0.86 - 0.018], [s * 0.035, P + 0.01, -rp * 0.86 - 0.022], [s * 0.05, P - 0.06, -rp * 0.86 - 0.012]], 0.011, 8, 6),
+  ])
+  return merge([...[...tali, pinggang, ...pita].map((x) => paint(x, gelap)), paint(uv(kain, 3), warna), paint(uv(kantong, 1), new Color(warna).multiplyScalar(0.72))])
 }
 
 function lengan(t: Tampang, s: 1 | -1): Part[] {
@@ -385,27 +413,19 @@ function kacamata(): Part[] {
   return [{ geo: merge(bingkai), mat: 'kilap' }]
 }
 
-const cache = new Map<number, BadanPembeli>()
-
-export function getPembeli(seed: number): BadanPembeli {
-  let b = cache.get(seed)
-  if (!b) {
-    const t = buatTampang(seed)
-    b = {
-      kepala: [{ geo: wajah(t), mat: 'kulit' }, ...rambut(t), ...(t.kacamata ? kacamata() : [])],
-      alisKiri: alis(t),
-      alisKanan: alis(t),
-      mata: mata(),
-      mulut: mulut(t),
-      badan: badan(t),
-      lenganKiri: lengan(t, -1),
-      lenganKanan: lengan(t, 1),
-      kakiKiri: kaki(t, -1),
-      kakiKanan: kaki(t, 1),
-    }
-    cache.set(seed, b)
+export function rakitBadan(t: Tampang): BadanPembeli {
+  return {
+    kepala: [{ geo: wajah(t), mat: 'kulit' }, ...rambut(t), ...(t.kacamata ? kacamata() : [])],
+    alisKiri: alis(t),
+    alisKanan: alis(t),
+    mata: mata(),
+    mulut: mulut(t),
+    badan: badan(t),
+    lenganKiri: lengan(t, -1),
+    lenganKanan: lengan(t, 1),
+    kakiKiri: kaki(t, -1),
+    kakiKanan: kaki(t, 1),
   }
-  return b
 }
 
 /** Posisi alis di kepala. */

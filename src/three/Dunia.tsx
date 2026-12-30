@@ -2,16 +2,19 @@ import { Canvas } from '@react-three/fiber'
 import { ACESFilmicToneMapping, PCFShadowMap } from 'three'
 import { GRAFIS } from '../config'
 import { useApp } from '../store/app'
+import { dunia } from '../store/game'
+import { kamera } from '../game/masukan'
+import { langkah } from '../game/sim'
 import { Cahaya } from './scene/Cahaya'
+import { Dapur } from './scene/Dapur'
 import { Jalan } from './scene/Jalan'
-import { Kamera } from './scene/Kamera'
-import { Pembeli } from './scene/Pembeli'
+import { Mesin } from './scene/Mesin'
+import { Pemain, SemuaPelanggan } from './scene/Orang'
+import { Penunjuk } from './scene/Penunjuk'
 import { PotretLingkungan } from './scene/PotretLingkungan'
-import { Z_PEMBELI } from './scene/tataLetak'
 import { Warung } from './scene/Warung'
 
 export function Dunia() {
-  const seed = useApp((s) => s.seedPembeli)
   const siap = useApp((s) => s.setSiap)
   return (
     <Canvas
@@ -19,16 +22,20 @@ export function Dunia() {
       dpr={[1, GRAFIS.pixelRatioMaks]}
       gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: ACESFilmicToneMapping, toneMappingExposure: GRAFIS.exposure }}
       onCreated={(s) => {
-        if (import.meta.env.DEV) Object.assign(window, { __r3f: s })
+        // Buat ngukur dan ngetes dari luar. Tidak ikut di hasil build biasa.
+        if (import.meta.env.DEV || import.meta.env.MODE === 'uji') Object.assign(window, { __r3f: s, __dunia: dunia, __kamera: kamera, __langkah: langkah })
       }}
     >
       <color attach="background" args={['#0a1230']} />
-      <fogExp2 attach="fog" args={['#101a3c', 0.042]} />
-      <Kamera />
+      <fogExp2 attach="fog" args={['#121c42', 0.032]} />
+      <Mesin />
       <Cahaya />
       <Jalan />
       <Warung />
-      <Pembeli key={seed} seed={seed} position={[0, 0, Z_PEMBELI]} />
+      <Dapur />
+      <Pemain />
+      <SemuaPelanggan />
+      <Penunjuk />
       <PotretLingkungan onSelesai={siap} />
     </Canvas>
   )

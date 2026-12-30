@@ -38,7 +38,7 @@ function piring(warnaBibir: string, r = 0.165) {
 }
 
 /** Butiran nasi menutupi gundukan. Dipakai di piring dan di dalam wajan. */
-export function butirNasi(rng: Rng, jumlah: number, r: number, tinggi: number, dasar = 0) {
+export function butirNasi(rng: Rng, jumlah: number, r: number, tinggi: number, dasar = 0, besar = 1) {
   const geos = []
   for (let i = 0; i < jumlah; i++) {
     const d = Math.sqrt(rng.next()) * r
@@ -46,12 +46,12 @@ export function butirNasi(rng: Rng, jumlah: number, r: number, tinggi: number, d
     const x = Math.cos(a) * d
     const z = Math.sin(a) * d
     const y = dasar + tinggi * Math.cos((d / r) * Math.PI * 0.46) + rng.range(-0.004, 0.006)
-    const g = new CapsuleGeometry(0.0042, 0.0085, 1, 5)
-    place(g, [x, y, z], [rng.range(-1.2, 1.2), rng.range(0, 6), rng.range(0.6, 2.4)])
+    const g = new CapsuleGeometry(0.0042, 0.0085, 1, 4)
+    place(g, [x, y, z], [rng.range(-1.2, 1.2), rng.range(0, 6), rng.range(0.6, 2.4)], besar)
     geos.push(paint(g, campur(new Color(), '#d98a3a', '#f3bd6b', rng.next())))
   }
   // Isian: wortel, daun bawang, potongan cabai.
-  for (let i = 0; i < jumlah / 9; i++) {
+  for (let i = 0; i < jumlah / 6; i++) {
     const d = Math.sqrt(rng.next()) * r * 0.9
     const a = rng.next() * Math.PI * 2
     const y = dasar + tinggi * Math.cos((d / r) * Math.PI * 0.46) + 0.007
@@ -85,7 +85,7 @@ function irisan(pos: V3, rot: V3, kulit: string, daging: string, r = 0.026) {
   const biji = []
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2
-    biji.push(paint(place(ball(0.0025, 6, 4), [Math.cos(a) * r * 0.45, 0.0028, Math.sin(a) * r * 0.45], [0, 0, 0], [1, 0.4, 1.6]), '#f4f1c0'))
+    biji.push(paint(place(ball(0.0025, 4, 3), [Math.cos(a) * r * 0.45, 0.0028, Math.sin(a) * r * 0.45], [0, 0, 0], [1, 0.4, 1.6]), '#f4f1c0'))
   }
   return [g, ...biji].map((x) => place(x, pos, rot))
 }
@@ -106,7 +106,7 @@ export function kerupuk(rng: Rng, r = 0.052) {
     const rr = r * (0.6 + 0.38 * Math.sin(t * 7))
     pts.push([Math.cos(t * 2) * rr, Math.sin(t * 5) * 0.006 + rng.range(-0.002, 0.002), Math.sin(t * 2) * rr])
   }
-  return paint(tube(pts, 0.0062, 92, 4, true), '#fff0d2')
+  return paint(tube(pts, 0.0066, 64, 4, true), '#fff0d2')
 }
 
 /** Helai-helai mie yang saling melilit. */
@@ -130,7 +130,7 @@ export function helaiMie(rng: Rng, jumlah: number, r: number, tinggi: number, da
       const d = Math.min(1, Math.hypot(x, z) / r)
       pts.push([x, dasar + tinggi * Math.cos(d * Math.PI * 0.47) * lapis + Math.sin(k * 1.9 + i * 2) * 0.005, z])
     }
-    geos.push(paint(tube(pts, 0.0046, 30, 5), campur(new Color(), '#c9742a', '#f2b659', rng.next())))
+    geos.push(paint(tube(pts, 0.0058, 22, 4), campur(new Color(), '#c9742a', '#f2b659', rng.next())))
   }
   return geos
 }
@@ -139,7 +139,7 @@ function nasiGoreng(): Part[] {
   const rng = createRng(SEED + 101)
   const makanan = [
     place(gundukan(0.108, 0.062, '#c97a30'), [0, 0.012, 0]),
-    ...butirNasi(rng, 620, 0.113, 0.066, 0.013),
+    ...butirNasi(rng, 230, 0.113, 0.066, 0.013, 1.55),
     ...telurCeplok([0.012, 0.083, 0.012], [0.16, 0.4, -0.1]),
     ...irisan([-0.103, 0.036, 0.055], [0.35, 0, 0.35], '#2f7d32', '#cfe8a0'),
     ...irisan([-0.118, 0.041, 0.018], [0.2, 0.7, 0.4], '#2f7d32', '#cfe8a0'),
@@ -168,7 +168,7 @@ function mieGoreng(): Part[] {
   const rng = createRng(SEED + 102)
   const isi = [
     place(gundukan(0.094, 0.046, '#a85a1c'), [0, 0.012, 0]),
-    ...helaiMie(rng, 66, 0.126, 0.062, 0.016),
+    ...helaiMie(rng, 44, 0.126, 0.062, 0.016),
     sawi(rng, [-0.05, 0.075, 0.045], [0.4, 0.6, 0.25]),
     sawi(rng, [0.06, 0.07, 0.05], [0.35, 2.4, -0.2]),
     sawi(rng, [0.01, 0.084, -0.05], [-0.3, 1.4, 0.1]),
@@ -197,7 +197,7 @@ function mieGoreng(): Part[] {
 
 /** Bongkah gorengan: bola ico yang ditarik, lalu permukaannya dibuat benjol. */
 function gorenganSatu(pos: V3, rot: V3, size: V3, terang: string, gosong: string, benjol: number, geser: number) {
-  const base = ball(1, 26, 18)
+  const base = ball(1, 18, 12)
   deform(base, (v) => {
     const n = noise.noise3(v.x * 2.1 + geser, v.y * 2.1, v.z * 2.1) * 0.65 + noise.noise3(v.x * 5.2, v.y * 5.2 + geser, v.z * 5.2) * 0.35
     v.multiplyScalar(1 + n * benjol)
@@ -290,7 +290,7 @@ function esTeh(): Part[] {
   )
   // Embun di luar gelas.
   const embun = []
-  for (let i = 0; i < 46; i++) {
+  for (let i = 0; i < 16; i++) {
     const y = rng.range(0.02, 0.16)
     const r = lerp(0.044, 0.0525, y / T)
     const a = rng.next() * 6.28

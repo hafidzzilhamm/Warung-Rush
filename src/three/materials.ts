@@ -1,5 +1,6 @@
 import { Color, DoubleSide, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, RepeatWrapping, Vector2, type MeshStandardMaterialParameters, type Texture } from 'three'
 import { getTexture, type TextureName } from './textures'
+import { getAtlasPapan } from './textures/papanTeks'
 
 function pbr(name: TextureName, normal = 1, extra: MeshStandardMaterialParameters = {}) {
   const t = getTexture(name)
@@ -17,10 +18,10 @@ function pbr(name: TextureName, normal = 1, extra: MeshStandardMaterialParameter
   } satisfies MeshStandardMaterialParameters
 }
 
-const ulang = (tex: Texture, n: number) => {
+const ulang = (tex: Texture, n: number, m = n) => {
   const t = tex.clone()
   t.wrapS = t.wrapT = RepeatWrapping
-  t.repeat.set(n, n)
+  t.repeat.set(n, m)
   t.needsUpdate = true
   return t
 }
@@ -32,10 +33,10 @@ const ulang = (tex: Texture, n: number) => {
 function buatAspal() {
   const dekat = getTexture('aspal')
   const basah = getTexture('genangan')
-  const map = ulang(dekat.map, 17)
-  const normalMap = ulang(dekat.normalMap, 17)
+  const map = ulang(dekat.map, 60, 34)
+  const normalMap = ulang(dekat.normalMap, 60, 34)
   map.anisotropy = normalMap.anisotropy = 8
-  const m = new MeshStandardMaterial({ map, normalMap, roughnessMap: ulang(basah.ormMap, 2), roughness: 1, metalness: 0 })
+  const m = new MeshStandardMaterial({ map, normalMap, roughnessMap: ulang(basah.ormMap, 7, 4), roughness: 1, metalness: 0 })
   m.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat kering = smoothstep( 0.05, 0.7, roughnessFactor );\ndiffuseColor.rgb *= mix( 0.35, 1.0, kering );')
@@ -44,8 +45,32 @@ function buatAspal() {
   return m
 }
 
+/**
+ * Satu material untuk seluruh badan orang, jadi satu orang cukup satu draw call.
+ * Atribut `bahan` = (roughness, kadar kain, kadar batik) menentukan tekstur tiap vertex.
+ * Ada sedikit cahaya tepi hangat supaya orang selalu terpisah dari latar gelap.
+ */
+function buatOrang() {
+  const kain = getTexture('kain')
+  const batik = getTexture('batik')
+  const m = new MeshStandardMaterial({ map: kain.map, normalMap: kain.normalMap, normalScale: new Vector2(0.6, 0.6), vertexColors: true, metalness: 0 })
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.petaBatik = { value: batik.map }
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 bahan;\nvarying vec3 vBahan;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBahan = bahan;')
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vBahan;\nuniform sampler2D petaBatik;')
+      .replace('#include <map_fragment>', 'vec3 serat = mix( vec3( 1.0 ), texture2D( map, vMapUv ).rgb, vBahan.y );\nserat = mix( serat, texture2D( petaBatik, vMapUv ).rgb, vBahan.z );\ndiffuseColor.rgb *= serat;')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vBahan.x;')
+      .replace('#include <normal_fragment_maps>', 'vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;\nmapN.xy *= normalScale * ( vBahan.y + vBahan.z );\nnormal = normalize( tbn * mapN );')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat tepi = pow( 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), 3.0 );\ntotalEmissiveRadiance += diffuseColor.rgb * ( 0.05 + tepi * vec3( 0.5, 0.36, 0.26 ) );')
+  }
+  return m
+}
+
 function buat() {
   return {
+    orang: buatOrang(),
+    papanTeks: new MeshStandardMaterial({ map: getAtlasPapan(), roughness: 0.55, emissive: '#ffffff', emissiveMap: getAtlasPapan(), emissiveIntensity: 0.12 }),
     meja: new MeshPhysicalMaterial({ ...pbr('kayu', 0.55), clearcoat: 0.35, clearcoatRoughness: 0.28 }),
     kayu: new MeshStandardMaterial(pbr('kayu')),
     logam: new MeshStandardMaterial(pbr('logam', 0.5, { side: DoubleSide })),

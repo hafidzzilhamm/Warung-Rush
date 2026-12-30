@@ -1,0 +1,222 @@
+import { useEffect, useRef, useState } from 'react'
+import { useShallow } from 'zustand/react/shallow'
+import { PEMAIN, type MenuId } from '../config'
+import { masukan } from '../game/masukan'
+import { infoMenu } from '../game/sim'
+import { buangIsiNampan, dengarKejadian, useGame, type TampilPelanggan } from '../store/game'
+import { barSabar, cincinAksi, gelembung, melayang, type Melayang } from './lapisan'
+
+const rupiah = new Intl.NumberFormat('id-ID')
+
+function Ikon({ menu, className = '', redup = false }: { menu: MenuId; className?: string; redup?: boolean }) {
+  const src = useGame((s) => s.ikon[menu])
+  return src ? <img src={src} alt={infoMenu[menu].nama} draggable={false} className={`${className} ${redup ? 'opacity-30' : ''}`} /> : null
+}
+
+function BarSabar({ id }: { id: number }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const b = { id, el: ref.current! }
+    barSabar.add(b)
+    return () => void barSabar.delete(b)
+  }, [id])
+  return (
+    <div className="h-2 overflow-hidden rounded-full bg-malam/25">
+      <div ref={ref} className="h-full origin-left rounded-full" />
+    </div>
+  )
+}
+
+function Pesanan({ p, ukuran }: { p: TampilPelanggan; ukuran: string }) {
+  return (
+    <div className="flex justify-center gap-1">
+      {p.pesanan.map((o) => (
+        <div key={o.menu} className="relative">
+          <Ikon menu={o.menu} className={ukuran} redup={o.diantar} />
+          {o.diantar && (
+            <svg viewBox="0 0 24 24" className="absolute inset-0 m-auto size-6" aria-label="sudah diantar">
+              <path d="M4 13l5 5L20 6" fill="none" stroke="#1d8a4a" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          )}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** Balon pesanan di atas kepala pembeli. */
+function Gelembung({ p }: { p: TampilPelanggan }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = ref.current!
+    gelembung.set(p.id, el)
+    return () => void gelembung.delete(p.id)
+  }, [p.id])
+  return (
+    <div ref={ref} className="invisible absolute top-0 left-0 origin-bottom">
+      <div className="min-w-16 rounded-2xl bg-krem px-2 pt-1 pb-2 shadow-[0_3px_0_rgb(0_0_0/.3)]">
+        {p.status === 'antre' ? <p className="px-1 text-center text-base leading-6 font-bold text-malam">Mau pesan!</p> : <Pesanan p={p} ukuran="size-11" />}
+        <BarSabar id={p.id} />
+      </div>
+      <div className="mx-auto h-2 w-4 bg-krem [clip-path:polygon(0_0,100%_0,50%_100%)]" />
+    </div>
+  )
+}
+
+/** Daftar pesanan aktif di atas layar, tetap kelihatan walau pemain sedang menghadap dapur. */
+function DaftarPesanan({ daftar }: { daftar: TampilPelanggan[] }) {
+  if (!daftar.length) return null
+  return (
+    <ul className="flex gap-2 overflow-hidden" aria-label="Pesanan aktif">
+      {daftar.map((p) => (
+        <li key={p.id} className="shrink-0 rounded-xl bg-krem px-2 pt-0.5 pb-1.5 shadow-[0_3px_0_rgb(0_0_0/.3)]">
+          <p className="text-center text-sm leading-5 font-bold text-malam">Meja {p.meja + 1}</p>
+          <Pesanan p={p} ukuran="size-9" />
+          <BarSabar id={p.id} />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function TombolAksi() {
+  const aksi = useGame((s) => s.aksi)
+  const cincin = useRef<SVGCircleElement>(null)
+  useEffect(() => {
+    cincinAksi.el = cincin.current
+    return () => {
+      cincinAksi.el = null
+    }
+  }, [])
+  return (
+    <div className="absolute right-4 bottom-[calc(env(safe-area-inset-bottom)+20px)] flex w-36 flex-col items-center gap-1.5">
+      <p className={`rounded-lg bg-malam/80 px-2 py-0.5 text-center text-base leading-5 font-semibold text-krem transition-opacity ${aksi ? '' : 'opacity-0'}`} aria-live="polite">
+        {aksi?.label ?? ' '}
+      </p>
+      <button
+        type="button"
+        disabled={!aksi}
+        aria-label={aksi?.label ?? 'Belum ada aksi'}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId)
+          masukan.tahanAksi = true
+          masukan.tapAksi = true
+        }}
+        onPointerUp={() => (masukan.tahanAksi = false)}
+        onPointerCancel={() => (masukan.tahanAksi = false)}
+        // Enter atau spasi saat tombol difokuskan.
+        onClick={(e) => e.detail === 0 && (masukan.tapAksi = true)}
+        onContextMenu={(e) => e.preventDefault()}
+        className="relative grid size-26 touch-none place-items-center rounded-full bg-jingga shadow-[0_5px_0_#9c3c06] transition-[background-color,box-shadow,translate] active:translate-y-1 active:shadow-none disabled:bg-malam/45 disabled:shadow-none"
+      >
+        <svg viewBox="0 0 36 36" className="absolute inset-0 -rotate-90" aria-hidden>
+          <circle ref={cincin} cx="18" cy="18" r="16.4" pathLength="100" fill="none" stroke="#fff1d6" strokeWidth="2.6" strokeDasharray="100 200" strokeDashoffset="100" />
+        </svg>
+        {aksi?.menu ? (
+          <Ikon menu={aksi.menu} className="size-18" />
+        ) : (
+          <svg viewBox="0 0 24 24" className={`size-13 ${aksi ? 'text-malam' : 'text-krem/40'}`} fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M8 12.5V5.8a1.6 1.6 0 0 1 3.2 0v5m0-.6V4.6a1.6 1.6 0 0 1 3.2 0v6.2m0-4.2a1.6 1.6 0 0 1 3.2 0V15c0 3.6-2.4 6.2-6 6.2-3 0-4.4-1.3-5.8-3.7l-2.3-4a1.6 1.6 0 0 1 2.7-1.7L8 14" />
+          </svg>
+        )}
+      </button>
+    </div>
+  )
+}
+
+function Nampan() {
+  const isi = useGame((s) => s.nampan)
+  if (!isi.length) return null
+  return (
+    <div className="absolute right-4 bottom-[calc(env(safe-area-inset-bottom)+166px)] flex items-center gap-2 rounded-2xl bg-malam/75 p-1.5">
+      <button type="button" onClick={buangIsiNampan} aria-label="Kosongkan nampan" className="pointer-events-auto grid size-12 place-items-center rounded-xl bg-krem/15 active:bg-krem/35">
+        <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" />
+        </svg>
+      </button>
+      {Array.from({ length: PEMAIN.muatNampan }, (_, i) => (
+        <div key={i} className="grid size-11 place-items-center rounded-lg bg-krem/12">
+          {isi[i] && <Ikon menu={isi[i]} className="size-11" />}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+let nomorTeks = 0
+
+/** Angka uang yang melayang naik dari tempat kejadiannya. */
+function TeksMelayang() {
+  const [daftar, setDaftar] = useState<{ id: number; teks: string; warna: string; x: number; y: number; z: number }[]>([])
+  useEffect(
+    () =>
+      dengarKejadian((k) => {
+        const teks =
+          k.jenis === 'bayar' ? [`+Rp${rupiah.format(k.jumlah)}`, '#ffd84a'] : k.jenis === 'tip' ? [`Tip Rp${rupiah.format(k.jumlah)}`, '#7dffa6'] : k.jenis === 'kembalian' ? [`-Rp${rupiah.format(k.jumlah)}`, '#ff8a7a'] : k.jenis === 'matang' ? ['Matang!', '#fff1d6'] : k.jenis === 'kabur' ? ['Kelamaan!', '#ff8a7a'] : null
+        if (!teks || k.jenis === 'aksi') return
+        const id = nomorTeks++
+        // Kembalian dan "Kelamaan!" muncul bersamaan, jadi tingginya dibedakan.
+        setDaftar((d) => [...d, { id, teks: teks[0]!, warna: teks[1]!, x: k.pos.x, y: k.jenis === 'kembalian' ? 1.45 : 1.8, z: k.pos.z }])
+        setTimeout(() => setDaftar((d) => d.filter((x) => x.id !== id)), 1500)
+      }),
+    [],
+  )
+  return daftar.map((t) => <SatuTeks key={t.id} t={t} />)
+}
+
+function SatuTeks({ t }: { t: { teks: string; warna: string; x: number; y: number; z: number } }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const m: Melayang = { el: ref.current!, x: t.x, y: t.y, z: t.z, lahir: performance.now() }
+    melayang.add(m)
+    return () => void melayang.delete(m)
+  }, [t])
+  return (
+    <div ref={ref} className="font-judul absolute top-0 left-0 z-[200] text-2xl whitespace-nowrap opacity-0 [paint-order:stroke] [-webkit-text-stroke:5px_#0b1230]" style={{ color: t.warna }}>
+      {t.teks}
+    </div>
+  )
+}
+
+function Bintang() {
+  const n = useGame((s) => s.bintang)
+  return (
+    <div className="flex items-center gap-1 rounded-full bg-malam/75 py-1 pr-3 pl-2" aria-label={`Bintang warung ${n.toFixed(1)} dari 5`}>
+      <svg viewBox="0 0 24 24" className="size-6 text-kuning" fill="currentColor" aria-hidden>
+        <path d="M12 2.2l2.9 6.2 6.8.8-5 4.6 1.3 6.7L12 17.2l-6 3.3 1.3-6.7-5-4.6 6.8-.8z" />
+      </svg>
+      <span className="font-judul text-lg tabular-nums">{n.toFixed(1)}</span>
+    </div>
+  )
+}
+
+export function Hud() {
+  const uang = useGame((s) => s.uang)
+  const tujuan = useGame((s) => s.tujuan)
+  const pelanggan = useGame(useShallow((s) => s.pelanggan))
+  const menunggu = pelanggan.filter((p) => p.status === 'menunggu')
+  return (
+    <div className="pointer-events-none absolute inset-0">
+      {pelanggan
+        .filter((p) => p.status === 'menunggu' || p.status === 'antre')
+        .map((p) => (
+          <Gelembung key={p.id} p={p} />
+        ))}
+      <TeksMelayang />
+      <header className="absolute inset-x-0 top-0 z-[300] flex flex-col gap-2 p-3 pt-[max(12px,env(safe-area-inset-top))]">
+        <div className="flex items-center justify-between">
+          <p className="font-judul rounded-full bg-malam/75 px-4 py-1 text-lg text-kuning tabular-nums">Rp{rupiah.format(uang)}</p>
+          <Bintang />
+        </div>
+        <p className="self-center rounded-xl bg-malam/75 px-3 py-1 text-center text-lg leading-6 font-semibold text-balance" role="status">
+          {tujuan}
+        </p>
+        <DaftarPesanan daftar={menunggu} />
+      </header>
+      <div className="contents [&_button]:pointer-events-auto">
+        <Nampan />
+        <TombolAksi />
+      </div>
+    </div>
+  )
+}

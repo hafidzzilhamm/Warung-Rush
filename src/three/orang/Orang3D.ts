@@ -1,0 +1,120 @@
+import { Bone, Group, MathUtils, Skeleton, SkinnedMesh, Sphere, Vector3 } from 'three'
+import { getMaterials } from '../materials'
+import { getKarakter, SENDI, TULANG, type NamaTulang } from './rangka'
+
+export const SKALA_ORANG = 1.14
+
+export interface Pose {
+  /** Meter per detik. */
+  laju: number
+  duduk?: boolean
+  bawaNampan?: boolean
+  makan?: boolean
+  /** Sedang menyentuh sesuatu (masak, terima uang). */
+  sibuk?: boolean
+  suasana?: 'biasa' | 'senang' | 'marah'
+  /** Lompat senang atau menghentak kaki. */
+  luapan?: boolean
+}
+
+const damp = MathUtils.damp
+
+/** Satu orang bertulang. Semua gerakannya dihitung dari Pose, tanpa file animasi. */
+export class Orang3D extends Group {
+  private readonly t: Record<NamaTulang, Bone>
+  private readonly skeleton: Skeleton
+  private fase: number
+  private waktu = Math.random() * 10
+  private jalan = 0
+  private duduk = 0
+  private bawa = 0
+  private luap = 0
+  /** Tempat menaruh nampan, ikut naik-turun bersama badan. */
+  readonly tangan = new Group()
+
+  constructor(id: number | 'pemain') {
+    super()
+    const k = getKarakter(id)
+    const nama = Object.keys(TULANG) as NamaTulang[]
+    const bones = nama.map(() => new Bone())
+    this.t = Object.fromEntries(nama.map((n, i) => [n, bones[i]!])) as Record<NamaTulang, Bone>
+    const pasang = (anak: NamaTulang, induk: NamaTulang) => {
+      this.t[induk].add(this.t[anak])
+      const a = SENDI[anak]
+      const b = SENDI[induk]
+      this.t[anak].position.set(a[0] - b[0], a[1] - b[1], a[2] - b[2])
+    }
+    pasang('badan', 'akar')
+    pasang('kepala', 'badan')
+    pasang('mata', 'kepala')
+    pasang('alisKiri', 'kepala')
+    pasang('alisKanan', 'kepala')
+    pasang('lenganKiri', 'badan')
+    pasang('lenganKanan', 'badan')
+    pasang('kakiKiri', 'akar')
+    pasang('kakiKanan', 'akar')
+    const mesh = new SkinnedMesh(k.geo, getMaterials().orang)
+    mesh.add(this.t.akar)
+    mesh.updateMatrixWorld(true)
+    this.skeleton = new Skeleton(bones)
+    mesh.bind(this.skeleton)
+    // Batas tetap yang longgar, supaya tidak perlu dihitung ulang dari tulang.
+    mesh.boundingSphere = new Sphere(new Vector3(0, 0.8, 0), 1.4)
+    mesh.castShadow = true
+    mesh.receiveShadow = true
+    this.add(mesh)
+    this.tangan.position.set(0, 0.37, 0.36)
+    this.t.badan.add(this.tangan)
+    this.scale.setScalar(SKALA_ORANG * k.tampang.tinggi)
+    this.fase = this.waktu
+  }
+
+  gerak(p: Pose, dt: number) {
+    const { t } = this
+    const w = (this.waktu += dt)
+    this.fase += p.laju * dt * 4.6
+    this.jalan = damp(this.jalan, Math.min(1, p.laju / 1.4), 10, dt)
+    this.duduk = damp(this.duduk, p.duduk ? 1 : 0, 9, dt)
+    this.bawa = damp(this.bawa, p.bawaNampan ? 1 : 0, 12, dt)
+    this.luap = damp(this.luap, p.luapan ? 1 : 0, 12, dt)
+    const j = this.jalan
+    const ayun = Math.sin(this.fase)
+    const napas = Math.sin(w * 2.1)
+    const marah = p.suasana === 'marah'
+    const lompat = this.luap * (marah ? 0 : Math.abs(Math.sin(w * 9)) * 0.2)
+    const hentak = this.luap * (marah ? 1 : 0)
+
+    t.akar.position.y = Math.abs(Math.cos(this.fase)) * 0.028 * j + lompat - this.duduk * 0.045
+    t.badan.rotation.set(j * 0.09 + (p.makan ? 0.1 + Math.sin(w * 3.4) * 0.04 : 0), Math.sin(this.fase) * -0.1 * j, Math.sin(w * 0.9) * 0.018 + hentak * Math.sin(w * 22) * 0.05)
+    t.badan.scale.y = 1 + napas * 0.008
+    t.kepala.rotation.set(Math.sin(w * 1.3) * 0.03 + (p.makan ? 0.14 + Math.sin(w * 3.4) * 0.1 : 0) + (p.sibuk ? 0.18 : 0), Math.sin(w * 0.55) * 0.16 * (1 - j), Math.sin(w * 0.9 + 1) * 0.03 + hentak * Math.sin(w * 22) * 0.06)
+
+    const lutut = -1.42 * this.duduk
+    t.kakiKiri.rotation.x = lutut + ayun * 0.75 * j - hentak * Math.max(0, Math.sin(w * 16)) * 0.7
+    t.kakiKanan.rotation.x = lutut - ayun * 0.75 * j - hentak * Math.max(0, -Math.sin(w * 16)) * 0.7
+
+    const angkat = lompat > 0 ? this.luap * 2.5 : 0
+    const kerja = p.sibuk ? 1 : 0
+    const dasar = (1 - this.bawa) * (1 - angkat / 2.5)
+    t.lenganKiri.rotation.x = dasar * (-ayun * 0.6 * j - this.duduk * 0.75 - kerja * (0.9 + Math.sin(w * 14) * 0.25)) - this.bawa * 1.12 - angkat
+    t.lenganKanan.rotation.x = dasar * (ayun * 0.6 * j - this.duduk * 0.75 - kerja * (0.9 - Math.sin(w * 14) * 0.25) - (p.makan ? 0.55 + Math.sin(w * 3.4) * 0.6 : 0)) - this.bawa * 1.12 - angkat
+    t.lenganKiri.rotation.z = -angkat * 0.12 + this.bawa * 0.12
+    t.lenganKanan.rotation.z = angkat * 0.12 - this.bawa * 0.12
+
+    // Alis: miring ke dalam waktu marah, terangkat waktu senang.
+    const alis = marah ? -0.5 : p.suasana === 'senang' ? 0.16 : 0
+    t.alisKiri.rotation.z = damp(t.alisKiri.rotation.z, alis, 10, dt)
+    t.alisKanan.rotation.z = damp(t.alisKanan.rotation.z, -alis, 10, dt)
+    const naik = SENDI.alisKiri[1] - SENDI.kepala[1] + (marah ? -0.022 : p.suasana === 'senang' ? 0.016 : 0)
+    t.alisKiri.position.y = t.alisKanan.position.y = damp(t.alisKiri.position.y, naik, 10, dt)
+
+    // Kedip tiap tiga detikan.
+    const k = w % 3.1
+    t.mata.scale.y = k < 0.14 ? Math.max(0.08, Math.abs(k - 0.07) / 0.07) : 1
+  }
+
+  /** Geometri dan material dipakai bersama; yang milik sendiri cuma tekstur tulang. */
+  buang() {
+    this.skeleton.dispose()
+  }
+}
