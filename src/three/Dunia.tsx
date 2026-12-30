@@ -1,7 +1,7 @@
 import { Canvas } from '@react-three/fiber'
 import { ACESFilmicToneMapping, PCFShadowMap } from 'three'
 import * as bunyi from '../audio/bunyi'
-import { GRAFIS } from '../config'
+import { GRAFIS, SUASANA } from '../config'
 import { useApp } from '../store/app'
 import { tingkatGrafis, useSetelan } from '../store/setelan'
 import { dunia, useGame } from '../store/game'
@@ -10,6 +10,7 @@ import { langkah } from '../game/sim'
 import { Asap } from './efek/Asap'
 import { Debu, KerucutCahaya } from './efek/CahayaUdara'
 import { Efek } from './efek/Efek'
+import { Cuaca, Hujan } from './efek/Hujan'
 import { Pantulan, TanpaPantulan } from './efek/Pantulan'
 import { Cahaya } from './scene/Cahaya'
 import { Dapur } from './scene/Dapur'
@@ -20,6 +21,7 @@ import { Mesin } from './scene/Mesin'
 import { Pemain, SemuaKaryawan, SemuaPelanggan } from './scene/Orang'
 import { Penunjuk } from './scene/Penunjuk'
 import { PotretLingkungan } from './scene/PotretLingkungan'
+import { SemuaTamu } from './scene/Tamu'
 import { LAMPU, Warung } from './scene/Warung'
 
 export function Dunia() {
@@ -30,6 +32,8 @@ export function Dunia() {
   const jeda = useSetelan((s) => s.terbuka)
   const diam = useGame((s) => (s.layar !== 'main' && s.layar !== 'menu') || s.tokoTerbuka || s.cara !== 'tutup') || jeda
   const diMenu = useGame((s) => s.layar === 'menu')
+  const hujan = useGame((s) => SUASANA[s.suasana].hujan)
+  const lokasi = useGame((s) => s.lokasi)
   const g = GRAFIS.tingkat[tingkat]
   return (
     <Canvas
@@ -48,6 +52,7 @@ export function Dunia() {
       <fogExp2 attach="fog" args={['#121c42', 0.032]} />
       <Kualitas />
       <Mesin />
+      <Cuaca />
       <Cahaya />
       <Jalan />
       <Warung />
@@ -59,11 +64,14 @@ export function Dunia() {
         {!diMenu && <Penunjuk />}
         <MakananTerbang />
         <Partikel />
+        {hujan && <Hujan jumlah={g.hujan} />}
       </TanpaPantulan>
       <Pemain />
       <SemuaKaryawan />
       <SemuaPelanggan />
-      <PotretLingkungan onSelesai={siap} />
+      <SemuaTamu />
+      {/* Cahaya sekitarnya beda di tiap lokasi, jadi dipotret ulang. */}
+      <PotretLingkungan key={lokasi} onSelesai={siap} />
       {/* Paling akhir, setelah semua benda bergerak. */}
       {g.pantulan && <Pantulan {...g.pantulan} />}
       <Efek msaa={g.msaa} bloom={g.bloom} />

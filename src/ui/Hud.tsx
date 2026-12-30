@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import type { MenuId } from '../config'
+import { KEJUTAN, SIFAT, SUASANA, type KejutanId, type MenuId, type SifatId } from '../config'
 import { masukan } from '../game/masukan'
-import { infoMenu } from '../game/sim'
+import { ID_OJEK, infoMenu } from '../game/sim'
 import { buangIsiNampan, dengarKejadian, useGame, type TampilPelanggan } from '../store/game'
 import { useSetelan } from '../store/setelan'
+import { TargetHud } from './DaftarTarget'
 import { rupiah } from './rupiah'
 import { TombolSetelan } from './TombolSetelan'
 import { TombolSuara } from './TombolSuara'
@@ -29,6 +30,15 @@ function BarSabar({ id }: { id: number }) {
       <div ref={ref} className="h-full origin-left rounded-full" />
     </div>
   )
+}
+
+const WARNA_SIFAT: Record<SifatId, string> = { biasa: '', buruBuru: 'bg-[#b52a1c] text-krem', anakKos: 'bg-[#3f5f9e] text-krem', vlogger: 'bg-[#a3277a] text-krem', langganan: 'bg-[#14693a] text-krem' }
+
+/** Label kecil supaya sifat pembeli langsung kebaca. */
+function Sifat({ p }: { p: TampilPelanggan }) {
+  if (p.id === ID_OJEK) return <p className="-mx-0.5 mb-0.5 rounded-lg bg-[#0c7a38] px-1.5 text-center text-sm leading-5 font-bold whitespace-nowrap text-krem">Ojek online</p>
+  if (p.sifat === 'biasa') return null
+  return <p className={`-mx-0.5 mb-0.5 rounded-lg px-1.5 text-center text-sm leading-5 font-bold whitespace-nowrap ${WARNA_SIFAT[p.sifat]}`}>{p.nama ?? SIFAT[p.sifat].nama}</p>
 }
 
 function Pesanan({ p, ukuran }: { p: TampilPelanggan; ukuran: string }) {
@@ -59,7 +69,9 @@ function Gelembung({ p }: { p: TampilPelanggan }) {
   return (
     <div ref={ref} className="invisible absolute top-0 left-0 origin-bottom">
       <div className="min-w-16 rounded-2xl bg-krem px-2 pt-1 pb-2 shadow-[0_3px_0_rgb(0_0_0/.3)]">
-        {p.status === 'antre' ? <p className="px-1 text-center text-base leading-6 font-bold text-malam">Mau pesan!</p> : <Pesanan p={p} ukuran="size-10" />}
+        <Sifat p={p} />
+        {/* Pesanan langganan sudah hafal, jadi bisa disiapkan duluan. */}
+        {p.status === 'antre' && p.sifat !== 'langganan' ? <p className="px-1 text-center text-base leading-6 font-bold text-malam">Mau pesan!</p> : <Pesanan p={p} ukuran="size-10" />}
         <BarSabar id={p.id} />
       </div>
       <div className="mx-auto h-2 w-4 bg-krem [clip-path:polygon(0_0,100%_0,50%_100%)]" />
@@ -69,12 +81,11 @@ function Gelembung({ p }: { p: TampilPelanggan }) {
 
 /** Daftar pesanan aktif di atas layar, tetap kelihatan walau pemain sedang menghadap dapur. */
 function DaftarPesanan({ daftar }: { daftar: TampilPelanggan[] }) {
-  if (!daftar.length) return null
   return (
-    <ul className="flex gap-1.5 overflow-hidden" aria-label="Pesanan aktif">
+    <ul className="flex min-w-0 flex-1 gap-1.5 overflow-hidden" aria-label="Pesanan aktif">
       {daftar.map((p) => (
         <li key={p.id} className="shrink-0 rounded-xl bg-krem px-1.5 pb-1 shadow-[0_3px_0_rgb(0_0_0/.3)]">
-          <p className="text-center text-sm leading-4.5 font-bold text-malam">Meja {p.meja + 1}</p>
+          <p className="text-center text-sm leading-4.5 font-bold text-malam">{p.id === ID_OJEK ? 'Ojek' : `Meja ${p.meja + 1}`}</p>
           <Pesanan p={p} ukuran="size-7.5" />
           <BarSabar id={p.id} />
         </li>
@@ -160,11 +171,11 @@ function TeksMelayang() {
     () =>
       dengarKejadian((k) => {
         const teks =
-          k.jenis === 'bayar' ? [`+${rupiah(k.jumlah)}`, '#ffd84a'] : k.jenis === 'tip' ? [`Tip ${rupiah(k.jumlah)}`, '#7dffa6'] : k.jenis === 'kembalian' ? [`-${rupiah(k.jumlah)}`, '#ff8a7a'] : k.jenis === 'matang' ? ['Matang!', '#fff1d6'] : k.jenis === 'kabur' ? ['Kelamaan!', '#ff8a7a'] : null
+          k.jenis === 'bayar' ? [`+${rupiah(k.jumlah)}`, '#ffd84a'] : k.jenis === 'ojek' ? [`Ojek +${rupiah(k.jumlah)}`, '#7dffa6'] : k.jenis === 'biaya' ? [`-${rupiah(k.jumlah)}`, '#ff8a7a'] : k.jenis === 'ulasan' ? (k.bagus ? ['Review bintang 5!', '#ff9fd6'] : ['Direview jelek!', '#ff8a7a']) : k.jenis === 'tip' ? [`Tip ${rupiah(k.jumlah)}`, '#7dffa6'] : k.jenis === 'kembalian' ? [`-${rupiah(k.jumlah)}`, '#ff8a7a'] : k.jenis === 'matang' ? ['Matang!', '#fff1d6'] : k.jenis === 'kabur' ? ['Kelamaan!', '#ff8a7a'] : null
         if (!teks || !('pos' in k)) return
         const id = nomorTeks++
         // Kembalian dan "Kelamaan!" muncul bersamaan, jadi tingginya dibedakan.
-        setDaftar((d) => [...d, { id, teks: teks[0]!, warna: teks[1]!, x: k.pos.x, y: k.jenis === 'kembalian' ? 1.45 : 1.8, z: k.pos.z }])
+        setDaftar((d) => [...d, { id, teks: teks[0]!, warna: teks[1]!, x: k.pos.x, y: k.jenis === 'kembalian' ? 1.45 : k.jenis === 'ulasan' ? 2.15 : 1.8, z: k.pos.z }])
         setTimeout(() => setDaftar((d) => d.filter((x) => x.id !== id)), 1500)
       }),
     [],
@@ -220,25 +231,37 @@ function Jam() {
   )
 }
 
-const KABAR = { puncak: ['Jam ramai!', 'Pembeli datang lebih cepat'], tutup: ['Warung tutup', 'Selesaikan yang masih duduk'] } as const
+const KABAR_KEJUTAN: Record<KejutanId, [string, string]> = {
+  gas: ['Gas habis!', 'Ganti tabungnya di pojok kiri dapur'],
+  listrik: ['Listrik mati!', 'Naikkan sekring di pojok kanan dapur'],
+  kucing: ['Ada kucing!', 'Usir sebelum gorengannya disambar'],
+  pengamen: ['Pengamen datang', `Sawer ${rupiah(KEJUTAN.saweran)} biar pembeli betah`],
+}
+
+const KABAR = { kereta: ['Kereta datang!', 'Siap-siap, penumpangnya turun'], ojekDatang: ['Pesanan ojek!', 'Antar ke motor di depan warung'], ojekBatal: ['Ojeknya pergi', 'Pesanannya kelamaan'], puncak: ['Jam ramai!', 'Pembeli datang lebih cepat'], tutup: ['Warung tutup', 'Selesaikan yang masih duduk'] } as const
 
 /** Tulisan besar sekilas: hari baru, jam ramai, dan waktu tutup. */
 function Pengumuman() {
   const hari = useGame((s) => s.hari)
-  const [kabar, setKabar] = useState<{ id: number; judul: string; isi: string } | null>(null)
-  useEffect(() => setKabar({ id: nomorTeks++, judul: `Hari ${hari}`, isi: 'Warung buka!' }), [hari])
+  const suasana = SUASANA[useGame((s) => s.suasana)]
+  const [kabar, setKabar] = useState<{ id: number; judul: string; isi: string; kecil?: boolean } | null>(null)
+  useEffect(() => setKabar({ id: nomorTeks++, judul: hari > 1 ? suasana.nama : `Hari ${hari}`, isi: suasana.kabar }), [hari, suasana])
   useEffect(
     () =>
       dengarKejadian((k) => {
-        if (k.jenis === 'puncak' || k.jenis === 'tutup') setKabar({ id: nomorTeks++, judul: KABAR[k.jenis][0], isi: KABAR[k.jenis][1] })
+        const tampil = (judul: string, isi: string, kecil = false) => setKabar({ id: nomorTeks++, judul, isi, kecil })
+        if (k.jenis === 'kejutan') {
+          if (!k.beres) tampil(...KABAR_KEJUTAN[k.kejutan])
+        } else if (k.jenis === 'target') tampil('Target beres!', `${k.teks} +${rupiah(k.jumlah)}`, true)
+        else if (k.jenis === 'puncak' || k.jenis === 'tutup' || k.jenis === 'kereta' || k.jenis === 'ojekDatang' || k.jenis === 'ojekBatal') tampil(KABAR[k.jenis][0], KABAR[k.jenis][1], k.jenis !== 'puncak' && k.jenis !== 'tutup')
       }),
     [],
   )
   if (!kabar) return null
   return (
     <div key={kabar.id} className="pengumuman absolute inset-x-0 top-[30%] z-[250] px-6 text-center" role="status">
-      <p className="font-judul text-5xl leading-none text-kuning [paint-order:stroke] [-webkit-text-stroke:9px_#0b1230]">{kabar.judul}</p>
-      <p className="mt-2 text-2xl leading-7 font-bold [paint-order:stroke] [-webkit-text-stroke:6px_#0b1230]">{kabar.isi}</p>
+      <p className={`font-judul ${kabar.kecil ? 'text-3xl' : 'text-5xl'} leading-none text-kuning [paint-order:stroke] [-webkit-text-stroke:9px_#0b1230]`}>{kabar.judul}</p>
+      <p className={`mt-2 ${kabar.kecil ? 'text-xl' : 'text-2xl'} leading-7 font-bold [paint-order:stroke] [-webkit-text-stroke:6px_#0b1230]`}>{kabar.isi}</p>
     </div>
   )
 }
@@ -259,7 +282,8 @@ export function Hud() {
   const tujuan = useGame((s) => s.tujuan)
   const pelanggan = useGame(useShallow((s) => s.pelanggan))
   const tampilFps = useSetelan((s) => s.tampilFps)
-  const menunggu = pelanggan.filter((p) => p.status === 'menunggu')
+  const ojek = useGame((s) => s.ojek)
+  const menunggu = [...(ojek ? [ojek] : []), ...pelanggan.filter((p) => p.status === 'menunggu')]
   return (
     <div className="pointer-events-none absolute inset-0 isolate">
       {pelanggan
@@ -267,6 +291,7 @@ export function Hud() {
         .map((p) => (
           <Gelembung key={p.id} p={p} />
         ))}
+      {ojek && <Gelembung p={ojek} />}
       <TeksMelayang />
       <Pengumuman />
       <header className="@container absolute inset-x-0 top-0 z-[300] pt-[max(10px,var(--aman-atas))] pr-[max(14px,var(--aman-kanan))] pl-[max(14px,var(--aman-kiri))]">
@@ -286,8 +311,9 @@ export function Hud() {
             <TombolSetelan />
           </div>
         </div>
-        <div className="mt-2">
+        <div className="mt-2 flex gap-2">
           <DaftarPesanan daftar={menunggu} />
+          <TargetHud />
         </div>
       </header>
       <div className="contents [&_button]:pointer-events-auto">

@@ -69,6 +69,19 @@ export const TUMPUKAN_KURSI: Titik2[] = [
   { x: -4.55, z: 1.85 },
 ]
 export const GAS: Titik2 = { x: -5.2, z: 3.1 }
+/** Kotak sekring di pojok kanan dapur, dan tempat berdirinya. */
+export const SEKRING: Titik2 = { x: 5.5, z: 3.35 }
+export const POSISI_SEKRING: Titik2 = { x: 5.45, z: 2.6 }
+export const POSISI_GAS: Titik2 = { x: -5.2, z: 2.55 }
+/** Kucing mengendus gorengan dari sini. */
+export const POSISI_KUCING: Titik2 = { x: 0.68, z: 2.35 }
+export const POSISI_PENGAMEN: Titik2 = { x: 1.1, z: -4.75 }
+/** Motor ojek berhenti di pinggir jalan. Kamu berdiri di trotoarnya. */
+export const PARKIR_OJEK: Titik2 = { x: -1.6, z: -6.35 }
+export const POSISI_OJEK: Titik2 = { x: -1.6, z: -5.55 }
+/** Meja di luar tenda, tidak kepakai waktu hujan selama belum jadi ruko. */
+export const mejaLuar = (i: number) => Math.abs(MEJA[i]!.x) > TENDA.x
+
 /** Dua kursi per meja, saling berhadapan. `arah` = rotasi Y saat duduk. */
 export const KURSI = [
   { dx: -0.78, arah: Math.PI / 2 },
@@ -101,7 +114,7 @@ export const RINTANGAN_TETAP: Kotak[] = [
   // Ruko dan papan neon di seberang jalan.
   { x0: -30, x1: 30, z0: -20, z1: -11, tinggi: 6 },
   kotak(GEROBAK.x, GEROBAK.z, 1.8, 1.1, 2),
-  ...[...TUMPUKAN_KURSI, GAS].map((p) => kotak(p.x, p.z, 0.26, 0.26, 0.5)),
+  ...[...TUMPUKAN_KURSI, GAS, SEKRING].map((p) => kotak(p.x, p.z, 0.26, 0.26, 0.5)),
   ...POS_TENDA.map((p) => kotak(p.x, p.z, 0.1, 0.1, 1)),
   ...TIANG_LISTRIK.map((p) => kotak(p.x, p.z, 0.26, 0.26, 1)),
 ]

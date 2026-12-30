@@ -7,6 +7,9 @@ import { dindingSamping, gerobak, ruko, tiangListrik } from '../geometry/jalan'
 import { tembokBelakang } from '../geometry/perabot'
 import { neonKotak, neonTeks, papanNeon } from '../geometry/warung'
 import { getMaterials } from '../materials'
+import { useGame } from '../../store/game'
+import { Pantai, Stasiun } from './Seberang'
+import { Sekring, TvNobar, Umbul } from './Tamu'
 import { MukaWarung } from './JauhLensa'
 import { Model } from './Model'
 
@@ -33,7 +36,13 @@ const rakitNeon = (n: Neon) => [
   { geo: neonKotak(...n.kotak, n.bingkai, 2.7, n.tinggi * 0.036), mat: 'nyala' as const },
 ]
 
+/** Neon di warung sendiri ikut padam waktu listriknya mati. */
+const rakitNeonWarung = (n: Neon) => rakitNeon(n).map((p) => ({ ...p, mat: 'lampu' as const }))
+
 export function Jalan() {
+  const lokasi = useGame((s) => s.lokasi)
+  const suasana = useGame((s) => s.suasana)
+  const diKota = lokasi === 'tenda'
   const g = useMemo(
     () => ({
       seberang: ruko(-24, 24, 200, 2, true),
@@ -47,7 +56,7 @@ export function Jalan() {
       papanBuka: papanNeon(1.3, 0.56),
       gerobak: gerobak(),
       neon: NEON.map(rakitNeon),
-      neonBuka: rakitNeon({ teks: 'BUKA', tinggi: 0.34, warna: '#ff0f5f', bingkai: '#00a2ff', kotak: [1.3, 0.56] }),
+      neonBuka: rakitNeonWarung({ teks: 'BUKA', tinggi: 0.34, warna: '#ff0f5f', bingkai: '#00a2ff', kotak: [1.3, 0.56] }),
     }),
     [],
   )
@@ -62,14 +71,14 @@ export function Jalan() {
         <planeGeometry args={[60, 34]} />
       </mesh>
       <group name="kota">
-        <Model parts={g.seberang} position={[0, 0, Z_RUKO_SEBERANG]} cast={false} />
+        {diKota && <Model parts={g.seberang} position={[0, 0, Z_RUKO_SEBERANG]} cast={false} />}
         {/* Diputar menghadap jalan, jadi sumbu x-nya ikut terbalik. */}
         <Model parts={g.kanan} position={[0, 0, Z_RUKO_SEBELAH]} rotation={[0, Math.PI, 0]} cast={false} />
         <Model parts={g.kiri} position={[0, 0, Z_RUKO_SEBELAH]} rotation={[0, Math.PI, 0]} cast={false} />
         <Model parts={g.belakang} position={[0, 0, 11]} rotation={[0, Math.PI, 0]} cast={false} />
         {/* Bangunan di dua ujung jalan, supaya jalannya tidak berakhir di kegelapan. */}
-        <Model parts={g.ujung} position={[-21, 0, -8]} rotation={[0, Math.PI / 2, 0]} cast={false} />
-        <Model parts={g.ujung} position={[21, 0, -8]} rotation={[0, -Math.PI / 2, 0]} cast={false} />
+        {diKota && <Model parts={g.ujung} position={[-21, 0, -8]} rotation={[0, Math.PI / 2, 0]} cast={false} />}
+        {diKota && <Model parts={g.ujung} position={[21, 0, -8]} rotation={[0, -Math.PI / 2, 0]} cast={false} />}
         <Model parts={g.samping[0]!} position={[-X_RUKO_SEBELAH, 0, Z_RUKO_SEBELAH + 0.2]} cast={false} />
         {/* Dicerminkan dengan putaran, jadi pangkalnya di ujung belakang. */}
         <Model parts={g.samping[1]!} position={[X_RUKO_SEBELAH, 0, Z_RUKO_SEBELAH + 8.8]} rotation={[0, Math.PI, 0]} cast={false} />
@@ -85,7 +94,12 @@ export function Jalan() {
       </group>
       <Model parts={g.tiang} cast={false} receive={false} />
       <Model parts={g.gerobak} position={[GEROBAK.x, 0, GEROBAK.z]} rotation={[0, -0.2, 0]} cast={false} receive={false} />
-      {NEON.map((n, i) => (
+      {lokasi === 'pantai' && <Pantai />}
+      {lokasi === 'stasiun' && <Stasiun />}
+      <Sekring />
+      {suasana === 'nobar' && <TvNobar />}
+      {suasana === 'festival' && <Umbul />}
+      {diKota && NEON.map((n, i) => (
         <Model key={n.teks} parts={g.neon[i]!} position={n.pos} cast={false} />
       ))}
     </>

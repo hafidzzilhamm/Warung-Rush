@@ -3,7 +3,7 @@ import { createNoise, lerp, smoothstep } from '../../lib/noise'
 import { createRng } from '../../lib/rng'
 import { ball, box, curve, deform, lathe, limb, merge, paint, paintBy, place, tube, uv, type Part, type V3 } from './helpers'
 
-export type Rambut = 'pendek' | 'belahSamping' | 'kribo' | 'bob' | 'cepol' | 'kuncir' | 'hijab' | 'peci' | 'topi'
+export type Rambut = 'pendek' | 'belahSamping' | 'kribo' | 'bob' | 'cepol' | 'kuncir' | 'hijab' | 'peci' | 'topi' | 'helm'
 type Baju = 'polos' | 'garis' | 'batik' | 'raglan'
 
 export interface Tampang {
@@ -240,6 +240,19 @@ function rambut(t: Tampang): Part[] {
         v.y += v.z * 0.12 * smoothstep(0.1, 0.2, v.y)
       })
       parts.push({ geo: paint(uv(place(peci, [0, 0, 0], [-0.08, 0, 0]), 4, 1), t.celemek ? t.aksen : '#1d1c24'), mat: 'kain' })
+      break
+    }
+    case 'helm': {
+      const batok = deform(ball(0.315, 40, 26), (v) => {
+        v.y = Math.max(v.y, -0.1) + 0.045
+      })
+      // Mukanya terbuka, kacanya terangkat di atas dahi.
+      const helm = paintBy(batok, (_x, y, z, out) => out.set(y > 0.15 && y < 0.185 ? '#fff6df' : t.aksen).multiplyScalar(z > 0.2 && y < 0.1 ? 0.6 : 1))
+      const p = helm.getAttribute('position')
+      for (let i = 0; i < p.count; i++) if (p.getZ(i) > 0.12 && p.getY(i) < 0.12) p.setZ(i, 0.12)
+      helm.computeVertexNormals()
+      const kaca = place(new CylinderGeometry(0.325, 0.325, 0.1, 30, 1, true, -0.85, 1.7), [0, 0.2, 0.01], [-0.32, 0, 0])
+      parts.push({ geo: merge([helm, paint(kaca, '#1d2836')]), mat: 'plastik' })
       break
     }
     case 'topi': {

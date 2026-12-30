@@ -1,5 +1,6 @@
 import { Vector3, type Camera } from 'three'
 import { HARI } from '../config'
+import { ID_OJEK } from '../game/sim'
 import { dunia } from '../store/game'
 
 /** Elemen HTML yang ditempel ke dunia 3D. Diperbarui langsung tiap frame tanpa render React. */
@@ -33,13 +34,20 @@ function proyeksi(camera: Camera, x: number, y: number, z: number, w: number, h:
   return v.z < 1 && v.z > -1 ? { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h } : null
 }
 
+/** Pembeli, atau driver ojek yang sedang menunggu. */
+function cari(id: number) {
+  const { ojek, pelanggan } = dunia.sim
+  if (id !== ID_OJEK) return pelanggan.find((x) => x.id === id)
+  return ojek ? { pos: ojek.pos, sabar: ojek.sabar, status: 'ojek' as const, jalan: false } : undefined
+}
+
 const warnaSabar = (s: number) => (s > 0.5 ? '#46d17a' : s > 0.25 ? '#ffb52e' : '#ff4b3a')
 
 export function perbaruiLapisan(camera: Camera, w: number, h: number) {
   const { sim } = dunia
   for (const [id, el] of gelembung) {
-    const p = sim.pelanggan.find((x) => x.id === id)
-    const t = p && proyeksi(camera, p.pos.x, p.status === 'menunggu' ? TINGGI_KEPALA - 0.05 : TINGGI_KEPALA, p.pos.z, w, h)
+    const p = cari(id)
+    const t = p && proyeksi(camera, p.pos.x, p.status === 'ojek' ? 2.05 : p.status === 'menunggu' ? TINGGI_KEPALA - 0.05 : TINGGI_KEPALA, p.pos.z, w, h)
     // Yang masih berjalan ke antrean belum perlu dilayani.
     const belumSampai = p?.status === 'antre' && p.jalan
     const jauh = p ? Math.hypot(camera.position.x - p.pos.x, camera.position.z - p.pos.z) : 99
@@ -54,7 +62,7 @@ export function perbaruiLapisan(camera: Camera, w: number, h: number) {
     el.style.transform = `translate(${t.x.toFixed(1)}px, ${Math.max(186, t.y).toFixed(1)}px) translate(-50%, -100%) scale(${skala.toFixed(3)})`
   }
   for (const { id, el } of barSabar) {
-    const s = Math.max(0, sim.pelanggan.find((x) => x.id === id)?.sabar ?? 0)
+    const s = Math.max(0, cari(id)?.sabar ?? 0)
     el.style.transform = `scaleX(${s.toFixed(3)})`
     el.style.backgroundColor = warnaSabar(s)
   }

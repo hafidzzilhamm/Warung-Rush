@@ -1,7 +1,11 @@
 import { createPortal, useFrame } from '@react-three/fiber'
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
+import type { Group } from 'three'
 import { useShallow } from 'zustand/react/shallow'
-import type { MenuId } from '../../config'
+import { SUASANA, type MenuId } from '../../config'
+import { TENDA } from '../../game/peta'
+import { cuaca } from '../efek/seragam'
+import { payungTangan } from '../geometry/tambahan'
 import { dunia, permainanJalan, useGame } from '../../store/game'
 import { getMakanan } from '../geometry/makanan'
 import { nampan } from '../geometry/warung'
@@ -11,16 +15,25 @@ import { Muncul } from './Gerak'
 import { Model } from './Model'
 
 /** Semua orang diam di tempat waktu permainan berhenti. */
-const langkahGerak = (dt: number) => (permainanJalan() || useGame.getState().layar === 'menu' ? Math.min(dt, 0.1) : 0)
+export const langkahGerak = (dt: number) => (permainanJalan() || useGame.getState().layar === 'menu' ? Math.min(dt, 0.1) : 0)
 
-function useOrang(id: IdOrang) {
+export function useOrang(id: IdOrang) {
   const orang = useMemo(() => new Orang3D(id), [id])
   useEffect(() => () => orang.buang(), [orang])
   return orang
 }
 
-function Pelanggan({ id, tampang }: { id: number; tampang: number }) {
+const WARNA_PAYUNG = ['#e2382b', '#2f7fe0', '#ffcb3d', '#27a567', '#d35a94', '#7d59c4']
+
+/** Di luar atap, jadi kehujanan. */
+const kehujanan = (p: { x: number; z: number }) => cuaca.uHujan.value > 0.1 && (p.z < TENDA.zJalan || Math.abs(p.x) > TENDA.x)
+
+function Pelanggan({ id, tampang }: { id: number; tampang: IdOrang }) {
   const orang = useOrang(tampang)
+  const hujan = useGame((s) => SUASANA[s.suasana].hujan)
+  const payung = useRef<Group>(null)
+  const bentuk = useMemo(() => (hujan ? payungTangan(WARNA_PAYUNG[id % WARNA_PAYUNG.length]!) : null), [hujan, id])
+  useEffect(() => () => bentuk?.forEach((b) => b.geo.dispose()), [bentuk])
   useFrame(({ camera }, dt) => {
     const p = dunia.sim.pelanggan.find((x) => x.id === id)
     if (!p) return
@@ -29,16 +42,29 @@ function Pelanggan({ id, tampang }: { id: number; tampang: number }) {
     // Kepala yang menempel di lensa disembunyikan.
     orang.visible = Math.hypot(camera.position.x - p.pos.x, camera.position.y - 1.5, camera.position.z - p.pos.z) > 1.15
     orang.rotation.y = p.arah
-    orang.gerak({ laju: p.jalan ? 1.55 : 0, duduk, makan: p.status === 'makan', suasana: p.suasana === 'biasa' && p.sabar < 0.25 ? 'marah' : p.suasana, luapan: p.status === 'pulang' && p.timer > 0 }, langkahGerak(dt))
+    const berpayung = kehujanan(p.pos) && !duduk && p.timer <= 0
+    if (payung.current) payung.current.visible = berpayung
+    orang.gerak({ laju: p.jalan ? 1.55 : 0, duduk, payung: berpayung, makan: p.status === 'makan', suasana: p.suasana === 'biasa' && p.sabar < 0.25 ? 'marah' : p.suasana, luapan: p.status === 'pulang' && p.timer > 0 }, langkahGerak(dt))
   })
-  return <primitive object={orang} dispose={null} />
+  return (
+    <>
+      <primitive object={orang} dispose={null} />
+      {bentuk &&
+        createPortal(
+          <group ref={payung} position={[0.2, 0.92, 0.3]} rotation={[0.06, 0, 0.12]}>
+            <Model parts={bentuk} />
+          </group>,
+          orang,
+        )}
+    </>
+  )
 }
 
 export function SemuaPelanggan() {
   const daftar = useGame(useShallow((s) => s.pelanggan.map((p) => `${p.id}:${p.tampang}`)))
   return daftar.map((k) => {
-    const [id, tampang] = k.split(':').map(Number)
-    return <Pelanggan key={id} id={id!} tampang={tampang!} />
+    const [id, tampang] = k.split(':') as [string, string]
+    return <Pelanggan key={id} id={Number(id)} tampang={/^\d+$/.test(tampang) ? Number(tampang) : tampang} />
   })
 }
 

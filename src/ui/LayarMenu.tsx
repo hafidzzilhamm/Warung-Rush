@@ -1,3 +1,5 @@
+import { LOKASI, SUASANA } from '../config'
+import { suasanaHari } from '../game/hari'
 import { bukaCara, bukaSetelan, mulaiMain, useGame } from '../store/game'
 import { bukaLayarPenuh } from './panggung'
 import { rupiah } from './rupiah'
@@ -5,7 +7,7 @@ import { TombolSuara } from './TombolSuara'
 
 /** Layar judul. Di belakangnya warung jalan sendiri. */
 export function LayarMenu() {
-  const { hari, uang, bintang } = useGame((s) => s.simpanan)
+  const { hari, uang, bintang, lokasi } = useGame((s) => s.simpanan)
   const lanjut = hari > 1
   return (
     <section className="absolute inset-0 z-10 flex flex-col justify-between bg-linear-to-r from-malam/92 via-malam/45 via-45% to-transparent to-70% pt-[max(20px,var(--aman-atas))] pr-[max(20px,var(--aman-kanan))] pb-[max(22px,var(--aman-bawah))] pl-[max(32px,var(--aman-kiri))]" aria-label="Menu utama">
@@ -18,7 +20,7 @@ export function LayarMenu() {
         <TombolSuara />
       </div>
       <div className="w-72">
-        <p className="mb-3 text-lg leading-6 font-semibold text-balance">{lanjut ? `Hari ${hari}, uang ${rupiah(uang)}, bintang ${bintang.toFixed(1)}` : 'Bangun warung pinggir jalanmu sampai ramai.'}</p>
+        <p className="mb-3 text-lg leading-6 font-semibold text-balance">{lanjut ? `${LOKASI[lokasi].nama}, bintang ${bintang.toFixed(1)}, uang ${rupiah(uang)}. Hari ini: ${SUASANA[suasanaHari(hari)].nama}.` : 'Bangun warung pinggir jalanmu sampai ramai.'}</p>
         <button
           type="button"
           onClick={() => {

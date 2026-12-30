@@ -1,6 +1,8 @@
-import { UPGRADE, type Upgrade } from '../config'
+import { LOKASI, UPGRADE, type Upgrade } from '../config'
 import { berikutnya } from '../game/upgrade'
 import { beli, bukaTokoHariIni, bukaWarung, useGame } from '../store/game'
+import { DaftarCabang } from './DaftarCabang'
+import { Persiapan } from './DaftarTarget'
 import { Lembar } from './Lembar'
 import { TombolSetelan } from './TombolSetelan'
 import { rupiah } from './rupiah'
@@ -49,6 +51,7 @@ function Barang({ u }: { u: Upgrade }) {
 
 /** Belanja sebelum warung buka atau di tengah hari. Belanjaannya dicatat sebagai pengeluaran hari itu. */
 export function LayarToko() {
+  const lokasi = useGame((s) => LOKASI[s.simpanan.lokasi].nama)
   const hari = useGame((s) => s.simpanan.hari)
   const uang = useGame((s) => s.uang)
   const belanja = useGame((s) => s.belanja)
@@ -62,6 +65,7 @@ export function LayarToko() {
       kepala={
         <>
         {sedangMain && <p className="mb-2 text-lg leading-6 font-semibold text-[#ffd9a8]">Yang kamu beli sekarang baru aktif di Hari {hari + 1}.</p>}
+        {!sedangMain && <p className="mb-2 text-lg leading-6 font-semibold text-[#ffd9a8]">{lokasi}</p>}
         <dl aria-live="polite">
           <dt className="text-lg leading-6 font-semibold">Uang kamu</dt>
           <dd className="font-judul text-3xl leading-10 text-kuning tabular-nums">{rupiah(uang)}</dd>
@@ -71,6 +75,7 @@ export function LayarToko() {
         </>
       }
     >
+      {!sedangMain && <Persiapan />}
       {KELOMPOK.map((k) => (
         <section key={k} className="mb-5">
           <h2 className="font-judul mb-2 text-xl">{k}</h2>
@@ -81,6 +86,7 @@ export function LayarToko() {
           </ul>
         </section>
       ))}
+      {!sedangMain && <DaftarCabang />}
     </Lembar>
   )
 }

@@ -1,18 +1,30 @@
 import { create } from 'zustand'
-import { UPGRADE, type MenuId, type UpgradeId } from '../config'
+import { BAWAAN, LOKASI, UPGRADE, type KejutanId, type LokasiId, type MenuId, type SifatId, type SuasanaId, type UpgradeId } from '../config'
 import { lepasSemua } from '../game/masukan'
 import { KURSI, MEJA, MEJA_MAKAN } from '../game/peta'
-import { buatSim, kosongkanNampan, type Kejadian, type Karyawan, type Pelanggan, type Sim, type StatusPelanggan } from '../game/sim'
+import { setoranCabang } from '../game/hari'
+import { buatSim, capaian, ID_OJEK, kosongkanNampan, type Kejadian, type Karyawan, type Pelanggan, type Sim, type StatusPelanggan } from '../game/sim'
 import { berikutnya, type Tingkat } from '../game/upgrade'
 import { useSetelan } from './setelan'
 import { muat, simpan, SIMPANAN_BARU, type Simpanan } from './simpan'
 
 export interface TampilPelanggan {
   id: number
-  tampang: number
+  tampang: number | string
+  sifat: SifatId
+  nama?: string
   status: StatusPelanggan
   meja: number
   pesanan: { menu: MenuId; diantar: boolean }[]
+}
+
+export interface TampilTarget {
+  teks: string
+  n: number
+  kini: number
+  uang: boolean
+  hadiah: number
+  beres: boolean
 }
 
 export interface Sajian {
@@ -39,6 +51,15 @@ interface GameState {
   /** Browser menolak menyimpan. */
   gagalSimpan: boolean
   hari: number
+  lokasi: LokasiId
+  suasana: SuasanaId
+  ruko: boolean
+  target: TampilTarget[]
+  kejutan: KejutanId | null
+  /** Pesanan ojek yang sedang menunggu, bentuknya disamakan dengan pembeli. */
+  ojek: TampilPelanggan | null
+  /** Motornya sudah kelihatan di jalan. */
+  adaOjek: boolean
   muatNampan: number
   menu: MenuId[]
   jumlahMeja: number
@@ -59,10 +80,11 @@ interface GameState {
 const awal = muat()
 const simBaru = (s: Simpanan) => buatSim(Date.now() % 100000, s)
 /** Warung lengkap yang dijalankan karyawan, dipakai sebagai latar layar judul. */
-const simLatar = () => buatSim(Date.now() % 100000, { bintang: 5, upgrade: Object.fromEntries(UPGRADE.map((u) => [u.id, u.id === 'promosi' ? 2 : u.tingkat.length])) })
+const simLatar = ({ hari, lokasi, upgrade }: Simpanan) =>
+  buatSim(Date.now() % 100000, { hari, lokasi, bintang: 5, tenang: true, upgrade: { ...Object.fromEntries(UPGRADE.map((u) => [u.id, u.id === 'promosi' ? 2 : u.tingkat.length])), ruko: upgrade.ruko ?? 0 } })
 
 /** Simulasi yang sedang jalan. Berubah tiap frame, jadi dibaca langsung, bukan lewat React. */
-export const dunia: { sim: Sim } = { sim: simLatar() }
+export const dunia: { sim: Sim } = { sim: simLatar(awal) }
 
 export const useGame = create<GameState>((set) => ({
   layar: 'menu',
@@ -73,6 +95,13 @@ export const useGame = create<GameState>((set) => ({
   simpanan: awal,
   gagalSimpan: false,
   hari: awal.hari,
+  lokasi: dunia.sim.lokasi,
+  suasana: dunia.sim.suasana,
+  ruko: dunia.sim.stat.ruko,
+  target: [],
+  kejutan: null,
+  ojek: null,
+  adaOjek: false,
   muatNampan: dunia.sim.stat.muatNampan,
   menu: dunia.sim.stat.menu,
   jumlahMeja: dunia.sim.stat.jumlahMeja,
@@ -102,10 +131,14 @@ function catat(simpanan: Simpanan) {
 /** Warung tutup: hitung hasil hari ini dan buat checkpoint untuk besok. */
 export function tutupHari() {
   const { sim } = dunia
-  const { jualan, tip, kembalian, dilayani, kabur } = sim.catatan
+  const { jualan, tip, kembalian, dilayani, kabur, ojek, bonus, biaya } = sim.catatan
   const { simpanan: lama, upgrade, belanja } = useGame.getState()
-  const rekap = { hari: sim.hari, jualan, tip, kembalian, penghasilan: jualan + tip - kembalian, belanja, dilayani, kabur, bintang: sim.bintang }
-  catat({ hari: sim.hari + 1, uang: sim.uang, bintang: sim.bintang, upgrade, belanja: 0, riwayat: [...lama.riwayat, rekap] })
+  const setoran = Object.values(lama.cabang).reduce((a, t) => a + setoranCabang(t), 0)
+  const rekap = {
+    ojek, bonus, biaya, setoran, suasana: sim.suasana, target: sim.target.map((t) => ({ teks: t.teks, beres: t.beres })),
+    hari: sim.hari, jualan, tip, kembalian, penghasilan: jualan + ojek + tip + bonus + setoran - kembalian - biaya, belanja, dilayani, kabur, bintang: sim.bintang,
+  }
+  catat({ ...lama, hari: sim.hari + 1, uang: sim.uang + setoran, bintang: sim.bintang, upgrade, belanja: 0, riwayat: [...lama.riwayat, rekap] })
   // Jempolnya mungkin masih menempel waktu layarnya berganti.
   lepasSemua()
   useGame.setState({ layar: 'rekap', tokoTerbuka: false })
@@ -140,6 +173,20 @@ export function beli(id: UpgradeId) {
   useGame.setState({ uang: sim.uang, belanja, upgrade })
 }
 
+/** Upgrade di cabang lain, termasuk barang pribadi yang selalu dibawa. */
+const upgradeCabang = (s: Simpanan, id: LokasiId): Tingkat => ({ ...s.cabang[id], ...Object.fromEntries(BAWAAN.filter((b) => s.upgrade[b]).map((b) => [b, s.upgrade[b]!])) })
+
+/** Pindah jualan ke cabang lain sebelum buka. Kalau belum punya, dibeli dulu. */
+export function pindahLokasi(id: LokasiId) {
+  const { layar, simpanan: s } = useGame.getState()
+  const harga = s.cabang[id] ? 0 : LOKASI[id].harga
+  if (layar !== 'toko' || id === s.lokasi || s.uang < harga) return
+  const cabang = { ...s.cabang, [s.lokasi]: s.upgrade }
+  delete cabang[id]
+  catat({ ...s, uang: s.uang - harga, belanja: s.belanja + harga, lokasi: id, upgrade: upgradeCabang(s, id), cabang })
+  gantiSim(simBaru(useGame.getState().simpanan))
+}
+
 function gantiSim(sim: Sim) {
   dunia.sim = sim
   versi = -1
@@ -157,12 +204,12 @@ export function mulaiMain() {
 /** Balik ke layar judul. Hari yang belum selesai tidak disimpan. */
 export function keMenu() {
   lepasSemua()
-  gantiSim(simLatar())
+  gantiSim(simLatar(useGame.getState().simpanan))
   useGame.setState({ layar: 'menu', tokoTerbuka: false })
 }
 
 export function ulangiLatar() {
-  gantiSim(simLatar())
+  gantiSim(simLatar(useGame.getState().simpanan))
 }
 
 export function bukaCara() {
@@ -211,8 +258,16 @@ export function sinkron() {
       if (o.diantar) sajian.push({ kunci: `${p.id}-${i}`, menu: o.menu, skala: p.pesanan.length > 2 ? 0.78 : 1, pos: posSajian(sim, p, i) })
     })
   }
+  const { ojek, kejutan } = sim
   useGame.setState({
     hari: sim.hari,
+    lokasi: sim.lokasi,
+    suasana: sim.suasana,
+    ruko: sim.stat.ruko,
+    target: sim.target.map((t) => ({ teks: t.teks, n: t.n, kini: t.beres ? t.n : Math.min(t.n, capaian(sim, t)), uang: Boolean(t.uang), hadiah: t.hadiah, beres: t.beres })),
+    kejutan: kejutan?.jenis ?? null,
+    ojek: ojek?.fase === 'tunggu' ? { id: ID_OJEK, tampang: 'ojek', sifat: 'biasa', status: 'menunggu', meja: -1, pesanan: ojek.pesanan.map((o) => ({ ...o })) } : null,
+    adaOjek: ojek !== null,
     muatNampan: sim.stat.muatNampan,
     menu: sim.stat.menu,
     jumlahMeja: sim.stat.jumlahMeja,
@@ -220,7 +275,7 @@ export function sinkron() {
     uang: sim.uang,
     bintang: sim.bintang,
     nampan: [...sim.pemain.nampan],
-    pelanggan: sim.pelanggan.map((p) => ({ id: p.id, tampang: p.tampang, status: p.status, meja: p.kursi >= 0 ? sim.kursi[p.kursi]!.meja : -1, pesanan: p.pesanan.map((o) => ({ ...o })) })),
+    pelanggan: sim.pelanggan.map((p) => ({ id: p.id, tampang: p.tampang, sifat: p.sifat, nama: p.nama, status: p.status, meja: p.kursi >= 0 ? sim.kursi[p.kursi]!.meja : -1, pesanan: p.pesanan.map((o) => ({ ...o })) })),
     sajian,
     kotor: sim.kursi.filter((k) => k.kotor).map((k) => k.id),
     aksi: sim.aksi ? { label: sim.aksi.label, menu: sim.aksi.menu } : null,

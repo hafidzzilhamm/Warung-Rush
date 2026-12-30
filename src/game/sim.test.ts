@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { BINTANG, HARI, MENU, PELANGGAN, UPGRADE } from '../config'
+import { BINTANG, HARI, KEJUTAN, LANGGANAN, MENU, PELANGGAN, UPGRADE, type KejutanId, type SuasanaId } from '../config'
 import { rapikanSetelan, SETELAN_BAWAAN } from '../store/setelan'
 import { rapikan, SIMPANAN_BARU } from '../store/simpan'
 import { cariJalan } from './navigasi'
-import { KASIR } from './peta'
+import { bisaDitinggal, buatTarget, setoranCabang, suasanaHari } from './hari'
+import { KASIR, mejaLuar } from './peta'
 import { buatSim, keramaian, kosongkanNampan, langkah, type Kejadian, type Sim } from './sim'
 import { berikutnya, hitungStat, type Tingkat } from './upgrade'
 
@@ -35,17 +36,24 @@ function main(s: Sim, detik: number, pilih: (s: Sim) => typeof diam) {
   return log
 }
 
+const jumlahUang = (log: Kejadian[]) => log.reduce((a, k) => a + (!('jumlah' in k) ? 0 : k.jenis === 'kembalian' || k.jenis === 'biaya' ? -k.jumlah : k.jumlah), 0)
+
 describe('permainan inti', () => {
   it('bot yang ikut petunjuk bisa melayani pembeli dan untung', () => {
-    for (const seed of [1, 2, 3, 4]) {
+    let dilayani = 0
+    let bintang = 0
+    for (const seed of [1, 2, 3, 4, 5]) {
       const s = buatSim(seed)
       const log = main(s, 300, bot)
       expect(s.fase).toBe('selesai')
-      expect(s.catatan.dilayani).toBeGreaterThanOrEqual(5)
-      expect(s.uang).toBeGreaterThan(70_000)
-      expect(s.bintang).toBeGreaterThan(BINTANG.awal)
+      expect(s.catatan.dilayani).toBeGreaterThanOrEqual(3)
+      dilayani += s.catatan.dilayani
+      expect(s.uang).toBeGreaterThan(40_000)
+      bintang += s.bintang / 5
       expect(log.some((k) => k.jenis === 'tip')).toBe(true)
     }
+    expect(dilayani).toBeGreaterThan(30)
+    expect(bintang).toBeGreaterThan(BINTANG.awal)
   })
 
   it('tiap makanan yang sampai di meja pernah diambil dari dapur, untuk animasi dan suaranya', () => {
@@ -61,9 +69,9 @@ describe('permainan inti', () => {
   it('uang selalu cocok dengan catatan bayar, tip, dan kembalian', () => {
     const s = buatSim(9, { uang: 50_000 })
     const log = main(s, 300, bot)
-    const total = log.reduce((a, k) => a + (k.jenis === 'bayar' || k.jenis === 'tip' ? k.jumlah : k.jenis === 'kembalian' ? -k.jumlah : 0), 0)
-    expect(s.uang).toBe(50_000 + total)
-    expect(s.catatan.jualan + s.catatan.tip - s.catatan.kembalian).toBe(total)
+    expect(s.uang).toBe(50_000 + jumlahUang(log))
+    const { jualan, tip, ojek, bonus, kembalian, biaya } = s.catatan
+    expect(jualan + tip + ojek + bonus - kembalian - biaya).toBe(jumlahUang(log))
   })
 
   it('ditinggal begitu saja: pembeli kabur, bintang turun, tapi game jalan terus', () => {
@@ -115,13 +123,14 @@ describe('hari', () => {
     const datang = (hari: number, upgrade: Tingkat) => {
       let n = 0
       for (const seed of [1, 2, 3]) {
-        const s = buatSim(seed, { hari, bintang: 4, upgrade: { ...SEMUA, ...upgrade } })
+        const s = buatSim(seed, { hari, bintang: 4, suasana: 'biasa', tenang: true, upgrade: { ...SEMUA, ...upgrade } })
         main(s, 400, () => diam)
         n += s.catatan.dilayani + s.catatan.kabur
       }
       return n
     }
-    expect(datang(30, { promosi: 0 })).toBe(datang(1, { promosi: 0 }))
+    const [awal, lama] = [datang(1, { promosi: 0 }), datang(30, { promosi: 0 })]
+    expect(Math.abs(awal - lama)).toBeLessThan(awal * 0.15)
     expect(datang(1, { promosi: 5 })).toBeGreaterThan(datang(1, { promosi: 0 }) * 1.7)
   })
 
@@ -138,7 +147,7 @@ describe('hari', () => {
 describe('karyawan', () => {
   it('warung dengan semua karyawan jalan sendiri tanpa pemain', () => {
     for (const seed of [1, 2, 3]) {
-      const s = buatSim(seed, { hari: 6, bintang: 4, upgrade: SEMUA })
+      const s = buatSim(seed, { hari: 6, bintang: 4, suasana: 'biasa', tenang: true, upgrade: SEMUA })
       s.pemain.pos = { x: -9, z: -7 }
       const log = main(s, 400, () => diam)
       expect(s.fase).toBe('selesai')
@@ -191,7 +200,176 @@ describe('upgrade dan simpanan', () => {
     expect(rapikanSetelan({ suara: false, musik: false, tahuCara: true })).toEqual({ ...SETELAN_BAWAAN, suara: false, musik: false, tahuCara: true })
     // Uang minus itu sah: sudah dibelanjakan di tengah hari, lalu ada yang minta uangnya balik.
     expect(rapikan({ uang: -9000 }).uang).toBe(-9000)
+    const lama = { hari: 4, uang: 5000, bintang: 4, upgrade: { pelayan: 1 }, belanja: 0, riwayat: [{ hari: 3, jualan: 1, tip: 1, kembalian: 0, penghasilan: 2, belanja: 0, dilayani: 1, kabur: 0, bintang: 4 }] }
+    expect(rapikan(lama)).toMatchObject({ lokasi: 'tenda', cabang: {}, upgrade: { pelayan: 1 }, riwayat: [{ ojek: 0, bonus: 0, setoran: 0, suasana: 'tanggalTua', target: [] }] })
+    expect(rapikan({ lokasi: 'bulan', cabang: { pantai: { koki: 9 }, mars: {} } })).toMatchObject({ lokasi: 'tenda', cabang: { pantai: { koki: 2 } } })
+    expect(rapikan({ lokasi: 'pantai' }).cabang).toEqual({ tenda: {} })
     expect(rapikan({ upgrade: { pelayan: 99 } }).upgrade).toEqual({ pelayan: 3 })
     expect(rapikan(JSON.parse(JSON.stringify(SIMPANAN_BARU)))).toEqual(SIMPANAN_BARU)
+  })
+})
+
+describe('hari yang berbeda-beda', () => {
+  it('tiap enam hari semua suasana muncul sekali, dan hasilnya tetap', () => {
+    for (let awal = 1; awal < 60; awal += 6) {
+      const enam = Array.from({ length: 6 }, (_, i) => suasanaHari(awal + i))
+      expect(new Set(enam).size).toBe(6)
+      expect(enam[5]).toBe('festival')
+      expect(enam).toEqual(Array.from({ length: 6 }, (_, i) => suasanaHari(awal + i)))
+    }
+    expect(suasanaHari(1)).toBe('biasa')
+  })
+
+  const pesanan = (suasana: SuasanaId, lokasi: 'tenda' | 'pantai' = 'tenda') => {
+    const n: Record<string, number> = {}
+    for (let seed = 1; seed < 9; seed++) {
+      const s = buatSim(seed, { suasana, lokasi, tenang: true, bintang: 5, upgrade: SEMUA })
+      const sudah = new Set<number>()
+      while (s.fase === 'buka') {
+        langkah(s, DT * 2, diam)
+        for (const p of s.pelanggan) if (!sudah.has(p.id)) for (const o of (sudah.add(p.id), p.pesanan)) n[o.menu] = (n[o.menu] ?? 0) + 1
+      }
+    }
+    return n as Record<'bakso' | 'esTeh' | 'esJeruk' | 'kopi', number>
+  }
+  it('hujan bikin bakso dan kopi laris, pantai bikin es laris', () => {
+    const [cerah, hujan, pantai] = [pesanan('biasa'), pesanan('hujan'), pesanan('biasa', 'pantai')]
+    expect(hujan.bakso + hujan.kopi).toBeGreaterThan((hujan.esTeh + hujan.esJeruk) * 3)
+    expect(cerah.bakso + cerah.kopi).toBeLessThan((cerah.esTeh + cerah.esJeruk) * 1.5)
+    expect(pantai.esTeh + pantai.esJeruk).toBeGreaterThan(cerah.esTeh + cerah.esJeruk)
+  })
+
+  it('waktu hujan meja luar kosong, kecuali sudah jadi ruko', () => {
+    for (const ruko of [0, 1]) {
+      const s = buatSim(3, { suasana: 'hujan', tenang: true, bintang: 5, upgrade: { ...SEMUA, ruko } })
+      let luar = 0
+      while (s.fase === 'buka') {
+        langkah(s, DT, diam)
+        luar += s.kursi.filter((k) => mejaLuar(k.meja) && k.pelanggan !== null).length
+      }
+      if (ruko) expect(luar).toBeGreaterThan(0)
+      else expect(luar).toBe(0)
+    }
+  })
+
+  it('nobar datang rombongan, dan hari 1 cuma ada pembeli biasa', () => {
+    const s = buatSim(2, { suasana: 'nobar', tenang: true })
+    while (!s.pelanggan.length) langkah(s, DT, diam)
+    expect(s.pelanggan.length).toBeGreaterThan(1)
+    expect(s.pelanggan.every((p) => p.sifat === 'biasa')).toBe(true)
+  })
+
+  it('langganan selalu pesan yang sama dan paling banyak sekali sehari', () => {
+    let ketemu = 0
+    for (let seed = 1; seed < 12; seed++) {
+      const s = buatSim(seed, { hari: 9, suasana: 'biasa', tenang: true, bintang: 5, upgrade: SEMUA })
+      const id = new Map<number, string>()
+      while (s.fase === 'buka') {
+        langkah(s, DT * 2, diam)
+        for (const p of s.pelanggan.filter((x) => x.sifat === 'langganan')) {
+          id.set(p.id, p.nama!)
+          expect(p.pesanan.map((o) => o.menu)).toEqual(LANGGANAN.find((l) => l.nama === p.nama)!.pesanan)
+        }
+      }
+      expect(new Set(id.values()).size).toBe(id.size)
+      ketemu += id.size
+    }
+    expect(ketemu).toBeGreaterThan(5)
+  })
+})
+
+describe('target, kejadian dadakan, dan ojek', () => {
+  it('target selalu tiga, bisa dikerjakan, dan hadiahnya masuk ke uang', () => {
+    let beres = 0
+    let semua = 0
+    for (let hari = 1; hari <= 12; hari++) {
+      const s = buatSim(hari, { hari, uang: 0, bintang: 3.5 })
+      expect(s.target).toHaveLength(3)
+      expect(new Set(s.target.map((t) => t.jenis)).size).toBe(3)
+      const log = main(s, 400, bot)
+      expect(s.catatan.bonus).toBe(s.target.filter((t) => t.beres).reduce((a, t) => a + t.hadiah, 0))
+      expect(s.uang).toBe(jumlahUang(log))
+      beres += s.target.filter((t) => t.beres).length
+      semua += 3
+    }
+    // Tidak mustahil, tapi juga tidak otomatis dapat.
+    expect(beres / semua).toBeGreaterThan(0.35)
+    expect(beres / semua).toBeLessThan(0.95)
+    const stat = hitungStat({ promosi: 5, meja: 4, pelayan: 3 })
+    expect(buatTarget(6, stat, 5, 'festival', 'tenda')[0]!.hadiah).toBeGreaterThan(buatTarget(6, stat, 5, 'biasa', 'tenda')[0]!.hadiah * 2)
+  })
+
+  const kejutan = (jenis: KejutanId, seed = 4) => {
+    const s = buatSim(seed, { hari: 3, uang: 50_000, suasana: 'biasa' })
+    s.jadwalKejutan = [{ waktu: 20, jenis }]
+    return s
+  }
+  it('pemain bisa membereskan semua jenis kejadian dengan mengikuti petunjuk', () => {
+    for (const jenis of ['gas', 'listrik', 'kucing', 'pengamen'] as const) {
+      const s = kejutan(jenis)
+      const log = main(s, 400, bot)
+      expect(log.some((k) => k.jenis === 'kejutan' && k.kejutan === jenis && k.beres), jenis).toBe(true)
+      expect(s.fase).toBe('selesai')
+    }
+  })
+
+  it('kalau dibiarkan: gas mati sementara, kucing nyolong, lalu semuanya normal lagi', () => {
+    const gas = kejutan('gas')
+    main(gas, 21, () => diam)
+    gas.tungku[0]!.masak = true
+    gas.tungku[0]!.sisa = 1
+    main(gas, 5, () => diam)
+    expect(gas.tungku[0]!.siap).toBe(0)
+    main(gas, KEJUTAN.gas, () => diam)
+    expect(gas.tungku[0]!.siap).toBe(1)
+    expect(gas.kejutan).toBeNull()
+    const kucing = kejutan('kucing')
+    main(kucing, 70, () => diam)
+    expect(kucing.catatan.biaya).toBe(KEJUTAN.rugiKucing)
+    expect(kucing.kejutan).toBeNull()
+  })
+
+  it('ojek online dilayani pemain, dan batal kalau kelamaan', () => {
+    let beres = 0
+    for (let seed = 1; seed < 5; seed++) {
+      const s = buatSim(seed, { hari: 2, suasana: 'biasa', upgrade: { ojek: 2, pelayan: 1, kasir: 1, koki: 1 } })
+      s.jadwalKejutan = []
+      main(s, 400, bot)
+      beres += s.catatan.ojekBeres
+    }
+    expect(beres).toBeGreaterThanOrEqual(3)
+    const s = buatSim(1, { hari: 2, suasana: 'biasa', upgrade: { ojek: 1 } })
+    const log = main(s, 400, () => diam)
+    expect(log.some((k) => k.jenis === 'ojekBatal')).toBe(true)
+    expect(s.catatan.ojek).toBe(0)
+  })
+})
+
+describe('cabang', () => {
+  it('stasiun: pembeli menumpuk setelah kereta berhenti', () => {
+    let habisKereta = 0
+    let sela = 0
+    for (let seed = 1; seed < 15; seed++) {
+      const s = buatSim(seed, { lokasi: 'stasiun', suasana: 'biasa', tenang: true, bintang: 5, upgrade: { ...SEMUA, promosi: 1 } })
+      let id = 1
+      while (s.fase === 'buka') {
+        langkah(s, DT, diam)
+        // Jendela sepuluh detik setelah kereta, dibanding sepuluh detik lain di putaran yang sama.
+        for (; id < s.idBerikut; id++) {
+          const t = (s.waktu + 25) % 35
+          if (t >= 5 && t < 15) habisKereta++
+          else if (t >= 20 && t < 30) sela++
+        }
+      }
+    }
+    expect(habisKereta).toBeGreaterThan(sela * 1.8)
+  })
+
+  it('cabang yang ditinggal cuma setor kalau karyawannya lengkap', () => {
+    expect(setoranCabang({ pelayan: 1, kasir: 1 })).toBe(0)
+    expect(bisaDitinggal({ pelayan: 1, kasir: 1, koki: 1 })).toBe(true)
+    const kecil = setoranCabang({ pelayan: 1, kasir: 1, koki: 1 })
+    expect(kecil).toBeGreaterThan(40_000)
+    expect(setoranCabang(SEMUA)).toBeGreaterThan(kecil * 3)
   })
 })

@@ -27,7 +27,7 @@ function Tungku({ menu, x }: { menu: 'nasiGoreng' | 'mieGoreng' | 'bakso'; x: nu
   useFrame(({ clock }) => {
     const t = clock.elapsedTime
     const tungku = dunia.sim.tungku.find((k) => k.menu === menu)
-    const masak = tungku?.masak ?? false
+    const masak = (tungku?.masak ?? false) && dunia.sim.kejutan?.jenis !== 'gas'
     api.current!.visible = masak
     api.current!.scale.set(1.35, 1.35 + Math.sin(t * 23) * 0.12 + Math.sin(t * 37) * 0.1, 1.35)
     // Panci bakso selalu berisi, wajan hanya waktu dipakai.

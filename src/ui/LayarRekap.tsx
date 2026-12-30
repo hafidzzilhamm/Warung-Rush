@@ -1,3 +1,5 @@
+import { SUASANA } from '../config'
+import { suasanaHari } from '../game/hari'
 import { bukaToko, useGame } from '../store/game'
 import { Lembar } from './Lembar'
 import { rupiah } from './rupiah'
@@ -31,6 +33,7 @@ export function LayarRekap() {
       )}
       <p className="mt-3 text-lg leading-6 font-semibold">Uang kamu sekarang</p>
       <p className="font-judul text-2xl leading-8 text-kuning tabular-nums">{rupiah(uang)}</p>
+      <p className="mt-3 text-lg leading-6 font-semibold">Besok: {SUASANA[suasanaHari(r.hari + 1)].nama}</p>
     </>
   )
   return (
@@ -39,6 +42,10 @@ export function LayarRekap() {
         <dl>
  <Baris nama="Jualan" nilai={rupiah(r.jualan)} />
           <Baris nama="Tip" nilai={rupiah(r.tip)} />
+          {r.ojek > 0 && <Baris nama="Ojek online" nilai={rupiah(r.ojek)} />}
+          {r.bonus > 0 && <Baris nama="Hadiah target" nilai={rupiah(r.bonus)} />}
+          {r.setoran > 0 && <Baris nama="Setoran cabang" nilai={rupiah(r.setoran)} />}
+          {r.biaya > 0 && <Baris nama="Saweran dan kucing" nilai={rupiah(-r.biaya)} />}
           {r.kembalian > 0 && <Baris nama="Uang dikembalikan" nilai={rupiah(-r.kembalian)} />}
           <Baris tebal nama="Penghasilan" nilai={rupiah(r.penghasilan)} />
           <Baris nama="Belanja upgrade" nilai={rupiah(-r.belanja)} />
@@ -58,6 +65,22 @@ export function LayarRekap() {
           </div>
         ))}
       </dl>
+
+      {r.target.length > 0 && (
+        <>
+          <h2 className="font-judul mt-5 mb-1 text-xl">
+            Target {r.target.filter((t) => t.beres).length} dari {r.target.length}
+          </h2>
+          <ul>
+            {r.target.map((t) => (
+              <li key={t.teks} className="flex justify-between border-krem/15 py-1.5 text-base leading-5 not-first:border-t">
+                <span>{t.teks}</span>
+                <span className={`font-bold ${t.beres ? 'text-[#7dffa6]' : 'text-[#ff9c8e]'}`}>{t.beres ? 'Beres' : 'Belum'}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
 
       {riwayat.length > 1 && (
         <>

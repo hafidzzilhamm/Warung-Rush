@@ -85,7 +85,7 @@ export function Asap({ gumpal }: { gumpal: number }) {
     TUNGKU.forEach((m, i) => {
       const t = sim.tungku.find((k) => k.menu === m)
       const uap = m === 'bakso' && sim.stat.menu.includes('bakso') ? 0.4 : 0
-      kuat[i] = MathUtils.damp(kuat[i]!, t?.masak ? 1 : uap, 2.5, Math.min(dt, 0.1))
+      kuat[i] = MathUtils.damp(kuat[i]!, t?.masak && sim.kejutan?.jenis !== 'gas' ? 1 : uap, 2.5, Math.min(dt, 0.1))
     })
   })
   return <mesh geometry={geo} material={mat} frustumCulled={false} renderOrder={7} />

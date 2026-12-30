@@ -6,6 +6,8 @@ import * as P from '../geometry/perabot'
 import * as W from '../geometry/warung'
 import { getMakanan } from '../geometry/makanan'
 import { getTexture } from '../textures'
+import { sekali } from '../../lib/sekali'
+import { bangunanRuko } from '../geometry/tambahan'
 import { bidangTeks } from '../textures/papanTeks'
 import { getTeksturSpanduk } from '../textures/spanduk'
 import { Muncul } from './Gerak'
@@ -51,8 +53,23 @@ function Spanduk() {
   )
 }
 
+const modelRuko = sekali(bangunanRuko)
+
+function Ruko() {
+  const g = modelRuko()
+  return (
+    <>
+      <Model parts={g.dalam} cast={false} />
+      <MukaWarung>
+        <Model parts={g.muka} cast={false} />
+      </MukaWarung>
+    </>
+  )
+}
+
 export function Warung() {
   const jumlah = useGame((s) => s.jumlahMeja)
+  const ruko = useGame((s) => s.ruko)
   const titik = useMemo(() => titikMeja(jumlah), [jumlah])
   const meja = MEJA.slice(0, jumlah)
   const g = useMemo(() => {
@@ -83,10 +100,16 @@ export function Warung() {
   return (
     <>
       <Model parts={g.lantai} position={[0, 0.022, 0.6]} cast={false} />
-      <Model parts={g.terpal} cast={false} />
-      <Spanduk />
-      <Model parts={g.kabelHias} cast={false} />
-      <Instances geo={g.bohlamKecil} mat="nyala" titik={g.titikHias} />
+      {ruko ? (
+        <Ruko />
+      ) : (
+        <>
+          <Model parts={g.terpal} cast={false} />
+          <Spanduk />
+          <Model parts={g.kabelHias} cast={false} />
+          <Instances geo={g.bohlamKecil} mat="lampu" titik={g.titikHias} />
+        </>
+      )}
       {LAMPU.map((l) => (
         <JauhLensa key={l.pos.join()} pos={l.pos} radius={1.5}>
           <Model parts={g.lampu} position={l.pos} cast={false} />

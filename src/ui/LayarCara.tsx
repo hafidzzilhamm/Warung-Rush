@@ -50,7 +50,14 @@ export function LayarCara() {
         ))}
       </dl>
       <p className="mt-3 text-lg leading-6">Pembeli yang kelamaan menunggu bakal kabur dan bintangmu turun. Makin tinggi bintangnya, makin sering pembeli datang.</p>
-      <p className="mt-2 text-lg leading-6">Uangnya dipakai di toko buat karyawan, meja, menu baru, dan promosi. Belanja di tengah hari baru aktif besok.</p>
+      <h2 className="font-judul mt-4 text-xl">Yang bikin tiap hari beda</h2>
+      <ul className="mt-1 grid gap-1.5 text-lg leading-6">
+        <li>Cek ramalan sebelum buka. Waktu hujan bakso dan kopi laris, waktu nobar pembeli datang rombongan.</li>
+        <li>Kerjakan tiga target di kanan atas. Hadiahnya langsung masuk.</li>
+        <li>Orang buru-buru cepat kesal tapi tipnya besar. Vlogger bisa menaikkan atau menjatuhkan bintangmu.</li>
+        <li>Gas habis, listrik mati, dan kucing cuma bisa kamu yang bereskan. Ojek online juga kamu yang antar.</li>
+      </ul>
+      <p className="mt-3 text-lg leading-6">Uangnya dipakai di toko buat karyawan, meja, dan menu baru, sampai jadi ruko dan buka cabang di pantai dan stasiun. Belanja di tengah hari baru aktif besok.</p>
     </Lembar>
   )
 }

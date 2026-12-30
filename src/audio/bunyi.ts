@@ -113,6 +113,41 @@ export const BUNYI = {
     cring(c, o, t)
     urut(c, o, t + 0.18, [1047, 1319, 1568], 0.07, { kuat: 0.07, lama: 0.22, tipe: 'triangle' })
   },
+  guruh: (c, o, t) => {
+    desis(c, o, t, 110, { kuat: 0.75, lama: 2.1, jenis: 'lowpass', serang: 0.12 })
+    desis(c, o, t + 0.35, 70, { kuat: 0.6, lama: 1.7, jenis: 'lowpass', serang: 0.2 })
+    desis(c, o, t, 420, { kuat: 0.12, lama: 0.5, jenis: 'lowpass', serang: 0.03 })
+  },
+  meong: (c, o, t) => {
+    nada(c, o, t, 620, { kuat: 0.12, lama: 0.2, ke: 940, tipe: 'triangle', serang: 0.05 })
+    nada(c, o, t + 0.2, 940, { kuat: 0.12, lama: 0.34, ke: 480, tipe: 'triangle', serang: 0.03 })
+    nada(c, o, t + 0.2, 1880, { kuat: 0.03, lama: 0.28, ke: 960, serang: 0.03 })
+  },
+  padam: (c, o, t) => {
+    nada(c, o, t, 420, { kuat: 0.16, lama: 0.6, ke: 48, tipe: 'sawtooth' })
+    desis(c, o, t, 1800, { kuat: 0.2, lama: 0.05 })
+  },
+  nyala: (c, o, t) => {
+    desis(c, o, t, 2400, { kuat: 0.22, lama: 0.04 })
+    nada(c, o, t + 0.05, 90, { kuat: 0.16, lama: 0.35, ke: 240, tipe: 'triangle' })
+    nada(c, o, t + 0.2, 880, { kuat: 0.08, lama: 0.3 })
+  },
+  gas: (c, o, t) => desis(c, o, t, 3300, { kuat: 0.16, lama: 0.8, serang: 0.05, jenis: 'highpass' }),
+  genjreng: (c, o, t) => {
+    // Dua genjrengan, senarnya dipetik berurutan.
+    for (const [d, dasar] of [[0, [196, 247, 294, 392]], [0.42, [220, 262, 330, 440]]] as const) dasar.forEach((f, i) => nada(c, o, t + d + i * 0.018, f, { kuat: 0.08, lama: 0.42, tipe: 'triangle', serang: 0.002 }))
+  },
+  klakson: (c, o, t) => {
+    for (const d of [0, 0.17]) for (const f of [494, 622]) nada(c, o, t + d, f, { kuat: 0.05, lama: 0.1, tipe: 'square', serang: 0.008 })
+  },
+  kereta: (c, o, t) => {
+    for (const f of [311, 370, 466]) nada(c, o, t, f, { kuat: 0.07, lama: 1.1, tipe: 'sawtooth', serang: 0.12 })
+    for (let i = 0; i < 6; i++) desis(c, o, t + 0.5 + i * 0.24, 260, { kuat: 0.3, lama: 0.07, jenis: 'lowpass' })
+  },
+  target: (c, o, t) => {
+    urut(c, o, t, [784, 988, 1175, 1568], 0.085, { kuat: 0.11, lama: 0.3, tipe: 'triangle' })
+    nada(c, o, t + 0.34, 2349, { kuat: 0.05, lama: 0.6 })
+  },
 } satisfies Record<string, Bunyi>
 
 export type NamaBunyi = keyof typeof BUNYI
@@ -143,6 +178,30 @@ export const buatMalam = () =>
       const f = rng.range(700, 1300)
       nada(c, c.destination, rng.range(0, 11.8), f, { kuat: rng.range(0.015, 0.05), lama: 0.07, ke: f * 1.7 })
     }
+  })
+
+/** Hujan di atas terpal: gemuruh rata ditambah ketukan tetes yang acak. */
+export const buatHujan = () =>
+  potongan(7, 0.5, (c) => {
+    const rng = createRng(SEED + 502)
+    const lapis = (jenis: BiquadFilterType, f: number, kuat: number) => {
+      const s = c.createBufferSource()
+      const b = c.createBiquadFilter()
+      const g = c.createGain()
+      s.buffer = derau(c)
+      s.loop = true
+      b.type = jenis
+      b.frequency.value = f
+      g.gain.setValueAtTime(0.0001, 0)
+      g.gain.linearRampToValueAtTime(kuat, 0.5)
+      g.gain.setValueAtTime(kuat, 7)
+      g.gain.linearRampToValueAtTime(0.0001, 7.5)
+      s.connect(b).connect(g).connect(c.destination)
+      s.start()
+    }
+    lapis('lowpass', 900, 0.1)
+    lapis('highpass', 3800, 0.035)
+    for (let i = 0; i < 230; i++) desis(c, c.destination, rng.range(0, 6.95), rng.range(500, 2100), { kuat: rng.range(0.015, 0.07), lama: rng.range(0.012, 0.035), q: 2.5 })
   })
 
 const HZ = (midi: number) => 440 * 2 ** ((midi - 69) / 12)

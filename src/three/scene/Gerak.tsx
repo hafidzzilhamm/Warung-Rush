@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { CylinderGeometry, ExtrudeGeometry, IcosahedronGeometry, Matrix4, MeshBasicMaterial, MeshStandardMaterial, Object3D, Shape, type BufferGeometry, type Group, type InstancedMesh, type Material } from 'three'
 import type { MenuId } from '../../config'
 import { DAPUR, KASIR, MEJA_MAKAN } from '../../game/peta'
-import type { Kejadian } from '../../game/sim'
+import { ID_OJEK, type Kejadian } from '../../game/sim'
 import { dengarKejadian, dunia, posSajian } from '../../store/game'
 import { getMakanan } from '../geometry/makanan'
 import { Model } from './Model'
@@ -85,8 +85,10 @@ export function MakananTerbang() {
           setDaftar((d) => [...d, { id: nomor++, menu: k.menu, dari: [k.pos.x, DAPUR.tinggi + 0.12, DAPUR.z - 0.15], ke: nampan, siapa: k.siapa }])
         } else if (k.jenis === 'saji') {
           const p = dunia.sim.pelanggan.find((x) => x.id === k.pelanggan)
-          if (!p) return
           posNampan(k.siapa, nampan)
+          // Pesanan ojek masuk ke kotak di belakang motornya.
+          if (k.pelanggan === ID_OJEK) return setDaftar((d) => [...d, { id: nomor++, menu: k.menu, dari: nampan, ke: [k.pos.x + 0.78, 1.25, k.pos.z] }])
+          if (!p) return
           setDaftar((d) => [...d, { id: nomor++, menu: k.menu, dari: nampan, ke: posSajian(dunia.sim, p, k.item) }])
         }
       }),
@@ -140,7 +142,7 @@ const JENIS: Jenis[] = [
     berat: 7.5,
     geo: () => new CylinderGeometry(0.08, 0.08, 0.02, 20).rotateX(Math.PI / 2),
     mat: () => new MeshStandardMaterial({ color: '#ffc531', metalness: 0.35, roughness: 0.3, emissive: '#c47a00', emissiveIntensity: 0.7 }),
-    dari: (k) => (k.jenis === 'bayar' ? { n: 8, pos: [KASIR.x - 0.3, KASIR.tinggi + 0.3, KASIR.z] } : k.jenis === 'tip' ? { n: 4, pos: [k.pos.x, MEJA_MAKAN.tinggi + 0.15, k.pos.z] } : null),
+    dari: (k) => (k.jenis === 'bayar' ? { n: 8, pos: [KASIR.x - 0.3, KASIR.tinggi + 0.3, KASIR.z] } : k.jenis === 'ojek' ? { n: 10, pos: [k.pos.x, 1.3, k.pos.z] } : k.jenis === 'tip' ? { n: 4, pos: [k.pos.x, MEJA_MAKAN.tinggi + 0.15, k.pos.z] } : null),
     tembak: (b) => Object.assign(b, { vx: acak(-0.9, 0.9), vy: acak(2.2, 3.5), vz: acak(-0.7, 0.7), lama: acak(0.7, 0.95), besar: 1 }),
     ukuran: (u) => Math.min(1, u * 9) * Math.min(1, (1 - u) * 5),
   },

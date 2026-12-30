@@ -2,9 +2,11 @@ import { DAPUR, STASIUN } from '../game/peta'
 import type { Kejadian } from '../game/sim'
 import { dengarKejadian, dunia, permainanJalan, useGame } from '../store/game'
 import { useSetelan } from '../store/setelan'
-import { BUNYI, buatMalam, buatMusik, derau, type NamaBunyi } from './bunyi'
+import { SUASANA, type KejutanId } from '../config'
+import { derasHujan } from '../game/hari'
+import { BUNYI, buatHujan, buatMalam, buatMusik, derau, type NamaBunyi } from './bunyi'
 
-const KUAT = { utama: 0.9, musik: 0.34, malam: 0.8, gemuruh: 0.035, wajan: 0.055 }
+const KUAT = { utama: 0.9, musik: 0.34, malam: 0.8, gemuruh: 0.035, wajan: 0.055, hujan: 0.62 }
 /** Jeda terpendek antara dua bunyi yang sama, supaya tidak menumpuk waktu warung ramai. */
 const JEDA = 0.07
 
@@ -14,6 +16,8 @@ interface Mesin {
   efek: GainNode
   musik: GainNode
   wajan: GainNode
+  malam: GainNode
+  hujan: GainNode
 }
 
 let m: Mesin | null = null
@@ -49,7 +53,7 @@ function bangunkan() {
   batas.ratio.value = 8
   batas.connect(ctx.destination)
   const utama = gain(ctx, KUAT.utama, batas)
-  m = { ctx, utama, efek: gain(ctx, 1, utama), musik: gain(ctx, 0, utama), wajan: gain(ctx, 0, utama) }
+  m = { ctx, utama, efek: gain(ctx, 1, utama), musik: gain(ctx, 0, utama), wajan: gain(ctx, 0, utama), malam: gain(ctx, KUAT.malam, utama), hujan: gain(ctx, 0, utama) }
 
   // Desis wajan dan gemuruh kota memakai derau yang sama dengan saringan berbeda.
   const saring = (jenis: BiquadFilterType, f: number, out: AudioNode) => {
@@ -62,7 +66,8 @@ function bangunkan() {
   }
   saring('bandpass', 5200, m.wajan)
   saring('lowpass', 240, gain(ctx, KUAT.gemuruh, utama))
-  void buatMalam().then((b) => lingkar(ctx, b, gain(ctx, KUAT.malam, utama)))
+  void buatMalam().then((b) => lingkar(ctx, b, m!.malam))
+  void buatHujan().then((b) => lingkar(ctx, b, m!.hujan))
   void buatMusik().then((b) => {
     lingkar(ctx, b, m!.musik)
     terapkan()
@@ -102,17 +107,33 @@ function dariKejadian(k: Kejadian) {
       if (k.aksi === 'bereskan') bunyikan('bereskan')
       return
     case 'kembalian':
+    case 'biaya':
+    case 'ulasan':
+    case 'ojekBatal':
       return
     case 'puncak':
     case 'tutup':
+    case 'kereta':
+    case 'target':
       return bunyikan(k.jenis)
+    case 'ojek':
+      return bunyikan('bayar')
+    case 'ojekDatang':
+      return bunyikan('klakson')
+    case 'kejutan':
+      return bunyikan(BUNYI_KEJUTAN[k.kejutan][k.beres ? 1 : 0])
     default:
       // Uang dan masakan matang tetap harus terdengar dari mana saja.
       return bunyikan(k.jenis, k.jenis === 'bayar' || k.jenis === 'matang' || k.jenis === 'kabur' ? Math.max(0.55, redam(k.pos)) : redam(k.pos))
   }
 }
 
+/** [waktu muncul, waktu dibereskan] */
+const BUNYI_KEJUTAN: Record<KejutanId, [NamaBunyi, NamaBunyi]> = { gas: ['gas', 'nyala'], listrik: ['padam', 'nyala'], kucing: ['meong', 'meong'], pengamen: ['genjreng', 'tip'] }
+
 let jalanKaki = 0
+let petikan = 0
+let hujanLalu = -1
 let desisLalu = -1
 
 /** Dipanggil tiap frame: langkah kaki dan desis wajan mengikuti keadaan warung. */
@@ -122,12 +143,25 @@ export function perbaruiSuara(dt: number) {
   let target = 0
   if (jalan) {
     const { sim } = dunia
-    for (const t of sim.tungku) if (t.masak) target += (t.menu === 'bakso' ? 0.35 : 1) * redam({ x: STASIUN.find((s) => s.menu === t.menu)!.x, z: DAPUR.z })
+    for (const t of sim.tungku) if (t.masak && sim.kejutan?.jenis !== 'gas') target += (t.menu === 'bakso' ? 0.35 : 1) * redam({ x: STASIUN.find((s) => s.menu === t.menu)!.x, z: DAPUR.z })
     jalanKaki += sim.pemain.laju * dt
     if (jalanKaki > 0.68) {
       jalanKaki = 0
       bunyikan('langkah', 0.5)
     }
+    const k = sim.kejutan
+    if (k?.jenis === 'pengamen' && k.fase === 'aktif' && (petikan += dt) > 0.86) {
+      petikan = 0
+      bunyikan('genjreng', redam(k.pos))
+    }
+  }
+  // Hujan tetap terdengar pelan di balik menu, dan jangkriknya diam.
+  const { sim } = dunia
+  const hujan = SUASANA[sim.suasana].hujan ? derasHujan(sim.suasana, sim.waktu) * (jalan ? 1 : 0.45) : 0
+  if (Math.abs(hujan - hujanLalu) > 0.02 || (hujan === 0 && hujanLalu > 0)) {
+    hujanLalu = hujan
+    m.hujan.gain.setTargetAtTime(hujan * KUAT.hujan, m.ctx.currentTime, 0.6)
+    m.malam.gain.setTargetAtTime(KUAT.malam * (1 - Math.min(1, hujan * 1.5)), m.ctx.currentTime, 0.6)
   }
   target = Math.min(1.5, target) * KUAT.wajan
   if (Math.abs(target - desisLalu) < 0.0015) return

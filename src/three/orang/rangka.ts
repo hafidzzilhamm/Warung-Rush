@@ -101,6 +101,20 @@ export const TAMPANG_KARYAWAN: Record<string, Tampang> = {
   koki: { ...TAMPANG_PEMAIN, kulit: '#c78150', rambut: 'peci', aksen: '#f4efe2', baju: 'polos', warnaBaju: '#f4efe2', kumis: true, gemuk: 1.2, tinggi: 1.02, celemek: '#2f6fb8' },
 }
 
+const PEMBELI: Tampang = { ...TAMPANG_PEMAIN, celemek: undefined, gemuk: 1, tinggi: 1 }
+
+/** Orang yang harus langsung dikenali dari jauh. */
+export const TAMPANG_KHUSUS: Record<string, Tampang> = {
+  // Kemeja rapi dan kacamata: orang kantoran yang diburu waktu.
+  buruBuru: { ...PEMBELI, kulit: '#dc9a68', rambut: 'belahSamping', baju: 'raglan', warnaBaju: '#f4f6fa', warnaBaju2: '#c2262e', celana: '#1c1f2b', kacamata: true, kumis: true, tinggi: 1.05 },
+  anakKos: { ...PEMBELI, kulit: '#c78150', rambut: 'kribo', baju: 'polos', warnaBaju: '#8c95a6', celana: '#6b6450', gemuk: 0.86, tinggi: 0.98 },
+  vlogger: { ...PEMBELI, kulit: '#f0b98d', rambut: 'kuncir', warnaRambut: '#ff5fa2', aksen: '#39d6ff', baju: 'garis', warnaBaju: '#ffe14d', warnaBaju2: '#7d59c4', celana: '#2a2440', gemuk: 0.94, tinggi: 1.02 },
+  pakBudi: { ...PEMBELI, kulit: '#b36d3f', rambut: 'peci', warnaRambut: '#5a5a5e', baju: 'batik', warnaBaju: '#a8532a', warnaBaju2: '#ffd35c', kumis: true, gemuk: 1.18, tinggi: 0.99 },
+  buSri: { ...PEMBELI, kulit: '#dc9a68', rambut: 'cepol', warnaRambut: '#4a4a4f', aksen: '#d8432c', baju: 'batik', warnaBaju: '#1f8a7a', warnaBaju2: '#ffd35c', kacamata: true, gemuk: 1.12, tinggi: 0.95 },
+  ojek: { ...PEMBELI, kulit: '#c78150', rambut: 'helm', aksen: '#12a14b', baju: 'raglan', warnaBaju: '#12a14b', warnaBaju2: '#15171d', celana: '#22252e' },
+  pengamen: { ...PEMBELI, kulit: '#b36d3f', rambut: 'topi', aksen: '#22304f', baju: 'garis', warnaBaju: '#f1ead8', warnaBaju2: '#e8503a', celana: '#33415f', gemuk: 0.94, tinggi: 1.03 },
+}
+
 export interface Karakter {
   geo: BufferGeometry
   tampang: Tampang
@@ -114,7 +128,7 @@ const cache = new Map<IdOrang, Karakter>()
 export function getKarakter(id: IdOrang): Karakter {
   let k = cache.get(id)
   if (!k) {
-    const tampang = typeof id === 'number' ? buatTampang(SEED + id * 3 + 1) : (TAMPANG_KARYAWAN[id] ?? TAMPANG_PEMAIN)
+    const tampang = typeof id === 'number' ? buatTampang(SEED + id * 3 + 1) : (TAMPANG_KARYAWAN[id] ?? TAMPANG_KHUSUS[id] ?? TAMPANG_PEMAIN)
     k = { tampang, geo: panggang(tampang) }
     cache.set(id, k)
   }

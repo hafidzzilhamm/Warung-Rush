@@ -3,7 +3,7 @@ import type { Part } from '../geometry/helpers'
 import { getMaterials, type MaterialName } from '../materials'
 
 /** Yang tembus pandang, yang menyala, dan isi piring (terlalu kecil buat kelihatan) tidak usah bikin bayangan. */
-export const TANPA_BAYANGAN = new Set<MaterialName>(['kaca', 'nyala', 'cairan', 'es', 'makanan', 'renyah', 'kilap'])
+export const TANPA_BAYANGAN = new Set<MaterialName>(['kaca', 'nyala', 'lampu', 'cairan', 'es', 'makanan', 'renyah', 'kilap'])
 
 /** Isi gelas digambar dulu, kacanya belakangan. */
 export const urutanGambar = (mat: MaterialName) => (mat === 'kaca' ? 3 : mat === 'es' ? 2 : mat === 'cairan' ? 1 : 0)
@@ -16,7 +16,7 @@ export function Model({ parts, cast = true, receive = true, children, ...group }
   return (
     <group {...group} dispose={null}>
       {parts.map((p, i) => (
-        <mesh key={i} geometry={p.geo} material={mat[p.mat]} castShadow={cast && !TANPA_BAYANGAN.has(p.mat)} receiveShadow={receive && p.mat !== 'nyala'} renderOrder={urutanGambar(p.mat)} />
+        <mesh key={i} geometry={p.geo} material={mat[p.mat]} castShadow={cast && !TANPA_BAYANGAN.has(p.mat)} receiveShadow={receive && p.mat !== 'nyala' && p.mat !== 'lampu'} renderOrder={urutanGambar(p.mat)} />
       ))}
       {children}
     </group>

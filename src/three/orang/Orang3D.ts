@@ -12,6 +12,12 @@ export interface Pose {
   makan?: boolean
   /** Sedang menyentuh sesuatu (masak, terima uang). */
   sibuk?: boolean
+  /** Tangan kanan mengangkat payung. */
+  payung?: boolean
+  /** Tangan kiri memegang leher gitar, tangan kanan memetik kalau `sibuk`. */
+  gitar?: boolean
+  /** Dua tangan di setang motor. */
+  setang?: boolean
   suasana?: 'biasa' | 'senang' | 'marah'
   /** Lompat senang atau menghentak kaki. */
   luapan?: boolean
@@ -105,6 +111,16 @@ export class Orang3D extends Group {
     t.lenganKanan.rotation.x = dasar * (ayun * 0.6 * j - this.duduk * 0.75 - kerja * (0.9 - Math.sin(w * 14) * 0.25) - (p.makan ? 0.55 + Math.sin(w * 3.4) * 0.6 : 0)) - this.bawa * 1.12 - angkat
     t.lenganKiri.rotation.z = -angkat * 0.12 + this.bawa * 0.12
     t.lenganKanan.rotation.z = angkat * 0.12 - this.bawa * 0.12
+
+    if (p.payung) t.lenganKanan.rotation.set(-1.25, 0, 0.12)
+    if (p.setang) {
+      t.lenganKiri.rotation.set(-1.05, 0, 0.1)
+      t.lenganKanan.rotation.set(-1.05, 0, -0.1)
+    }
+    if (p.gitar) {
+      t.lenganKiri.rotation.set(-1.15, 0, -0.35)
+      t.lenganKanan.rotation.set(-0.72 + (p.sibuk ? Math.sin(w * 13) * 0.2 : 0), 0, -0.5)
+    }
 
     // Alis: miring ke dalam waktu marah, terangkat waktu senang.
     const alis = marah ? -0.5 : p.suasana === 'senang' ? 0.16 : 0

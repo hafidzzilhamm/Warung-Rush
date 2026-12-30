@@ -1,6 +1,6 @@
 # Warung Rush
 
-Game web 3D membangun warung pinggir jalan, malam hari habis hujan. Kamu pemiliknya: jalan pakai joystick, terima pesanan, masak, antar ke meja, lalu bereskan. Tiap hari paling ramai di tengah, lalu warung tutup dan keluar rekap penghasilan. Untungnya dipakai beli karyawan dan upgrade. Tidak ada game over. Semua model dan tekstur dibuat lewat kode, tanpa file aset dari luar.
+Game web 3D membangun warung pinggir jalan, malam hari habis hujan. Kamu pemiliknya: jalan pakai joystick, terima pesanan, masak, antar ke meja, lalu bereskan. Tiap hari paling ramai di tengah, lalu warung tutup dan keluar rekap penghasilan. Untungnya dipakai beli karyawan dan upgrade, sampai jadi ruko dan buka cabang. Tiap hari suasananya beda (hujan, nobar, festival), ada target harian, kejadian dadakan, dan ojek online. Tidak ada game over. Semua model dan tekstur dibuat lewat kode, tanpa file aset dari luar.
 
 ## Menjalankan
 
@@ -23,14 +23,14 @@ Buka alamat `Local` di laptop. Untuk HP, sambungkan ke Wi-Fi yang sama lalu buka
 | Lokasi | Isi |
 | --- | --- |
 | `src/config.ts` | Menu, harga, kamera, dan setelan grafis |
-| `src/game` | Logika permainan murni: simulasi, denah, pencari jalan, masukan |
+| `src/game` | Logika permainan murni: simulasi, suasana dan target harian, denah, pencari jalan, masukan |
 | `src/audio` | Efek suara, suasana malam, dan musik dari Web Audio, tanpa file |
 | `src/lib` | Acak ber-seed dan noise |
 | `src/store` | State Zustand |
 | `src/three/textures` | Generator tekstur PBR (albedo, normal, ORM) |
 | `src/three/geometry` | Pembuat model prosedural, tanpa React |
 | `src/three/orang` | Karakter bertulang dan gerakannya |
-| `src/three/efek` | Pantulan lantai, glow, cahaya di udara, asap, warna akhir |
+| `src/three/efek` | Pantulan lantai, glow, cahaya di udara, asap, hujan, warna akhir |
 | `src/three/scene` | Komponen React Three Fiber |
 | `src/ui` | Layar HTML di atas canvas |
 
@@ -43,5 +43,6 @@ Buka alamat `Local` di laptop. Untuk HP, sambungkan ke Wi-Fi yang sama lalu buka
 - [x] Tambahan: toko bisa dibuka kapan saja, upgrade berlaku mulai besok
 - [x] 4. Refleksi, bloom, cahaya volumetrik, asap, color grading, dan efeknya per preset grafis
 - [x] 5. Animasi, suara dan musik, menu utama, cara main, tes
+- [x] Tambahan: suasana dan ramalan harian, sifat pembeli, target harian, kejadian dadakan, ojek online, ruko dan cabang
 
 `three` ditahan di 0.187 karena `postprocessing` 6.39 baru mendukung three di bawah 0.188.

@@ -68,7 +68,7 @@ export function mesinKasir(): Part[] {
   for (let i = 0; i < 12; i++) g.push(paint(place(box(0.045, 0.018, 0.032, 0.005, 1), [-0.13 + (i % 4) * 0.06, 0.235 - Math.floor(i / 4) * 0.018, -0.035 + Math.floor(i / 4) * 0.048], [0.35, 0, 0]), i === 11 ? '#3fae5a' : '#fffaf0'))
   return [
     { geo: merge(g), mat: 'plastik' },
-    { geo: paint(place(new PlaneGeometry(0.21, 0.065), [0.1, 0.354, -0.0735], [-0.15, 0, 0]), '#3dff8a', 0.75), mat: 'nyala' },
+    { geo: paint(place(new PlaneGeometry(0.21, 0.065), [0.1, 0.354, -0.0735], [-0.15, 0, 0]), '#3dff8a', 0.75), mat: 'lampu' },
   ]
 }
 
@@ -111,7 +111,7 @@ export function etalase(): Part[] {
   return [
     { geo: merge(rangka), mat: 'logam' },
     { geo: atap, mat: 'plastik' },
-    { geo: paint(place(new BoxGeometry(w - 0.12, 0.012, 0.025), [0, h - 0.022, -0.05]), '#ffcf8f', 2.6), mat: 'nyala' },
+    { geo: paint(place(new BoxGeometry(w - 0.12, 0.012, 0.025), [0, h - 0.022, -0.05]), '#ffcf8f', 2.6), mat: 'lampu' },
     { geo: kaca, mat: 'kaca' },
   ]
 }

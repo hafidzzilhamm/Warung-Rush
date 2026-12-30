@@ -19,6 +19,10 @@ export interface Stat {
   lamaKasir: number
   koki: boolean
   lajuKoki: number
+  /** Tingkat langganan ojek online. 0 = belum daftar. */
+  ojek: number
+  ruko: boolean
+  faktorHarga: number
 }
 
 export function hitungStat(t: Tingkat): Stat {
@@ -30,7 +34,7 @@ export function hitungStat(t: Tingkat): Stat {
     muatNampan: PEMAIN.muatNampan + l('nampan'),
     kecepatan: PEMAIN.kecepatan * [1, 1.12, 1.25][l('sepatu')]!,
     faktorMasak: [1, 0.75, 0.55][l('kompor')]!,
-    faktorSabar: [1, 1.2, 1.45][l('nyaman')]!,
+    faktorSabar: [1, 1.2, 1.45][l('nyaman')]! * (l('ruko') ? 1.15 : 1),
     faktorTip: [1, 1.5, 2][l('toples')]!,
     pelayan: [0, 1, 1, 2][l('pelayan')]!,
     lajuPelayan: KARYAWAN.kecepatan * (l('pelayan') >= 2 ? KARYAWAN.gesit : 1),
@@ -38,6 +42,9 @@ export function hitungStat(t: Tingkat): Stat {
     lamaKasir: KARYAWAN.terimaPesanan / (l('kasir') >= 2 ? 2 : 1),
     koki: l('koki') > 0,
     lajuKoki: KARYAWAN.kecepatan * (l('koki') >= 2 ? KARYAWAN.gesit : 1),
+    ojek: l('ojek'),
+    ruko: l('ruko') > 0,
+    faktorHarga: l('ruko') ? 1.2 : 1,
   }
 }
 

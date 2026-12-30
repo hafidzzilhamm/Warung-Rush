@@ -1,6 +1,6 @@
 import { Color, DoubleSide, ShaderLib, type WebGLProgramParametersWithUniforms, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, RepeatWrapping, Vector2, type MeshStandardMaterialParameters, type Texture } from 'three'
 import { GRAFIS } from '../config'
-import { pantul } from './efek/seragam'
+import { cuaca, pantul } from './efek/seragam'
 import { getTexture, type TextureName } from './textures'
 import { getAtlasPapan } from './textures/papanTeks'
 
@@ -65,6 +65,24 @@ const ulang = (tex: Texture, n: number, m = n) => {
   return t
 }
 
+/** Lingkaran riak kecil di genangan waktu hujan. Satu satuan UV = satu meter. */
+const RIAK = `#include <common>
+uniform float uHujan, uWaktu;
+vec2 riak( vec2 p ) {
+  vec2 jumlah = vec2( 0.0 );
+  for ( int k = 0; k < 2; k ++ ) {
+    vec2 q = p * ( 1.0 + float( k ) * 0.37 ) + float( k ) * 7.3;
+    vec2 i = floor( q );
+    float h = fract( sin( dot( i, vec2( 127.1, 311.7 ) ) ) * 43758.5 );
+    float umur = fract( uWaktu * ( 0.9 + h * 0.5 ) + h * 13.0 );
+    vec2 d = fract( q ) - 0.5 - ( vec2( h, fract( h * 57.0 ) ) - 0.5 ) * 0.45;
+    float r = length( d );
+    float jarak = r - umur * 0.36;
+    jumlah += d / max( r, 0.01 ) * sin( jarak * 70.0 ) * smoothstep( 0.07, 0.0, abs( jarak ) ) * ( 1.0 - umur );
+  }
+  return jumlah * 0.75;
+}`
+
 /**
  * Aspal basah: kerikil halus diulang rapat, sedangkan peta genangan direntang besar.
  * Di bagian yang tergenang, normal map diratakan dan warnanya digelapkan.
@@ -77,9 +95,11 @@ function buatAspal() {
   map.anisotropy = normalMap.anisotropy = 8
   const m = new MeshStandardMaterial({ map, normalMap, roughnessMap: ulang(basah.ormMap, 7, 4), roughness: 1, metalness: 0 })
   m.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, cuaca)
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat kering = smoothstep( 0.05, 0.7, roughnessFactor );\ndiffuseColor.rgb *= mix( 0.35, 1.0, kering );')
-      .replace('#include <normal_fragment_maps>', 'vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;\nmapN.xy *= normalScale * kering;\nnormal = normalize( tbn * mapN );')
+      .replace('#include <common>', RIAK)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor *= 1.0 - 0.5 * uHujan;\nfloat kering = smoothstep( 0.05, 0.7, roughnessFactor );\ndiffuseColor.rgb *= mix( 0.35, 1.0, kering );')
+      .replace('#include <normal_fragment_maps>', 'vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;\nmapN.xy *= normalScale * kering;\nif ( uHujan > 0.01 ) mapN.xy += riak( vNormalMapUv * 1.7 ) * uHujan * ( 1.0 - kering * 0.6 );\nnormal = normalize( tbn * mapN );')
     pasangPantulan(shader, { basah: 3.4, kering: 0.9, goyang: 0.12, lod: 5.5 })
   }
   return m
@@ -141,6 +161,8 @@ function buat() {
     aspal: buatAspal(),
     /** Semua yang benar-benar menyala. Warnanya dari vertex color dan boleh lebih dari 1 (HDR). */
     nyala: new MeshBasicMaterial({ vertexColors: true }),
+    /** Sama seperti `nyala`, tapi ikut padam waktu listrik warung mati. */
+    lampu: new MeshBasicMaterial({ vertexColors: true }),
   }
 }
 

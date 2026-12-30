@@ -32,7 +32,7 @@ export function Instances({ geo, mat, titik, cast = false }: { geo: BufferGeomet
     mesh.computeBoundingSphere()
   }, [titik])
   // key: jumlah instance tidak bisa diubah setelah dibuat.
-  return <instancedMesh key={titik.length} ref={ref} args={[undefined, undefined, titik.length]} geometry={geo} material={getMaterials()[mat]} castShadow={cast && !TANPA_BAYANGAN.has(mat)} receiveShadow={mat !== 'nyala'} renderOrder={urutanGambar(mat)} dispose={null} />
+  return <instancedMesh key={titik.length} ref={ref} args={[undefined, undefined, titik.length]} geometry={geo} material={getMaterials()[mat]} castShadow={cast && !TANPA_BAYANGAN.has(mat)} receiveShadow={mat !== 'nyala' && mat !== 'lampu'} renderOrder={urutanGambar(mat)} dispose={null} />
 }
 
 /** Sama seperti Instances, tapi untuk model yang terdiri dari beberapa material. */
