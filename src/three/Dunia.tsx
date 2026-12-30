@@ -15,6 +15,7 @@ import { Pantulan, TanpaPantulan } from './efek/Pantulan'
 import { Cahaya } from './scene/Cahaya'
 import { Dapur } from './scene/Dapur'
 import { MakananTerbang, Partikel } from './scene/Gerak'
+import { FotoAlbum } from './scene/FotoAlbum'
 import { Jalan } from './scene/Jalan'
 import { Kualitas } from './scene/Kualitas'
 import { Mesin } from './scene/Mesin'
@@ -30,8 +31,9 @@ export function Dunia() {
   // Di balik layar rekap, toko, dan setting gambarnya diam, jadi HP tidak usah kerja terus.
   const sudahSiap = useApp((s) => s.siap)
   const jeda = useSetelan((s) => s.terbuka)
-  const diam = useGame((s) => (s.layar !== 'main' && s.layar !== 'menu') || s.tokoTerbuka || s.cara !== 'tutup') || jeda
+  const diam = useGame((s) => s.buku !== 'hias' && ((s.layar !== 'main' && s.layar !== 'menu') || s.tokoTerbuka || s.cara !== 'tutup' || s.buku !== null)) || jeda
   const diMenu = useGame((s) => s.layar === 'menu')
+  const buku = useGame((s) => s.buku)
   const hujan = useGame((s) => SUASANA[s.suasana].hujan)
   const lokasi = useGame((s) => s.lokasi)
   const g = GRAFIS.tingkat[tingkat]
@@ -61,7 +63,7 @@ export function Dunia() {
         <Asap gumpal={g.asap} />
         {g.kerucut && <KerucutCahaya lampu={LAMPU} />}
         {g.debu > 0 && <Debu jumlah={g.debu} lampu={LAMPU} />}
-        {!diMenu && <Penunjuk />}
+        {!diMenu && buku !== 'hias' && <Penunjuk />}
         <MakananTerbang />
         <Partikel />
         {hujan && <Hujan jumlah={g.hujan} />}
@@ -72,6 +74,7 @@ export function Dunia() {
       <SemuaTamu />
       {/* Cahaya sekitarnya beda di tiap lokasi, jadi dipotret ulang. */}
       <PotretLingkungan key={lokasi} onSelesai={siap} />
+      {buku === 'album' && <FotoAlbum />}
       {/* Paling akhir, setelah semua benda bergerak. */}
       {g.pantulan && <Pantulan {...g.pantulan} />}
       <Efek msaa={g.msaa} bloom={g.bloom} />

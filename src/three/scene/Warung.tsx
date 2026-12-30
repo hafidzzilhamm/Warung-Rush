@@ -6,33 +6,34 @@ import * as P from '../geometry/perabot'
 import * as W from '../geometry/warung'
 import { getMakanan } from '../geometry/makanan'
 import { getTexture } from '../textures'
-import { sekali } from '../../lib/sekali'
+import { sekaliPer } from '../../lib/sekali'
 import { bangunanRuko } from '../geometry/tambahan'
 import { bidangTeks } from '../textures/papanTeks'
 import { getTeksturSpanduk } from '../textures/spanduk'
+import { useHias, warnaHias } from '../hias'
 import { Muncul } from './Gerak'
 import { Instances, ModelInstances, type Titik } from './Instances'
 import { TanpaPantulan } from '../efek/Pantulan'
 import { JauhLensa, MukaWarung } from './JauhLensa'
 import { Model } from './Model'
+import { Pajangan } from './Pajangan'
 
-const WARNA_HIAS = ['#ff9a1f', '#ff1f4a', '#12b4ff', '#35ff2a']
-const WARNA_KURSI = ['#e2382b', '#2f7fe0', '#27a567', '#e2382b', '#2f7fe0', '#27a567']
 export const LAMPU: Titik[] = [-3.4, 0.1, 3.6].flatMap((x) => [-1.7, 1.6].map((z): Titik => ({ pos: [x, 3.02 + (z > 0 ? 0.36 : 0), z] })))
 
 /** Meja di luar tenda punya lantai dan payung sendiri. */
 const diLuar = (m: { x: number }) => Math.abs(m.x) > TENDA.x
 
-const titikMeja = (jumlah: number) => {
+const titikMeja = (jumlah: number, warna: string[]) => {
+  const warnaKursi = (i: number) => warna[i % warna.length]!
   const meja = MEJA.slice(0, jumlah)
   return {
     meja: meja.map((m): Titik => ({ pos: [m.x, 0.02, m.z] })),
     nomor: meja.map((m): Titik => ({ pos: [m.x, MEJA_MAKAN.tinggi + 0.02, m.z - 0.25] })),
     bumbu: meja.map((m): Titik => ({ pos: [m.x + 0.02, MEJA_MAKAN.tinggi + 0.02, m.z + 0.24], skala: 0.8 })),
     kursi: [
-      ...meja.flatMap((m, i) => KURSI.map((k): Titik => ({ pos: [m.x + k.dx, 0.02, m.z], warna: WARNA_KURSI[i]! }))),
+      ...meja.flatMap((m, i) => KURSI.map((k): Titik => ({ pos: [m.x + k.dx, 0.02, m.z], warna: warnaKursi(i) }))),
       // Tumpukan kursi cadangan di pojok. Jaraknya cukup supaya kakinya tidak saling tembus.
-      ...TUMPUKAN_KURSI.flatMap((p, t) => Array.from({ length: 4 - t }, (_, i): Titik => ({ pos: [p.x, 0.02 + i * 0.125, p.z], rot: [0, t * 0.4, 0], warna: WARNA_KURSI[t]! }))),
+      ...TUMPUKAN_KURSI.flatMap((p, t) => Array.from({ length: 4 - t }, (_, i): Titik => ({ pos: [p.x, 0.02 + i * 0.125, p.z], rot: [0, t * 0.4, 0], warna: warnaKursi(t) }))),
     ],
   }
 }
@@ -53,10 +54,13 @@ function Spanduk() {
   )
 }
 
-const modelRuko = sekali(bangunanRuko)
+// Ruko bawaannya merah bata, bukan warna terpalnya.
+const modelRuko = sekaliPer((id) => bangunanRuko(id === 'atap-klasik' ? ['#8f2318', '#b5402b'] : warnaHias(id)))
+const modelTerpal = sekaliPer((id) => W.terpal(warnaHias(id)))
+const modelLantai = sekaliPer((id) => ({ dalam: P.lantai(10.9, 9.4, warnaHias(id)[0]), luar: P.lantai(2.5, 2.6, warnaHias(id)[0]) }))
 
-function Ruko() {
-  const g = modelRuko()
+function Ruko({ atap }: { atap: string }) {
+  const g = modelRuko(atap)
   return (
     <>
       <Model parts={g.dalam} cast={false} />
@@ -70,15 +74,18 @@ function Ruko() {
 export function Warung() {
   const jumlah = useGame((s) => s.jumlahMeja)
   const ruko = useGame((s) => s.ruko)
-  const titik = useMemo(() => titikMeja(jumlah), [jumlah])
+  const atap = useHias('atap')
+  const lampu = useHias('lampu')
+  const kursi = useHias('kursi')
+  const lantai = modelLantai(useHias('lantai'))
+  const titik = useMemo(() => titikMeja(jumlah, warnaHias(kursi)), [jumlah, kursi])
   const meja = MEJA.slice(0, jumlah)
   const g = useMemo(() => {
     const hias = W.kabelLampuHias()
     return {
-      terpal: W.terpal(),
       lampu: W.lampuGantung(0.62),
       kabelHias: [{ geo: hias.kabel, mat: 'plastik' as const }],
-      titikHias: hias.bohlam.map((pos, i): Titik => ({ pos, warna: WARNA_HIAS[i % 4]!, gain: 2.2, skala: 1.35 })),
+      bohlam: hias.bohlam,
       bohlamKecil: W.bohlamKecil(),
       meja: P.mejaMakan(),
       nomor: P.dudukanNomor(),
@@ -92,24 +99,27 @@ export function Warung() {
       papanKasir: bidangTeks('KASIR', 0.9, 0.24),
       gas: W.gasMelon(),
       bumbu: W.bumbu(),
-      lantai: P.lantai(10.9, 9.4),
-      lantaiLuar: P.lantai(2.5, 2.6),
       payung: W.payung(),
     }
   }, [])
+  const titikHias = useMemo(() => {
+    const w = warnaHias(lampu)
+    return g.bohlam.map((pos, i): Titik => ({ pos, warna: w[i % w.length]!, gain: 2.2, skala: 1.35 }))
+  }, [g, lampu])
   return (
     <>
-      <Model parts={g.lantai} position={[0, 0.022, 0.6]} cast={false} />
+      <Model parts={lantai.dalam} position={[0, 0.022, 0.6]} cast={false} />
       {ruko ? (
-        <Ruko />
+        <Ruko atap={atap} />
       ) : (
         <>
-          <Model parts={g.terpal} cast={false} />
+          <Model parts={modelTerpal(atap)} cast={false} />
           <Spanduk />
-          <Model parts={g.kabelHias} cast={false} />
-          <Instances geo={g.bohlamKecil} mat="lampu" titik={g.titikHias} />
         </>
       )}
+      <Model parts={g.kabelHias} cast={false} />
+      <Instances geo={g.bohlamKecil} mat="lampu" titik={titikHias} />
+      <Pajangan />
       {LAMPU.map((l) => (
         <JauhLensa key={l.pos.join()} pos={l.pos} radius={1.5}>
           <Model parts={g.lampu} position={l.pos} cast={false} />
@@ -141,7 +151,7 @@ export function Warung() {
       </group>
       {meja.filter(diLuar).map((m) => (
         <group key={m.x} position={[m.x, 0, m.z]}>
-          <Model parts={g.lantaiLuar} position={[0, 0.016, 0]} cast={false} />
+          <Model parts={lantai.luar} position={[0, 0.016, 0]} cast={false} />
           <JauhLensa pos={[m.x, 2.4, m.z]} radius={2.6}>
             <Model parts={g.payung} />
           </JauhLensa>

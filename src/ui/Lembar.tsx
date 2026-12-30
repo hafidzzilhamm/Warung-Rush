@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Gulir } from './Gulir'
 
 /** Kerangka layar penuh: ringkasan dan tombol utama diam di kiri, isinya digulir di kanan. */
-export function Lembar({ judul, kepala, children, tombol, onTombol, pojok }: { judul: string; kepala?: ReactNode; children: ReactNode; tombol: string; onTombol(): void; pojok?: ReactNode }) {
+export function Lembar({ judul, kepala, children, tombol, onTombol, pojok, kunci }: { judul: string; kepala?: ReactNode; children: ReactNode; tombol: string; onTombol(): void; pojok?: ReactNode; /** Kalau berubah, gulirannya balik ke atas. */ kunci?: string }) {
   return (
     <section className="absolute inset-0 z-12 flex justify-center bg-malam/90 pr-(--aman-kanan) pl-(--aman-kiri)" aria-label={judul}>
       <div className="flex w-full max-w-5xl gap-5 px-4">
@@ -16,7 +16,7 @@ export function Lembar({ judul, kepala, children, tombol, onTombol, pojok }: { j
             {tombol}
           </button>
         </div>
-        <Gulir className="@container min-w-0 flex-1 pt-[max(16px,var(--aman-atas))] pb-[max(20px,var(--aman-bawah))]">{children}</Gulir>
+        <Gulir key={kunci} className="@container min-w-0 flex-1 pt-[max(16px,var(--aman-atas))] pb-[max(20px,var(--aman-bawah))]">{children}</Gulir>
       </div>
     </section>
   )

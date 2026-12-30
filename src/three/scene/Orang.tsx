@@ -11,11 +11,12 @@ import { getMakanan } from '../geometry/makanan'
 import { nampan } from '../geometry/warung'
 import { Orang3D } from '../orang/Orang3D'
 import type { IdOrang } from '../orang/rangka'
+import { useHias } from '../hias'
 import { Muncul } from './Gerak'
 import { Model } from './Model'
 
 /** Semua orang diam di tempat waktu permainan berhenti. */
-export const langkahGerak = (dt: number) => (permainanJalan() || useGame.getState().layar === 'menu' ? Math.min(dt, 0.1) : 0)
+export const langkahGerak = (dt: number) => (permainanJalan() || useGame.getState().layar === 'menu' || useGame.getState().buku === 'hias' ? Math.min(dt, 0.1) : 0)
 
 export function useOrang(id: IdOrang) {
   const orang = useMemo(() => new Orang3D(id), [id])
@@ -117,7 +118,7 @@ export function SemuaKaryawan() {
 }
 
 export function Pemain() {
-  const orang = useOrang('pemain')
+  const orang = useOrang(useHias('baju'))
   const isi = useGame((s) => s.nampan)
   useFrame((_, dt) => {
     const { pemain, proses } = dunia.sim

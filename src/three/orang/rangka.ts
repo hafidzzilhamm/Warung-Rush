@@ -101,6 +101,14 @@ export const TAMPANG_KARYAWAN: Record<string, Tampang> = {
   koki: { ...TAMPANG_PEMAIN, kulit: '#c78150', rambut: 'peci', aksen: '#f4efe2', baju: 'polos', warnaBaju: '#f4efe2', kumis: true, gemuk: 1.2, tinggi: 1.02, celemek: '#2f6fb8' },
 }
 
+/** Baju dari menu hias. Yang tidak ada di sini memakai tampang bawaan. */
+const TAMPANG_BAJU: Record<string, Tampang> = {
+  'baju-batik': { ...TAMPANG_PEMAIN, rambut: 'peci', aksen: '#22304f', baju: 'batik', warnaBaju: '#8a4b1f', warnaBaju2: '#d9a441', celemek: '#22304f' },
+  'baju-koki': { ...TAMPANG_PEMAIN, aksen: '#c2262e', warnaBaju: '#f4efe2', celemek: '#23252e', celana: '#23252e' },
+  'baju-pantai': { ...TAMPANG_PEMAIN, aksen: '#ffd35c', baju: 'batik', warnaBaju: '#18a5a0', warnaBaju2: '#ffd35c', celemek: '#ff7a4a', celana: '#c9b48a' },
+  'baju-emas': { ...TAMPANG_PEMAIN, rambut: 'peci', aksen: '#5b1f6e', baju: 'batik', warnaBaju: '#d9a42b', warnaBaju2: '#5b1f6e', celemek: '#5b1f6e', celana: '#1c1f2b', kacamata: true },
+}
+
 const PEMBELI: Tampang = { ...TAMPANG_PEMAIN, celemek: undefined, gemuk: 1, tinggi: 1 }
 
 /** Orang yang harus langsung dikenali dari jauh. */
@@ -128,7 +136,7 @@ const cache = new Map<IdOrang, Karakter>()
 export function getKarakter(id: IdOrang): Karakter {
   let k = cache.get(id)
   if (!k) {
-    const tampang = typeof id === 'number' ? buatTampang(SEED + id * 3 + 1) : (TAMPANG_KARYAWAN[id] ?? TAMPANG_KHUSUS[id] ?? TAMPANG_PEMAIN)
+    const tampang = typeof id === 'number' ? buatTampang(SEED + id * 3 + 1) : (TAMPANG_BAJU[id] ?? TAMPANG_KARYAWAN[id] ?? TAMPANG_KHUSUS[id] ?? TAMPANG_PEMAIN)
     k = { tampang, geo: panggang(tampang) }
     cache.set(id, k)
   }

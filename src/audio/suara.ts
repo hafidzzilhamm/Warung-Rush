@@ -116,6 +116,8 @@ function dariKejadian(k: Kejadian) {
     case 'kereta':
     case 'target':
       return bunyikan(k.jenis)
+    case 'pencapaian':
+      return bunyikan('target')
     case 'ojek':
       return bunyikan('bayar')
     case 'ojekDatang':

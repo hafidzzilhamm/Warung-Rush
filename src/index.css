@@ -102,7 +102,30 @@ button {
   }
 }
 
+.kabar {
+  animation: kabar 2.6s ease-out forwards;
+}
+
+@keyframes kabar {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  9%,
+  88% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .kabar {
+    animation: none;
+  }
+
   .pengumuman {
     animation-name: umum-tenang;
   }

@@ -16,7 +16,7 @@ const TERPAL = { tinggi: TENDA.tinggi, zJalan: TENDA.zJalan, zDapur: TENDA.zDapu
 export const tinggiTerpal = (z: number) => TERPAL.tinggi + ((z - TERPAL.zJalan) / (TERPAL.zDapur - TERPAL.zJalan)) * 0.85
 
 /** Terpal bergelombang: BufferGeometry kustom, kendur di antara tali dan berlipit di tepinya. */
-export function terpal(): Part[] {
+export function terpal([warna1, warna2]: string[]): Part[] {
   const { tinggi, zJalan, zDapur, lebar } = TERPAL
   const NX = 132
   const NZ = 48
@@ -24,8 +24,8 @@ export function terpal(): Part[] {
   const col = new Float32Array((NX + 1) * (NZ + 1) * 3)
   const uvs = new Float32Array((NX + 1) * (NZ + 1) * 2)
   const idx: number[] = []
-  const biru = new Color('#1d4796')
-  const oranye = new Color('#b9621f')
+  const biru = new Color(warna1)
+  const oranye = new Color(warna2)
   for (let j = 0; j <= NZ; j++) {
     const t = j / NZ
     for (let i = 0; i <= NX; i++) {

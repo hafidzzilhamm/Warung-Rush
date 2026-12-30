@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react'
 import { PMREMGenerator, Vector3, type WebGLRenderTarget } from 'three'
 import { GRAFIS } from '../../config'
 import { useGame } from '../../store/game'
-import { potretMenu } from '../ikonMenu'
+import { potretMenu } from '../potret'
 
 /**
  * Environment map tanpa file HDRI: scene ini sendiri dipotret 360 derajat dari tengah warung.

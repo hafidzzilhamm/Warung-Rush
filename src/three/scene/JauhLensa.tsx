@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useRef, type ReactNode } from 'react'
 import type { Group } from 'three'
 import { TENDA } from '../../game/peta'
-import { dunia } from '../../store/game'
+import { dunia, useGame } from '../../store/game'
 import type { V3 } from '../geometry/helpers'
 
 /** Benda yang hilang sementara waktu kamera terlalu dekat, supaya tidak menutupi layar. */
@@ -20,7 +20,8 @@ export function MukaWarung({ children }: { children: ReactNode }) {
   useFrame(({ camera }) => {
     const z = camera.position.z - TENDA.zJalan
     const diDalam = dunia.sim.pemain.pos.z > TENDA.zJalan - 0.3
-    ref.current!.visible = !(diDalam ? z < 0.9 && z > -4.5 : z > -0.3 && z < 4.5)
+    // Di layar hias tidak ada pemain yang diikuti, dan papannya justru mau dilihat.
+    ref.current!.visible = useGame.getState().buku === 'hias' || !(diDalam ? z < 0.9 && z > -4.5 : z > -0.3 && z < 4.5)
   })
   return <group ref={ref}>{children}</group>
 }

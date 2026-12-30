@@ -126,3 +126,15 @@ export const PINTU_DUNIA: Titik2[] = [
   { x: -13, z: -5.1 },
   { x: 13, z: -5.1 },
 ]
+
+/** Pajangan yang berdiri di lantai. */
+export const POT_TANAMAN: Titik2[] = [
+  { x: -5.4, z: -4.05 },
+  { x: 5.4, z: -4.05 },
+]
+export const AKUARIUM: Titik2 = { x: -4.88, z: -1.35 }
+
+export const rintanganPajangan = (dipasang: readonly string[]) => [
+  ...(dipasang.includes('tanaman') ? POT_TANAMAN.map((p) => kotak(p.x, p.z, 0.36, 0.36, 0.5)) : []),
+  ...(dipasang.includes('akuarium') ? [kotak(AKUARIUM.x, AKUARIUM.z, 0.4, 0.95, 0.9)] : []),
+]

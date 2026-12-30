@@ -1,7 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
 import { MathUtils, PerspectiveCamera, Vector3 } from 'three'
-import { KAMERA } from '../../config'
+import { KAMERA, type Hiasan } from '../../config'
 import { arahJalan, kamera, masukan, pasangKeyboard } from '../../game/masukan'
 import { RINTANGAN_TETAP } from '../../game/peta'
 import { langkah } from '../../game/sim'
@@ -11,9 +11,32 @@ import { dunia, siarkanKejadian, sinkron, tutupHari, permainanJalan, ulangiLatar
 import { useSetelan } from '../../store/setelan'
 import { perbaruiLapisan } from '../../ui/lapisan'
 
+type V3 = [number, number, number]
+
 const LANGKAH_MAKS = 1 / 30
 const PENGHALANG = RINTANGAN_TETAP.filter((k) => k.tinggi > 3)
 const lihat = new Vector3()
+/** Tempat berdiri kamera dan titik lihatnya untuk tiap jenis hiasan. */
+const SUDUT_HIAS: Record<Exclude<Hiasan['slot'], 'baju'>, [V3, V3]> = {
+  // Terpalnya paling kelihatan dari dalam.
+  atap: [[-1.2, 1.35, 1.9], [0.3, 2.75, -2.6]],
+  lampu: [[-1.4, 1.9, -8.8], [-3.2, 2.8, -4.3]],
+  kursi: [[0.1, 2.2, -4.1], [-0.6, 0.3, -0.3]],
+  lantai: [[0.1, 2.9, -4.1], [-0.4, 0, 0.6]],
+  pajangan: [[0.3, 2.3, -10.4], [0.3, 1.5, -3]],
+}
+
+const SUDUT_PAJANGAN: Record<string, [V3, V3]> = {
+  tanaman: [[-3.4, 1.3, -6.9], [-5.2, 0.5, -4.1]],
+  lampion: [[-1.6, 1.9, -8.6], [-3.4, 2.7, -4.3]],
+  akuarium: [[-2.5, 1.35, -2], [-4.8, 0.75, -1.35]],
+  maneki: [[3.2, 1.45, -3.7], [3.85, 1.1, -1.55]],
+  piala: [[1.5, 1.6, 1.8], [2.04, 1.1, 3.6]],
+}
+
+/** Atap ruko beton, yang ikut berubah papan nama dan lis di depannya. */
+const SUDUT_RUKO: [V3, V3] = [[-1.6, 1.9, -10.2], [0.1, 3.3, -4]]
+
 const DIAM = { x: 0, z: 0, aksi: false }
 
 /** Seberapa jauh kamera boleh mundur sebelum masuk ke dalam bangunan (0..1). */
@@ -39,6 +62,8 @@ export function Mesin() {
   const mundur = useRef(1)
   const siap = useApp((s) => s.siap)
   const dariMenu = useRef(true)
+  const diHias = useRef(false)
+  const titikHias = useRef(new Vector3())
 
   useEffect(pasangKeyboard, [])
 
@@ -67,6 +92,25 @@ export function Mesin() {
     perbaruiSuara(dt)
 
     if (camera instanceof PerspectiveCamera) {
+      const { buku, slotHias, sorot } = useGame.getState()
+      if (buku === 'hias') {
+        const { pos, arah: hadap } = sim.pemain
+        const [dari, ke] = slotHias === 'baju' ? ([[pos.x + Math.sin(hadap - 0.35) * 2.9, 1.5, pos.z + Math.cos(hadap - 0.35) * 2.9], [pos.x, 0.95, pos.z]] as [V3, V3]) : slotHias === 'atap' && sim.stat.ruko ? SUDUT_RUKO : ((slotHias === 'pajangan' && sorot && SUDUT_PAJANGAN[sorot]) || SUDUT_HIAS[slotHias])
+        const lama = diHias.current ? 5 : 1e6
+        diHias.current = true
+        dariMenu.current = true
+        camera.position.set(...(dari.map((v, i) => MathUtils.damp(camera.position.getComponent(i), v, lama, dt)) as V3))
+        titikHias.current.set(...(ke.map((v, i) => MathUtils.damp(titikHias.current.getComponent(i), v, lama, dt)) as V3))
+        camera.lookAt(titikHias.current)
+        // Panel pilihannya menutupi separuh kanan, jadi yang dilihat digeser ke tengah bagian kiri.
+        camera.setViewOffset(size.width, size.height, size.width * 0.25, 0, size.width, size.height)
+        camera.updateMatrixWorld()
+        return
+      }
+      if (diHias.current) {
+        diHias.current = false
+        camera.clearViewOffset()
+      }
       if (camera.fov !== KAMERA.fov) {
         camera.fov = KAMERA.fov
         camera.near = 0.1

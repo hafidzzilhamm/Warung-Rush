@@ -106,7 +106,7 @@ export function LayarSetelan() {
       <Kartu judul="Permainan">
         {yakin ? (
           <div>
-            <p className="text-lg leading-6 font-extrabold">{yakin === 'hapus' ? 'Hapus semua progres dan balik ke Hari 1?' : 'Balik ke menu utama? Hari ini nanti diulang dari awal.'}</p>
+            <p className="text-lg leading-6 font-extrabold">{yakin === 'hapus' ? 'Hapus semua progres, koleksi, dan hiasan, lalu balik ke Hari 1?' : 'Balik ke menu utama? Hari ini nanti diulang dari awal.'}</p>
             <div className="mt-3 grid grid-cols-2 gap-2">
               <button type="button" onClick={() => setYakin(null)} className="h-12 rounded-xl bg-malam/12 text-base font-bold">
                 Nggak jadi

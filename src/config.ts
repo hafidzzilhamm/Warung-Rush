@@ -59,6 +59,8 @@ export const PELANGGAN = {
   /** Tip hanya kalau sisa kesabaran di atas batas ini. */
   batasTip: 0.5,
   persenTip: 0.3,
+  /** Seberapa sering orang di album memesan kesukaannya. */
+  peluangFavorit: 0.35,
 }
 
 export const BINTANG = { awal: 3, min: 1, maks: 5, puas: 0.07, lama: 0.02, kabur: -0.3 }
@@ -390,3 +392,166 @@ export const SETORAN = { dasar: 40_000, persen: 0.045 }
 
 /** Upgrade yang melekat ke kamu, jadi ikut ke semua cabang. */
 export const BAWAAN: UpgradeId[] = ['nampan', 'sepatu', 'bakso', 'esJeruk']
+
+/** Isi album: orang yang bisa jadi kenalan. Nomor 0-13 mengikuti urutan wajah dari SEED, jadi kalau SEED diganti namanya ikut perlu disesuaikan. */
+export interface Kenalan {
+  id: string
+  nama: string
+  teks: string
+  /** Baru terbuka setelah akrab. */
+  cerita: string
+  /** Lebih sering dipesan orang ini, kalau menunya sudah ada. */
+  favorit?: MenuId
+}
+
+export const AKRAB = 5
+
+export const KENALAN: Kenalan[] = [
+  { id: '0', nama: 'Mbak Rani', favorit: 'esJeruk', teks: 'Pulang kantor selalu lewat sini.', cerita: 'Bekalnya sengaja nggak dihabiskan siang-siang, biar ada alasan mampir.' },
+  { id: '1', nama: 'Mas Dimas', favorit: 'kopi', teks: 'Rapi dari ujung rambut sampai sandal.', cerita: 'Batiknya cuma satu. Dicuci tiap malam, dipakai lagi besoknya.' },
+  { id: '2', nama: 'Bang Togar', favorit: 'nasiGoreng', teks: 'Suaranya terdengar sampai seberang jalan.', cerita: 'Pernah menang lomba makan kerupuk tiga tahun berturut-turut.' },
+  { id: '3', nama: 'Bu Wati', favorit: 'gorengan', teks: 'Guru matematika. Kembalian selalu dihitung ulang.', cerita: 'Murid kesayangannya sekarang jadi kasir bank.' },
+  { id: '4', nama: 'Ci Mei', favorit: 'mieGoreng', teks: 'Punya toko kain di ujung jalan.', cerita: 'Terpal warung ini dulu belinya di tokonya, masih kurang bayar dua ribu.' },
+  { id: '5', nama: 'Teh Lilis', favorit: 'esTeh', teks: 'Pesannya cepat, ngobrolnya lama.', cerita: 'Dia tahu kabar satu kampung sebelum kabarnya terjadi.' },
+  { id: '6', nama: 'Bu Haji Imah', favorit: 'bakso', teks: 'Datang bawa rantang, pulang bawa rantang penuh.', cerita: 'Resep sambal warungmu sebetulnya dari dia. Jangan bilang siapa-siapa.' },
+  { id: '7', nama: 'Pak RT', favorit: 'kopi', teks: 'Selalu ada urusan yang mau dibahas.', cerita: 'Sudah lima kali mau pensiun jadi RT. Nggak ada yang mau gantikan.' },
+  { id: '8', nama: 'Jojo', favorit: 'mieGoreng', teks: 'Anak band. Jarinya nggak pernah diam di meja.', cerita: 'Lagu barunya berjudul "Mie Goreng Jam Sebelas".' },
+  { id: '9', nama: 'Neng Sari', favorit: 'esJeruk', teks: 'Mahasiswi yang skripsinya hampir selesai.', cerita: 'Kata "hampir" itu sudah dipakai sejak dua tahun lalu.' },
+  { id: '10', nama: 'Mbak Tika', favorit: 'bakso', teks: 'Perawat jaga malam di puskesmas.', cerita: 'Kalau dia pesan dobel, berarti malamnya bakal panjang.' },
+  { id: '11', nama: 'Om Gembul', favorit: 'nasiGoreng', teks: 'Katanya lagi diet.', cerita: 'Dietnya mulai besok. Selalu besok.' },
+  { id: '12', nama: 'Pak Joko', favorit: 'gorengan', teks: 'Sopir angkot jurusan pasar.', cerita: 'Klaksonnya bisa bunyi lagu dangdut. Tiap ulang tahun ganti lagu.' },
+  { id: '13', nama: 'Bu Ningsih', favorit: 'kopi', teks: 'Penjahit. Matanya langsung ke jahitan bajumu.', cerita: 'Celemekmu pernah dia tambal diam-diam waktu kamu sibuk.' },
+  { id: 'pakBudi', nama: 'Pak Budi', teks: 'Langganan. Selalu nasi goreng dan kopi.', cerita: 'Duduk di sini sejak istrinya sering dinas malam. Katanya biar nggak makan sendirian.' },
+  { id: 'buSri', nama: 'Bu Sri', teks: 'Langganan. Selalu gorengan dan es teh.', cerita: 'Dulu punya warung juga. Dia yang pertama bilang warungmu bakal ramai.' },
+  { id: 'buruBuru', nama: 'Mas Kantoran', teks: 'Selalu telat rapat. Tipnya besar kalau cepat dilayani.', cerita: 'Jam tangannya sengaja dimajukan sepuluh menit. Tetap telat.' },
+  { id: 'anakKos', nama: 'Aldi anak kos', teks: 'Pesannya cuma es teh, duduknya dua jam.', cerita: 'Janji bakal traktir satu warung kalau sudah kerja. Dicatat ya.' },
+  { id: 'vlogger', nama: 'Kak Vivi', teks: 'Food vlogger. Satu videonya bisa bikin warung ramai.', cerita: 'Video pertamanya cuma ditonton ibunya. Dua kali.' },
+  { id: 'ojek', nama: 'Bang Ojol', teks: 'Driver ojek online yang hafal semua jalan tikus.', cerita: 'Kotak hijaunya pernah dipakai antar kue ulang tahun, utuh sampai tujuan.' },
+  { id: 'pengamen', nama: 'Bang Jarwo', teks: 'Pengamen dengan tiga lagu andalan.', cerita: 'Gitarnya warisan kakek. Senar nomor empat sudah tiga kali diganti tali pancing.' },
+  { id: 'kucing', nama: 'Si Oren', teks: 'Preman gang. Incarannya gorengan.', cerita: 'Punya enam nama dari enam rumah. Di semuanya dia makan malam.' },
+]
+
+export type PencapaianId =
+  | 'pertama' | 'dikenal' | 'ramai' | 'legenda' | 'kilat' | 'utuh' | 'betah' | 'bintangLima' | 'review'
+  | 'sejuta' | 'juragan' | 'sultan' | 'panen' | 'toples'
+  | 'nasi' | 'mie' | 'bakso' | 'es' | 'kopi' | 'lengkap'
+  | 'kucing' | 'tukang' | 'musik' | 'ojol' | 'hujan' | 'festival' | 'bintangFestival'
+  | 'sapuBersih' | 'pemburu' | 'bos' | 'ruko' | 'cabang' | 'tigaCabang' | 'akrab' | 'hafal' | 'estetik'
+
+/** Yang dihitung untuk satu pencapaian. Cara menghitungnya ada di `game/koleksi.ts`. */
+export type Ukuran =
+  | 'dilayani' | 'cepat' | 'hariUtuh' | 'bintang' | 'vlogger' | 'jualan' | 'tip' | 'hariTerbaik' | 'menuLengkap' | 'minumanEs'
+  | 'kucing' | 'perbaikan' | 'sawer' | 'ojek' | 'hujan' | 'festival' | 'festivalSapu' | 'sapuBersih' | 'target'
+  | 'karyawan' | 'ruko' | 'cabang' | 'akrab' | 'album' | 'hiasan' | MenuId
+
+export interface Pencapaian {
+  id: PencapaianId
+  kelompok: 'Pelayanan' | 'Uang' | 'Masakan' | 'Kejadian' | 'Naik kelas'
+  judul: string
+  teks: string
+  ukur: Ukuran
+  n: number
+  hadiah: number
+  uang?: boolean
+}
+
+export const PENCAPAIAN: Pencapaian[] = [
+  { id: 'pertama', kelompok: 'Pelayanan', judul: 'Pembeli pertama', teks: 'Layani 1 pembeli', ukur: 'dilayani', n: 1, hadiah: 5_000 },
+  { id: 'dikenal', kelompok: 'Pelayanan', judul: 'Mulai dikenal', teks: 'Layani 50 pembeli', ukur: 'dilayani', n: 50, hadiah: 30_000 },
+  { id: 'ramai', kelompok: 'Pelayanan', judul: 'Nggak pernah sepi', teks: 'Layani 250 pembeli', ukur: 'dilayani', n: 250, hadiah: 100_000 },
+  { id: 'legenda', kelompok: 'Pelayanan', judul: 'Legenda kampung', teks: 'Layani 1.000 pembeli', ukur: 'dilayani', n: 1000, hadiah: 300_000 },
+  { id: 'kilat', kelompok: 'Pelayanan', judul: 'Tangan kilat', teks: 'Sajikan pesanan dengan cepat 100 kali', ukur: 'cepat', n: 100, hadiah: 75_000 },
+  { id: 'utuh', kelompok: 'Pelayanan', judul: 'Nggak ada yang kabur', teks: 'Tutup hari tanpa pembeli kabur, minimal 5 pembeli', ukur: 'hariUtuh', n: 1, hadiah: 20_000 },
+  { id: 'betah', kelompok: 'Pelayanan', judul: 'Semua betah', teks: '10 hari tanpa pembeli kabur', ukur: 'hariUtuh', n: 10, hadiah: 120_000 },
+  { id: 'bintangLima', kelompok: 'Pelayanan', judul: 'Bintang lima', teks: 'Tutup hari dengan bintang 5.0', ukur: 'bintang', n: 5, hadiah: 100_000 },
+  { id: 'review', kelompok: 'Pelayanan', judul: 'Masuk FYP', teks: 'Dapat 5 review bagus dari Kak Vivi', ukur: 'vlogger', n: 5, hadiah: 100_000 },
+
+  { id: 'sejuta', kelompok: 'Uang', judul: 'Sejuta pertama', teks: 'Total jualan Rp1.000.000', ukur: 'jualan', n: 1_000_000, hadiah: 50_000, uang: true },
+  { id: 'juragan', kelompok: 'Uang', judul: 'Juragan warung', teks: 'Total jualan Rp10.000.000', ukur: 'jualan', n: 10_000_000, hadiah: 200_000, uang: true },
+  { id: 'sultan', kelompok: 'Uang', judul: 'Sultan kaki lima', teks: 'Total jualan Rp50.000.000', ukur: 'jualan', n: 50_000_000, hadiah: 500_000, uang: true },
+  { id: 'panen', kelompok: 'Uang', judul: 'Hari panen', teks: 'Penghasilan Rp1.000.000 dalam sehari', ukur: 'hariTerbaik', n: 1_000_000, hadiah: 100_000, uang: true },
+  { id: 'toples', kelompok: 'Uang', judul: 'Toples jebol', teks: 'Kumpulkan tip Rp500.000', ukur: 'tip', n: 500_000, hadiah: 60_000, uang: true },
+
+  { id: 'nasi', kelompok: 'Masakan', judul: 'Raja nasi goreng', teks: 'Jual 100 nasi goreng', ukur: 'nasiGoreng', n: 100, hadiah: 60_000 },
+  { id: 'mie', kelompok: 'Masakan', judul: 'Jagoan mie', teks: 'Jual 100 mie goreng', ukur: 'mieGoreng', n: 100, hadiah: 60_000 },
+  { id: 'bakso', kelompok: 'Masakan', judul: 'Spesialis bakso', teks: 'Jual 75 bakso', ukur: 'bakso', n: 75, hadiah: 75_000 },
+  { id: 'es', kelompok: 'Masakan', judul: 'Penyejuk kampung', teks: 'Jual 150 es teh atau es jeruk', ukur: 'minumanEs', n: 150, hadiah: 60_000 },
+  { id: 'kopi', kelompok: 'Masakan', judul: 'Teman begadang', teks: 'Jual 100 kopi', ukur: 'kopi', n: 100, hadiah: 60_000 },
+  { id: 'lengkap', kelompok: 'Masakan', judul: 'Serba ada', teks: 'Jual semua menu, masing-masing 10 porsi', ukur: 'menuLengkap', n: 7, hadiah: 50_000 },
+
+  { id: 'kucing', kelompok: 'Kejadian', judul: 'Satpam gorengan', teks: 'Usir Si Oren 5 kali', ukur: 'kucing', n: 5, hadiah: 40_000 },
+  { id: 'tukang', kelompok: 'Kejadian', judul: 'Serba bisa', teks: 'Bereskan gas habis atau listrik mati 8 kali', ukur: 'perbaikan', n: 8, hadiah: 60_000 },
+  { id: 'musik', kelompok: 'Kejadian', judul: 'Penikmat musik', teks: 'Sawer Bang Jarwo 5 kali', ukur: 'sawer', n: 5, hadiah: 40_000 },
+  { id: 'ojol', kelompok: 'Kejadian', judul: 'Andalan ojol', teks: 'Selesaikan 25 pesanan ojek', ukur: 'ojek', n: 25, hadiah: 80_000 },
+  { id: 'hujan', kelompok: 'Kejadian', judul: 'Pawang hujan', teks: 'Jualan di 4 hari hujan', ukur: 'hujan', n: 4, hadiah: 50_000 },
+  { id: 'festival', kelompok: 'Kejadian', judul: 'Tahan banting', teks: 'Lewati festival kuliner', ukur: 'festival', n: 1, hadiah: 50_000 },
+  { id: 'bintangFestival', kelompok: 'Kejadian', judul: 'Bintang festival', teks: 'Selesaikan ketiga target di hari festival', ukur: 'festivalSapu', n: 1, hadiah: 150_000 },
+
+  { id: 'sapuBersih', kelompok: 'Naik kelas', judul: 'Sapu bersih', teks: 'Selesaikan ketiga target dalam sehari', ukur: 'sapuBersih', n: 1, hadiah: 30_000 },
+  { id: 'pemburu', kelompok: 'Naik kelas', judul: 'Pemburu target', teks: 'Selesaikan 50 target', ukur: 'target', n: 50, hadiah: 150_000 },
+  { id: 'bos', kelompok: 'Naik kelas', judul: 'Jadi bos', teks: 'Punya pelayan, kasir, dan koki', ukur: 'karyawan', n: 3, hadiah: 75_000 },
+  { id: 'ruko', kelompok: 'Naik kelas', judul: 'Selamat tinggal terpal', teks: 'Ubah warungmu jadi ruko', ukur: 'ruko', n: 1, hadiah: 150_000 },
+  { id: 'cabang', kelompok: 'Naik kelas', judul: 'Buka cabang', teks: 'Punya 2 warung', ukur: 'cabang', n: 2, hadiah: 150_000 },
+  { id: 'tigaCabang', kelompok: 'Naik kelas', judul: 'Di mana-mana ada', teks: 'Punya 3 warung', ukur: 'cabang', n: 3, hadiah: 300_000 },
+  { id: 'akrab', kelompok: 'Naik kelas', judul: 'Kayak keluarga', teks: `Akrab dengan 8 orang di album`, ukur: 'akrab', n: 8, hadiah: 100_000 },
+  { id: 'hafal', kelompok: 'Naik kelas', judul: 'Hafal semua', teks: 'Kenal semua orang di album', ukur: 'album', n: KENALAN.length, hadiah: 200_000 },
+  { id: 'estetik', kelompok: 'Naik kelas', judul: 'Warung estetik', teks: 'Beli 8 hiasan', ukur: 'hiasan', n: 8, hadiah: 100_000 },
+]
+
+export type SlotHias = 'atap' | 'lampu' | 'kursi' | 'lantai' | 'baju'
+
+/** Cuma mengubah tampilan, tidak mengubah angka permainan. Yang harganya 0 sudah punya dari awal. */
+export interface Hiasan {
+  id: string
+  slot: SlotHias | 'pajangan'
+  nama: string
+  harga: number
+  /** Dipakai di 3D dan di contoh warna. */
+  warna: string[]
+  /** Hadiah pencapaian, tidak dijual. */
+  dari?: PencapaianId
+}
+
+export const SLOT_HIAS: { id: Hiasan['slot']; nama: string }[] = [
+  { id: 'atap', nama: 'Atap' },
+  { id: 'lampu', nama: 'Lampu' },
+  { id: 'kursi', nama: 'Kursi' },
+  { id: 'lantai', nama: 'Lantai' },
+  { id: 'baju', nama: 'Baju' },
+  { id: 'pajangan', nama: 'Pajangan' },
+]
+
+export const HIASAN: Hiasan[] = [
+  { id: 'atap-klasik', slot: 'atap', nama: 'Biru oranye', harga: 0, warna: ['#1d4796', '#b9621f'] },
+  { id: 'atap-merdeka', slot: 'atap', nama: 'Merah putih', harga: 60_000, warna: ['#b3201b', '#d9cdb4'] },
+  { id: 'atap-daun', slot: 'atap', nama: 'Hijau kuning', harga: 60_000, warna: ['#1e6b3c', '#c98f1c'] },
+  { id: 'atap-manis', slot: 'atap', nama: 'Pink ungu', harga: 90_000, warna: ['#c2457e', '#5b3a9c'] },
+  { id: 'atap-emas', slot: 'atap', nama: 'Hitam emas', harga: 0, warna: ['#1a1a20', '#b8892b'], dari: 'juragan' },
+
+  { id: 'lampu-pasar', slot: 'lampu', nama: 'Pasar malam', harga: 0, warna: ['#ff9a1f', '#ff1f4a', '#12b4ff', '#35ff2a'] },
+  { id: 'lampu-hangat', slot: 'lampu', nama: 'Putih hangat', harga: 50_000, warna: ['#ffbf73'] },
+  { id: 'lampu-neon', slot: 'lampu', nama: 'Biru ungu', harga: 70_000, warna: ['#2a8cff', '#a23dff', '#ff3dc8'] },
+  { id: 'lampu-festival', slot: 'lampu', nama: 'Merah emas', harga: 0, warna: ['#ff2a1f', '#ffc02a'], dari: 'bintangFestival' },
+
+  { id: 'kursi-campur', slot: 'kursi', nama: 'Warna-warni', harga: 0, warna: ['#e2382b', '#2f7fe0', '#27a567'] },
+  { id: 'kursi-merah', slot: 'kursi', nama: 'Serba merah', harga: 40_000, warna: ['#d62a20'] },
+  { id: 'kursi-pastel', slot: 'kursi', nama: 'Pastel', harga: 60_000, warna: ['#f29bb0', '#8fc7e8', '#f2d27a'] },
+  { id: 'kursi-hitam', slot: 'kursi', nama: 'Hitam kuning', harga: 60_000, warna: ['#2b2d36', '#f0b81c'] },
+
+  { id: 'lantai-krem', slot: 'lantai', nama: 'Tegel krem', harga: 0, warna: ['#d8cabb'] },
+  { id: 'lantai-hijau', slot: 'lantai', nama: 'Hijau mint', harga: 80_000, warna: ['#7fd4b4'] },
+  { id: 'lantai-biru', slot: 'lantai', nama: 'Biru laut', harga: 80_000, warna: ['#6f9ff0'] },
+  { id: 'lantai-gelap', slot: 'lantai', nama: 'Abu tua', harga: 120_000, warna: ['#77747a'] },
+
+  { id: 'baju-biasa', slot: 'baju', nama: 'Celemek hijau', harga: 0, warna: ['#fff1d6', '#1f8a5b', '#e8503a'] },
+  { id: 'baju-batik', slot: 'baju', nama: 'Batik', harga: 75_000, warna: ['#8a4b1f', '#22304f', '#d9a441'] },
+  { id: 'baju-koki', slot: 'baju', nama: 'Koki hitam', harga: 90_000, warna: ['#23252e', '#c2262e', '#f4efe2'] },
+  { id: 'baju-pantai', slot: 'baju', nama: 'Liburan', harga: 75_000, warna: ['#18a5a0', '#ffd35c', '#ff7a4a'] },
+  { id: 'baju-emas', slot: 'baju', nama: 'Juragan emas', harga: 0, warna: ['#d9a42b', '#5b1f6e', '#ffd35c'], dari: 'legenda' },
+
+  { id: 'tanaman', slot: 'pajangan', nama: 'Pot tanaman', harga: 45_000, warna: ['#2f7a3b', '#b5562b'] },
+  { id: 'lampion', slot: 'pajangan', nama: 'Lampion', harga: 70_000, warna: ['#d8261c', '#ffc02a'] },
+  { id: 'akuarium', slot: 'pajangan', nama: 'Akuarium', harga: 150_000, warna: ['#2f9fe0', '#ff8a1f'] },
+  { id: 'maneki', slot: 'pajangan', nama: 'Kucing hoki', harga: 85_000, warna: ['#fff6df', '#d8261c'] },
+  { id: 'piala', slot: 'pajangan', nama: 'Piala bintang lima', harga: 0, warna: ['#ffc02a', '#5a2f18'], dari: 'bintangLima' },
+]

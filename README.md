@@ -22,8 +22,8 @@ Buka alamat `Local` di laptop. Untuk HP, sambungkan ke Wi-Fi yang sama lalu buka
 
 | Lokasi | Isi |
 | --- | --- |
-| `src/config.ts` | Menu, harga, kamera, dan setelan grafis |
-| `src/game` | Logika permainan murni: simulasi, suasana dan target harian, denah, pencari jalan, masukan |
+| `src/config.ts` | Menu, harga, pencapaian, isi album, hiasan, kamera, dan setelan grafis |
+| `src/game` | Logika permainan murni: simulasi, suasana dan target harian, pencapaian, album, hiasan, denah, pencari jalan, masukan |
 | `src/audio` | Efek suara, suasana malam, dan musik dari Web Audio, tanpa file |
 | `src/lib` | Acak ber-seed dan noise |
 | `src/store` | State Zustand |
@@ -44,5 +44,6 @@ Buka alamat `Local` di laptop. Untuk HP, sambungkan ke Wi-Fi yang sama lalu buka
 - [x] 4. Refleksi, bloom, cahaya volumetrik, asap, color grading, dan efeknya per preset grafis
 - [x] 5. Animasi, suara dan musik, menu utama, cara main, tes
 - [x] Tambahan: suasana dan ramalan harian, sifat pembeli, target harian, kejadian dadakan, ojek online, ruko dan cabang
+- [x] Tambahan: layar ramai dirapikan, koleksi pencapaian, album pelanggan, hias warung
 
 `three` ditahan di 0.187 karena `postprocessing` 6.39 baru mendukung three di bawah 0.188.

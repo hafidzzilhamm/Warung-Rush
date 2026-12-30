@@ -7,6 +7,8 @@ import { useGame } from './store/game'
 import { Hud } from './ui/Hud'
 import { Kendali } from './ui/Kendali'
 import { LayarCara } from './ui/LayarCara'
+import { LayarHias } from './ui/LayarHias'
+import { LayarKoleksi } from './ui/LayarKoleksi'
 import { LayarLoading } from './ui/LayarLoading'
 import { LayarMenu } from './ui/LayarMenu'
 import { LayarRekap } from './ui/LayarRekap'
@@ -37,6 +39,7 @@ export function App() {
   const tokoTerbuka = useGame((s) => s.tokoTerbuka)
   const setelan = useSetelan((s) => s.terbuka)
   const cara = useGame((s) => s.cara !== 'tutup')
+  const buku = useGame((s) => s.buku)
   useEffect(() => void siapkan(), [])
   useEffect(pasangSuara, [])
   return (
@@ -46,7 +49,7 @@ export function App() {
           <Dunia />
         </Suspense>
       )}
-      {siap && layar === 'menu' && !setelan && !cara && <LayarMenu />}
+      {siap && layar === 'menu' && !setelan && !cara && !buku && <LayarMenu />}
       {siap && layar === 'main' && (
         <>
           <Kendali />
@@ -54,7 +57,9 @@ export function App() {
         </>
       )}
       {siap && layar === 'rekap' && <LayarRekap />}
-      {siap && (layar === 'toko' || tokoTerbuka) && <LayarToko />}
+      {siap && (layar === 'toko' || tokoTerbuka) && !buku && <LayarToko />}
+      {siap && buku === 'hias' && <LayarHias />}
+      {siap && (buku === 'pencapaian' || buku === 'album') && <LayarKoleksi buku={buku} />}
       {siap && setelan && <LayarSetelan />}
       {siap && cara && <LayarCara />}
       <LayarLoading />

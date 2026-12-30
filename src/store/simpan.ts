@@ -1,5 +1,6 @@
-import { BINTANG, LOKASI, SUASANA, UPGRADE, type LokasiId, type SuasanaId } from '../config'
+import { BINTANG, HIASAN, KENALAN, LOKASI, PENCAPAIAN, SUASANA, UPGRADE, type LokasiId, type PencapaianId, type SlotHias, type SuasanaId } from '../config'
 import { suasanaHari } from '../game/hari'
+import { dariRiwayat, HIAS_AWAL, infoHiasan, pasangHiasan, punyaHiasan, STATISTIK_KOSONG, type Hias, type Statistik } from '../game/koleksi'
 import type { Tingkat } from '../game/upgrade'
 
 /** Catatan satu hari, dibuat waktu warung tutup. */
@@ -15,6 +16,9 @@ export interface Rekap {
   biaya: number
   /** Hasil cabang yang ditinggal. */
   setoran: number
+  /** Hadiah pencapaian yang terbuka sejak hari sebelumnya tutup. */
+  hadiah: number
+  pencapaian: PencapaianId[]
   suasana: SuasanaId
   target: { teks: string; beres: boolean }[]
   /** Semua yang masuk dikurangi kembalian dan biaya. */
@@ -38,10 +42,19 @@ export interface Simpanan {
   cabang: Partial<Record<LokasiId, Tingkat>>
   belanja: number
   riwayat: Rekap[]
+  statistik: Statistik
+  /** Berapa kali tiap orang di album sudah dilayani. */
+  album: Record<string, number>
+  pencapaian: PencapaianId[]
+  /** Pencapaian yang belum dilihat. */
+  baru: PencapaianId[]
+  /** Hadiah pencapaian yang sudah masuk `uang` tapi belum masuk buku kas. */
+  hadiah: number
+  hias: Hias
 }
 
 const KUNCI = 'warung-rush-1'
-export const SIMPANAN_BARU: Simpanan = { hari: 1, uang: 0, bintang: BINTANG.awal, lokasi: 'tenda', upgrade: {}, cabang: {}, belanja: 0, riwayat: [] }
+export const SIMPANAN_BARU: Simpanan = { hari: 1, uang: 0, bintang: BINTANG.awal, lokasi: 'tenda', upgrade: {}, cabang: {}, belanja: 0, riwayat: [], statistik: STATISTIK_KOSONG, album: {}, pencapaian: [], baru: [], hadiah: 0, hias: HIAS_AWAL }
 
 const angka = (v: unknown, cadangan: number) => (typeof v === 'number' && Number.isFinite(v) ? v : cadangan)
 
@@ -55,6 +68,31 @@ function rapikanTingkat(v: unknown) {
     if (l) hasil[id] = l
   }
   return hasil
+}
+
+const daftarPencapaian = (v: unknown) => PENCAPAIAN.map((p) => p.id).filter((id) => Array.isArray(v) && v.includes(id))
+
+/** Angka per kunci, yang aneh dibuang. */
+const hitungan = (v: unknown) => Object.fromEntries(Object.entries(objek(v)).filter(([, n]) => typeof n === 'number' && Number.isFinite(n) && n > 0)) as Record<string, number>
+
+function rapikanStatistik(v: unknown): Statistik {
+  const d = objek(v)
+  const hasil = { ...STATISTIK_KOSONG, terjual: hitungan(d.terjual), kejutan: hitungan(d.kejutan) }
+  for (const k of Object.keys(STATISTIK_KOSONG) as (keyof Statistik)[]) if (k !== 'terjual' && k !== 'kejutan') hasil[k] = angka(d[k], 0)
+  return hasil
+}
+
+function rapikanHias(v: unknown, pencapaian: PencapaianId[]): Hias {
+  const d = objek(v)
+  const punya = HIASAN.filter((h) => h.harga > 0 && Array.isArray(d.punya) && d.punya.includes(h.id)).map((h) => h.id)
+  let hias: Hias = { ...HIAS_AWAL, punya }
+  const pakai = objek(d.pakai)
+  const terpasang = [...(Object.keys(HIAS_AWAL.pakai) as SlotHias[]).map((s) => pakai[s]), ...new Set(Array.isArray(d.pajangan) ? d.pajangan : [])]
+  for (const id of terpasang) {
+    const h = typeof id === 'string' ? infoHiasan(id) : undefined
+    if (h && punyaHiasan(h, { hias, pencapaian })) hias = pasangHiasan(hias, h)
+  }
+  return hias
 }
 
 /** Rapikan data dari luar supaya simpanan rusak atau versi lama tidak bikin game macet. */
@@ -75,9 +113,13 @@ export function rapikan(mentah: unknown): Simpanan {
     bonus: angka(r.bonus, 0),
     biaya: angka(r.biaya, 0),
     setoran: angka(r.setoran, 0),
+    hadiah: angka(r.hadiah, 0),
+    pencapaian: daftarPencapaian(r.pencapaian),
     suasana: r.suasana in SUASANA ? r.suasana : suasanaHari(r.hari),
     target: Array.isArray(r.target) ? r.target.filter((t) => typeof t?.teks === 'string').map((t) => ({ teks: t.teks, beres: Boolean(t.beres) })) : [],
   }))
+  const pencapaian = daftarPencapaian(d.pencapaian)
+  const album = hitungan(d.album)
   return {
     hari: Math.max(1, Math.floor(angka(d.hari, 1))),
     // Bisa minus: uangnya sudah dibelanjakan, lalu ada pembeli kabur yang minta uangnya balik.
@@ -88,6 +130,12 @@ export function rapikan(mentah: unknown): Simpanan {
     cabang,
     belanja: Math.max(0, angka(d.belanja, 0)),
     riwayat,
+    statistik: d.statistik ? rapikanStatistik(d.statistik) : dariRiwayat(riwayat),
+    album: Object.fromEntries(KENALAN.filter((k) => album[k.id]).map((k) => [k.id, album[k.id]!])),
+    pencapaian,
+    baru: daftarPencapaian(d.baru),
+    hadiah: Math.max(0, angka(d.hadiah, 0)),
+    hias: rapikanHias(d.hias, pencapaian),
   }
 }
 

@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { bobotMenu, buatTarget, suasanaHari } from '../game/hari'
 import { infoMenu } from '../game/sim'
 import { hitungStat } from '../game/upgrade'
@@ -16,27 +16,49 @@ function Centang() {
   )
 }
 
-/** Tiga target hari ini, ringkas di pojok layar permainan. */
+/** Target hari ini. Terbuka sebentar di awal hari dan waktu ada yang beres, selebihnya cuma tombol kecil. */
 export function TargetHud() {
   const target = useGame((s) => s.target)
+  const hari = useGame((s) => s.hari)
+  const [buka, setBuka] = useState(true)
+  const beres = target.filter((t) => t.beres).length
+  useEffect(() => setBuka(true), [hari, beres])
+  useEffect(() => {
+    if (!buka) return
+    const t = setTimeout(() => setBuka(false), 7000)
+    return () => clearTimeout(t)
+  }, [buka, beres])
   if (!target.length) return null
   return (
-    <ul className="w-46 shrink-0 self-start rounded-xl bg-malam/75 px-2.5 py-1 text-[15px] leading-5 font-semibold" aria-label="Target hari ini">
-      {target.map((t: TampilTarget) => (
-        <li key={t.teks} className={`flex items-center justify-between gap-2 ${t.beres ? 'text-[#7dffa6]' : ''}`}>
-          <span className="truncate">{t.teks}</span>
-          {t.beres ? (
-            <Centang />
-          ) : (
-            t.n > 1 && (
-              <span className="shrink-0 tabular-nums">
-                {t.uang ? Math.floor(t.kini / 1000) : t.kini}/{angkaTarget(t)}
-              </span>
-            )
-          )}
-        </li>
-      ))}
-    </ul>
+    <button type="button" onClick={() => setBuka(!buka)} aria-expanded={buka} aria-label={`Target hari ini, ${beres} dari ${target.length} beres`} className="pointer-events-auto min-h-11 shrink-0 self-start rounded-xl bg-malam/75 px-2.5 text-left active:bg-malam">
+      {buka ? (
+        <ul className="w-41 py-1 text-[15px] leading-5 font-semibold">
+          {target.map((t: TampilTarget) => (
+            <li key={t.teks} className={`flex items-center justify-between gap-2 ${t.beres ? 'text-[#7dffa6]' : ''}`}>
+              <span className="truncate">{t.teks}</span>
+              {t.beres ? (
+                <Centang />
+              ) : (
+                t.n > 1 && (
+                  <span className="shrink-0 tabular-nums">
+                    {t.uang ? Math.floor(t.kini / 1000) : t.kini}/{angkaTarget(t)}
+                  </span>
+                )
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <span className={`flex items-center gap-1.5 text-base font-bold whitespace-nowrap ${beres === target.length ? 'text-[#7dffa6]' : ''}`}>
+          <svg viewBox="0 0 24 24" className="size-5.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+            <circle cx="12" cy="12" r="9" />
+            <circle cx="12" cy="12" r="5" />
+            <circle cx="12" cy="12" r="1.4" fill="currentColor" />
+          </svg>
+          {beres}/{target.length}
+        </span>
+      )}
+    </button>
   )
 }
 

@@ -2,10 +2,14 @@ import { Vector3, type Camera } from 'three'
 import { HARI } from '../config'
 import { ID_OJEK } from '../game/sim'
 import { dunia } from '../store/game'
+import { susunBalon, type Balon } from './susun'
 
 /** Elemen HTML yang ditempel ke dunia 3D. Diperbarui langsung tiap frame tanpa render React. */
-export const gelembung = new Map<number, HTMLElement>()
-export const barSabar = new Set<{ id: number; el: HTMLElement }>()
+export const gelembung = new Map<number, { el: HTMLElement; lebar: number; tinggi: number }>()
+/** Satu garis bisa mewakili semeja. Yang ditampilkan yang paling tidak sabar. */
+export const barSabar = new Set<{ ids: readonly number[]; el: HTMLElement }>()
+/** Tepi bawah kartu di bagian atas layar. Balon tidak boleh masuk ke situ. */
+export const batasLayar = { atas: 130 }
 export const cincinAksi: { el: SVGCircleElement | null } = { el: null }
 
 export const fpsLayar: { el: HTMLElement | null } = { el: null }
@@ -38,31 +42,47 @@ function proyeksi(camera: Camera, x: number, y: number, z: number, w: number, h:
 function cari(id: number) {
   const { ojek, pelanggan } = dunia.sim
   if (id !== ID_OJEK) return pelanggan.find((x) => x.id === id)
-  return ojek ? { pos: ojek.pos, sabar: ojek.sabar, status: 'ojek' as const, jalan: false } : undefined
+  return ojek ? { pos: ojek.pos, sabar: ojek.sabar, status: 'ojek' as const, jalan: false, pesanan: ojek.pesanan } : undefined
 }
 
 const warnaSabar = (s: number) => (s > 0.5 ? '#46d17a' : s > 0.25 ? '#ffb52e' : '#ff4b3a')
 
 export function perbaruiLapisan(camera: Camera, w: number, h: number) {
   const { sim } = dunia
-  for (const [id, el] of gelembung) {
+  const { pemain } = sim
+  const depan = sim.pelanggan.find((p) => p.status === 'antre')
+  const daftar: Balon[] = []
+  let ramai = 0
+  for (const [id, g] of gelembung) {
     const p = cari(id)
     const t = p && proyeksi(camera, p.pos.x, p.status === 'ojek' ? 2.05 : p.status === 'menunggu' ? TINGGI_KEPALA - 0.05 : TINGGI_KEPALA, p.pos.z, w, h)
-    // Yang masih berjalan ke antrean belum perlu dilayani.
-    const belumSampai = p?.status === 'antre' && p.jalan
     const jauh = p ? Math.hypot(camera.position.x - p.pos.x, camera.position.z - p.pos.z) : 99
-    if (!t || belumSampai || t.x < -80 || t.x > w + 80 || t.y > h || jauh > 15) {
+    // Yang masih berjalan ke antrean belum perlu dilayani.
+    if (!p || !t || (p.status === 'antre' && p.jalan) || t.x < -80 || t.x > w + 80 || t.y > h || jauh > 15) continue
+    if (p.status !== 'antre') ramai++
+    const dekat = Math.hypot(pemain.pos.x - p.pos.x, pemain.pos.z - p.pos.z)
+    const dibawa = p.status !== 'antre' && p.pesanan.some((o) => !o.diantar && pemain.nampan.includes(o.menu))
+    // Kalau sudah ada kasir, yang antre tidak perlu kamu urus.
+    const penting = p.status === 'antre' ? p === depan && !sim.stat.kasir : dibawa || dekat < (p.status === 'ojek' ? 3.5 : 2.2)
+    // Mengecil sedikit kalau jauh, tapi tidak pernah sampai susah dibaca.
+    daftar.push({ id, x: t.x, y: t.y, jauh, skala: Math.max(0.78, Math.min(1, 6.5 / jauh)), lebar: g.lebar, tinggi: g.tinggi, penting, tadiPenuh: g.el.dataset.bentuk === 'penuh' })
+  }
+  const letak = susunBalon(daftar, batasLayar.atas, 4, w - 4, ramai <= 3)
+  for (const [id, { el }] of gelembung) {
+    const l = letak.get(id)
+    if (!l) {
       el.style.visibility = 'hidden'
       continue
     }
-    // Mengecil sedikit kalau jauh, tapi tidak pernah sampai susah dibaca.
-    const skala = Math.max(0.72, Math.min(1, 6.5 / jauh))
+    const b = daftar.find((x) => x.id === id)!
+    if (el.dataset.bentuk !== l.bentuk) el.dataset.bentuk = l.bentuk
     el.style.visibility = 'visible'
-    el.style.zIndex = String(100 - Math.round(jauh * 4))
-    el.style.transform = `translate(${t.x.toFixed(1)}px, ${Math.max(186, t.y).toFixed(1)}px) translate(-50%, -100%) scale(${skala.toFixed(3)})`
+    el.style.zIndex = String(100 - Math.round(b.jauh * 4))
+    el.style.transform = `translate(${l.x.toFixed(1)}px, ${l.y.toFixed(1)}px) translate(-50%, -100%) scale(${b.skala.toFixed(3)})`
   }
-  for (const { id, el } of barSabar) {
-    const s = Math.max(0, cari(id)?.sabar ?? 0)
+  for (const { ids, el } of barSabar) {
+    let s = 1
+    for (const id of ids) s = Math.min(s, Math.max(0, cari(id)?.sabar ?? 0))
     el.style.transform = `scaleX(${s.toFixed(3)})`
     el.style.backgroundColor = warnaSabar(s)
   }
@@ -77,6 +97,6 @@ export function perbaruiLapisan(camera: Camera, w: number, h: number) {
     const u = (kini - m.lahir) / 1500
     const t = proyeksi(camera, m.x, m.y + u * 0.7, m.z, w, h)
     m.el.style.opacity = t ? String(Math.min(1, 2.4 * (1 - u))) : '0'
-    if (t) m.el.style.transform = `translate(${t.x}px, ${Math.max(110, t.y)}px) translate(-50%, -50%)`
+    if (t) m.el.style.transform = `translate(${t.x}px, ${Math.max(batasLayar.atas + 14, t.y)}px) translate(-50%, -50%)`
   }
 }

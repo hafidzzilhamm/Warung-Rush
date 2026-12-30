@@ -1,4 +1,4 @@
-import { SUASANA } from '../config'
+import { PENCAPAIAN, SUASANA } from '../config'
 import { suasanaHari } from '../game/hari'
 import { bukaToko, useGame } from '../store/game'
 import { Lembar } from './Lembar'
@@ -38,17 +38,31 @@ export function LayarRekap() {
   )
   return (
     <Lembar judul={`Hari ${r.hari} selesai!`} tombol="Belanja upgrade" onTombol={bukaToko} kepala={kepala}>
+      {r.pencapaian.length > 0 && (
+        <div className="mb-3 rounded-3xl bg-kuning px-5 py-3 text-malam">
+          <h2 className="font-judul text-xl leading-7">Pencapaian baru!</h2>
+          <ul>
+            {PENCAPAIAN.filter((p) => r.pencapaian.includes(p.id)).map((p) => (
+              <li key={p.id} className="flex items-baseline justify-between gap-3 text-lg leading-7 font-bold">
+                <span>{p.judul}</span>
+                <span className="shrink-0 tabular-nums">+{rupiah(p.hadiah)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="rounded-3xl bg-krem px-5 py-4 text-malam">
         <dl>
- <Baris nama="Jualan" nilai={rupiah(r.jualan)} />
+          <Baris nama="Jualan" nilai={rupiah(r.jualan)} />
           <Baris nama="Tip" nilai={rupiah(r.tip)} />
           {r.ojek > 0 && <Baris nama="Ojek online" nilai={rupiah(r.ojek)} />}
           {r.bonus > 0 && <Baris nama="Hadiah target" nilai={rupiah(r.bonus)} />}
+          {r.hadiah > 0 && <Baris nama="Hadiah pencapaian" nilai={rupiah(r.hadiah)} />}
           {r.setoran > 0 && <Baris nama="Setoran cabang" nilai={rupiah(r.setoran)} />}
           {r.biaya > 0 && <Baris nama="Saweran dan kucing" nilai={rupiah(-r.biaya)} />}
           {r.kembalian > 0 && <Baris nama="Uang dikembalikan" nilai={rupiah(-r.kembalian)} />}
           <Baris tebal nama="Penghasilan" nilai={rupiah(r.penghasilan)} />
-          <Baris nama="Belanja upgrade" nilai={rupiah(-r.belanja)} />
+          <Baris nama="Belanja" nilai={rupiah(-r.belanja)} />
           <Baris tebal nama="Sisa hari ini" nilai={rupiah(r.penghasilan - r.belanja)} />
         </dl>
       </div>

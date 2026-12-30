@@ -1,6 +1,6 @@
 import { LOKASI, UPGRADE, type Upgrade } from '../config'
 import { berikutnya } from '../game/upgrade'
-import { beli, bukaTokoHariIni, bukaWarung, useGame } from '../store/game'
+import { beli, bukaBuku, bukaTokoHariIni, bukaWarung, useGame } from '../store/game'
 import { DaftarCabang } from './DaftarCabang'
 import { Persiapan } from './DaftarTarget'
 import { Lembar } from './Lembar'
@@ -55,6 +55,7 @@ export function LayarToko() {
   const hari = useGame((s) => s.simpanan.hari)
   const uang = useGame((s) => s.uang)
   const belanja = useGame((s) => s.belanja)
+  const baru = useGame((s) => s.simpanan.baru.length)
   const sedangMain = useGame((s) => s.layar === 'main')
   return (
     <Lembar
@@ -69,12 +70,23 @@ export function LayarToko() {
         <dl aria-live="polite">
           <dt className="text-lg leading-6 font-semibold">Uang kamu</dt>
           <dd className="font-judul text-3xl leading-10 text-kuning tabular-nums">{rupiah(uang)}</dd>
-          <dt className="mt-2 text-lg leading-6 font-semibold">Belanja upgrade</dt>
+          <dt className="mt-2 text-lg leading-6 font-semibold">Belanja</dt>
           <dd className="font-judul text-2xl leading-8 tabular-nums">{rupiah(-belanja)}</dd>
         </dl>
         </>
       }
     >
+      {!sedangMain && (
+        <div className="mb-3 grid grid-cols-2 gap-2 pt-1.5">
+          <button type="button" onClick={() => bukaBuku('hias')} className="h-12 rounded-xl bg-krem/16 text-lg font-bold active:bg-krem/30">
+            Hias warung
+          </button>
+          <button type="button" onClick={() => bukaBuku('pencapaian')} aria-label={baru ? `Koleksi, ${baru} baru` : 'Koleksi'} className="relative h-12 rounded-xl bg-krem/16 text-lg font-bold active:bg-krem/30">
+            Koleksi
+            {baru > 0 && <span className="absolute -top-1.5 right-0 min-w-6 rounded-full bg-[#b52a1c] px-1.5 text-sm leading-6 tabular-nums">{baru}</span>}
+          </button>
+        </div>
+      )}
       {!sedangMain && <Persiapan />}
       {KELOMPOK.map((k) => (
         <section key={k} className="mb-5">

@@ -170,7 +170,7 @@ export function payungTangan(warna: string): Part[] {
 }
 
 /** Bangunan ruko pengganti tenda: tiang beton, plafon, papan nama neon, dan lantai dua. */
-export function bangunanRuko(): { dalam: Part[]; muka: Part[] } {
+export function bangunanRuko([papanNama, lis]: string[]): { dalam: Part[]; muka: Part[] } {
   const lebar = TENDA.x * 2 + 0.5
   const z0 = TENDA.zJalan - 0.25
   const z1 = TENDA.zDapur + 0.45
@@ -179,13 +179,13 @@ export function bangunanRuko(): { dalam: Part[]; muka: Part[] } {
   for (const x of [-5, -1.65, 1.85, 5]) beton.push(paint(uv(place(new BoxGeometry(0.2, 0.16, z1 - z0 - 0.1), [x, 3.56, zt]), 0.4, 4), '#d9c49c'))
   for (const p of POS_TENDA) {
     beton.push(paint(uv(place(box(0.26, 3.62, 0.26, 0.02, 1), [p.x, 1.81, p.z]), 0.3, 3), '#f1e6cf'))
-    beton.push(paint(uv(place(box(0.32, 0.95, 0.32, 0.02, 1), [p.x, 0.475, p.z]), 0.3, 1), '#b5402b'))
+    beton.push(paint(uv(place(box(0.32, 0.95, 0.32, 0.02, 1), [p.x, 0.475, p.z]), 0.3, 1), lis!))
   }
   const muka: Geo[] = [
     // Papan nama, balkon, lalu tembok lantai dua.
-    paint(uv(place(box(lebar + 0.1, 0.98, 0.14, 0.03, 2), [0, 3.92, z0 - 0.06]), 4, 0.5), '#8f2318'),
+    paint(uv(place(box(lebar + 0.1, 0.98, 0.14, 0.03, 2), [0, 3.92, z0 - 0.06]), 4, 0.5), papanNama!),
     paint(uv(place(new BoxGeometry(lebar, 3.1, 0.3), [0, 5.85, z0 + 0.6]), 5, 1.5), '#e9d3a4'),
-    paint(uv(place(new BoxGeometry(lebar + 0.3, 0.18, 1.1), [0, 7.45, z0 + 0.4]), 5, 0.5), '#b5402b'),
+    paint(uv(place(new BoxGeometry(lebar + 0.3, 0.18, 1.1), [0, 7.45, z0 + 0.4]), 5, 0.5), lis!),
   ]
   const nyala: Geo[] = []
   for (const x of [-3.6, -1.2, 1.2, 3.6]) {
