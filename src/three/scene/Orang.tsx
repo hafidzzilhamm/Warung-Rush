@@ -1,13 +1,15 @@
 import { createPortal, useFrame } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import { useShallow } from 'zustand/react/shallow'
+import type { MenuId } from '../../config'
 import { dunia, useGame } from '../../store/game'
 import { getMakanan } from '../geometry/makanan'
 import { nampan } from '../geometry/warung'
 import { Orang3D } from '../orang/Orang3D'
+import type { IdOrang } from '../orang/rangka'
 import { Model } from './Model'
 
-function useOrang(id: number | 'pemain') {
+function useOrang(id: IdOrang) {
   const orang = useMemo(() => new Orang3D(id), [id])
   useEffect(() => () => orang.buang(), [orang])
   return orang
@@ -15,11 +17,13 @@ function useOrang(id: number | 'pemain') {
 
 function Pelanggan({ id, tampang }: { id: number; tampang: number }) {
   const orang = useOrang(tampang)
-  useFrame((_, dt) => {
+  useFrame(({ camera }, dt) => {
     const p = dunia.sim.pelanggan.find((x) => x.id === id)
     if (!p) return
     const duduk = p.status === 'menunggu' || p.status === 'makan'
     orang.position.set(p.pos.x, 0.02, p.pos.z)
+    // Kepala yang menempel di lensa disembunyikan.
+    orang.visible = Math.hypot(camera.position.x - p.pos.x, camera.position.y - 1.5, camera.position.z - p.pos.z) > 1.15
     orang.rotation.y = p.arah
     orang.gerak({ laju: p.jalan ? 1.55 : 0, duduk, makan: p.status === 'makan', suasana: p.suasana === 'biasa' && p.sabar < 0.25 ? 'marah' : p.suasana, luapan: p.status === 'pulang' && p.timer > 0 }, Math.min(dt, 0.1))
   })
@@ -34,31 +38,61 @@ export function SemuaPelanggan() {
   })
 }
 
-export function Pemain() {
-  const orang = useOrang('pemain')
-  const isi = useGame((s) => s.nampan)
+/** Nampan berisi makanan di depan dada. Lebih dari tiga piring disusun dua baris. */
+function IsiNampan({ orang, isi }: { orang: Orang3D; isi: MenuId[] }) {
   const alas = useMemo(() => nampan(), [])
+  const depan = isi.length > 3 ? 3 : isi.length
+  const skala = isi.length > 3 ? 0.5 : 0.62
+  return createPortal(
+    isi.length > 0 ? (
+      <group>
+        <Model parts={alas} />
+        {isi.map((m, i) => {
+          const baris = i < depan ? 0 : 1
+          const n = baris ? isi.length - depan : depan
+          return <Model key={i} parts={getMakanan(m)} position={[((i - baris * depan) - (n - 1) / 2) * 0.2, 0.014, isi.length > 3 ? (baris ? -0.082 : 0.082) : 0]} scale={skala} />
+        })}
+      </group>
+    ) : null,
+    orang.tangan,
+  )
+}
+
+function Pekerja({ id, isi }: { id: string; isi: MenuId[] }) {
+  const orang = useOrang(id)
   useFrame((_, dt) => {
-    const { pemain, proses } = dunia.sim
-    orang.position.set(pemain.pos.x, 0.02, pemain.pos.z)
-    orang.rotation.y = pemain.arah
-    orang.gerak({ laju: pemain.laju, bawaNampan: pemain.nampan.length > 0, sibuk: proses > 0 }, Math.min(dt, 0.1))
+    const k = dunia.sim.karyawan.find((x) => x.id === id)
+    if (!k) return
+    orang.position.set(k.pos.x, 0.02, k.pos.z)
+    orang.rotation.y = k.arah
+    orang.gerak({ laju: k.jalan ? k.laju : 0, bawaNampan: k.nampan.length > 0, sibuk: !k.jalan && k.proses > 0 }, Math.min(dt, 0.1))
   })
   return (
     <>
       <primitive object={orang} dispose={null} />
-      {createPortal(
-        isi.length > 0 ? (
-          <group>
-            <Model parts={alas} />
-            {isi.map((m, i) => (
-              <Model key={i} parts={getMakanan(m)} position={[(i - (isi.length - 1) / 2) * 0.2, 0.014, 0]} scale={0.62} />
-            ))}
-          </group>
-        ) : null,
-        orang.tangan,
-      )}
+      <IsiNampan orang={orang} isi={isi} />
     </>
   )
 }
 
+export function SemuaKaryawan() {
+  const daftar = useGame((s) => s.karyawan)
+  return daftar.map((k) => <Pekerja key={k.id} id={k.id} isi={k.nampan} />)
+}
+
+export function Pemain() {
+  const orang = useOrang('pemain')
+  const isi = useGame((s) => s.nampan)
+  useFrame((_, dt) => {
+    const { pemain, proses } = dunia.sim
+    orang.position.set(pemain.pos.x, 0.02, pemain.pos.z)
+    orang.rotation.y = pemain.arah
+    orang.gerak({ laju: useGame.getState().layar === 'main' ? pemain.laju : 0, bawaNampan: pemain.nampan.length > 0, sibuk: proses > 0 }, Math.min(dt, 0.1))
+  })
+  return (
+    <>
+      <primitive object={orang} dispose={null} />
+      <IsiNampan orang={orang} isi={isi} />
+    </>
+  )
+}

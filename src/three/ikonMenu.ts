@@ -31,8 +31,8 @@ export function potretMenu(gl: WebGLRenderer, environment: Texture | null): Part
       g.add(m)
     }
     scene.add(g)
-    const gelas = id === 'esTeh'
-    cam.position.set(0, gelas ? 0.38 : 0.42, gelas ? 0.62 : id === 'kopi' ? 0.42 : 0.62)
+    const gelas = id === 'esTeh' || id === 'esJeruk'
+    cam.position.set(0, gelas ? 0.38 : 0.42, gelas ? 0.62 : id === 'kopi' ? 0.42 : id === 'bakso' ? 0.5 : 0.62)
     cam.lookAt(gelas ? 0.012 : 0, gelas ? 0.125 : 0.035, 0)
     // Dipasang ulang tiap putaran: pembacaan piksel melepas ikatannya.
     gl.setRenderTarget(rt)

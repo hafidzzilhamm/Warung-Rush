@@ -1,6 +1,6 @@
 # Warung Rush
 
-Game web 3D membangun warung pinggir jalan, malam hari habis hujan. Kamu pemiliknya: jalan pakai joystick, terima pesanan, masak, antar ke meja, lalu bereskan. Pembeli datang terus dan tidak ada game over. Semua model dan tekstur dibuat lewat kode, tanpa file aset dari luar.
+Game web 3D membangun warung pinggir jalan, malam hari habis hujan. Kamu pemiliknya: jalan pakai joystick, terima pesanan, masak, antar ke meja, lalu bereskan. Tiap hari paling ramai di tengah, lalu warung tutup dan keluar rekap penghasilan. Untungnya dipakai beli karyawan dan upgrade. Tidak ada game over. Semua model dan tekstur dibuat lewat kode, tanpa file aset dari luar.
 
 ## Menjalankan
 
@@ -36,7 +36,7 @@ Buka alamat `Local` di laptop. Untuk HP, sambungkan ke Wi-Fi yang sama lalu buka
 
 - [x] 1. Warung, model prosedural, tekstur PBR
 - [x] 2. Dunia orang ketiga dan permainan inti (dikerjakan sendiri)
-- [ ] 3. Karyawan, upgrade, meja tambahan, menu baru, simpan otomatis
+- [x] 3. Sistem hari dan rekap, karyawan, upgrade, meja tambahan, menu baru, simpan otomatis
 - [ ] 4. Refleksi, bloom, volumetric light, color grading, preset grafis
 - [ ] 5. Animasi, suara, menu dan pengaturan, tes, optimasi
 

@@ -1,0 +1,95 @@
+import { bukaToko, useGame } from '../store/game'
+import { Lembar } from './Lembar'
+import { rupiah } from './rupiah'
+
+function Baris({ nama, nilai, tebal = false }: { nama: string; nilai: string; tebal?: boolean }) {
+  return (
+    <div className={`flex items-baseline justify-between gap-3 ${tebal ? 'mt-1 border-t-2 border-malam/15 pt-2 text-xl font-extrabold' : 'text-lg'}`}>
+      <dt>{nama}</dt>
+      <dd className="tabular-nums">{nilai}</dd>
+    </div>
+  )
+}
+
+/** Hasil satu hari, lalu buku kas hari-hari sebelumnya. */
+export function LayarRekap() {
+  const { riwayat, uang } = useGame((s) => s.simpanan)
+  const gagalSimpan = useGame((s) => s.gagalSimpan)
+  const r = riwayat.at(-1)
+  if (!r) return null
+  const kemarin = riwayat.at(-2)
+  const beda = kemarin ? r.penghasilan - kemarin.penghasilan : 0
+  const total = riwayat.reduce((a, x) => ({ masuk: a.masuk + x.penghasilan, keluar: a.keluar + x.belanja }), { masuk: 0, keluar: 0 })
+  return (
+    <Lembar judul={`Hari ${r.hari} selesai!`} tombol="Belanja upgrade" onTombol={bukaToko}>
+      <div className="rounded-3xl bg-krem p-5 text-malam">
+        <p className="text-lg leading-6 font-semibold">Penghasilan hari ini</p>
+        <p className="font-judul text-4xl leading-12 tabular-nums">{rupiah(r.penghasilan)}</p>
+        {kemarin && (
+          <p className={`text-base font-bold ${beda >= 0 ? 'text-[#14693a]' : 'text-[#a8261a]'}`}>
+            {beda === 0 ? 'Sama dengan kemarin' : beda > 0 ? `Naik ${rupiah(beda)} dari kemarin` : `Turun ${rupiah(-beda)} dari kemarin`}
+          </p>
+        )}
+        <dl className="mt-3">
+          <Baris nama="Jualan" nilai={rupiah(r.jualan)} />
+          <Baris nama="Tip" nilai={rupiah(r.tip)} />
+          {r.kembalian > 0 && <Baris nama="Uang dikembalikan" nilai={rupiah(-r.kembalian)} />}
+          <Baris nama="Belanja upgrade" nilai={rupiah(-r.belanja)} />
+          <Baris tebal nama="Sisa hari ini" nilai={rupiah(r.penghasilan - r.belanja)} />
+        </dl>
+      </div>
+
+      <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
+        {[
+          ['Dilayani', String(r.dilayani)],
+          ['Kabur', String(r.kabur)],
+          ['Bintang', r.bintang.toFixed(1)],
+        ].map(([n, v]) => (
+          <div key={n} className="flex flex-col-reverse rounded-2xl bg-krem/12 py-2">
+            <dt className="text-base leading-5">{n}</dt>
+            <dd className="font-judul text-2xl tabular-nums">{v}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <p className="mt-4 flex items-baseline justify-between gap-3 text-lg">
+        Uang kamu sekarang <span className="font-judul text-xl text-kuning tabular-nums">{rupiah(uang)}</span>
+      </p>
+
+      {riwayat.length > 1 && (
+        <>
+          <h2 className="font-judul mt-5 mb-1 text-xl">Buku kas</h2>
+          <table className="w-full text-right text-base tabular-nums">
+            <thead className="text-krem/75">
+              <tr>
+                <th className="py-1 text-left font-semibold">Hari</th>
+                <th className="font-semibold">Penghasilan</th>
+                <th className="font-semibold">Upgrade</th>
+              </tr>
+            </thead>
+            <tbody>
+              {riwayat
+                .slice(-7)
+                .reverse()
+                .map((x) => (
+                  <tr key={x.hari} className="border-t border-krem/15">
+                    <td className="py-1.5 text-left">{x.hari}</td>
+                    <td>{rupiah(x.penghasilan)}</td>
+                    <td>{rupiah(-x.belanja)}</td>
+                  </tr>
+                ))}
+            </tbody>
+            <tfoot>
+              <tr className="border-t-2 border-krem/40 font-extrabold">
+                <th className="py-1.5 text-left">Total</th>
+                <td>{rupiah(total.masuk)}</td>
+                <td>{rupiah(-total.keluar)}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </>
+      )}
+      <p className="mt-4 text-base leading-5 text-balance text-krem/80">{gagalSimpan ? 'Browser ini menolak menyimpan, jadi progresmu hilang kalau halaman ditutup.' : `Tersimpan. Kalau kamu keluar, nanti lanjut dari Hari ${r.hari + 1}.`}</p>
+    </Lembar>
+  )
+}

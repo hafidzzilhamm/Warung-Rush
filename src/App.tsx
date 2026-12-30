@@ -2,9 +2,12 @@ import '@fontsource/titan-one'
 import '@fontsource-variable/baloo-2'
 import { lazy, Suspense, useEffect } from 'react'
 import { useApp } from './store/app'
+import { useGame } from './store/game'
 import { Hud } from './ui/Hud'
 import { Kendali } from './ui/Kendali'
 import { LayarLoading } from './ui/LayarLoading'
+import { LayarRekap } from './ui/LayarRekap'
+import { LayarToko } from './ui/LayarToko'
 
 const muatDunia = () => import('./three/Dunia')
 const Dunia = lazy(() => muatDunia().then((m) => ({ default: m.Dunia })))
@@ -24,6 +27,7 @@ function siapkan() {
 export function App() {
   const teksturSiap = useApp((s) => s.teksturSiap)
   const siap = useApp((s) => s.siap)
+  const layar = useGame((s) => s.layar)
   useEffect(() => void siapkan(), [])
   return (
     <main className="relative h-full w-full overflow-hidden bg-malam text-krem select-none">
@@ -32,12 +36,14 @@ export function App() {
           <Dunia />
         </Suspense>
       )}
-      {siap && (
+      {siap && layar === 'main' && (
         <>
           <Kendali />
           <Hud />
         </>
       )}
+      {siap && layar === 'rekap' && <LayarRekap />}
+      {siap && layar === 'toko' && <LayarToko />}
       <LayarLoading />
     </main>
   )

@@ -6,7 +6,7 @@ import { arahJalan, kamera, masukan, pasangKeyboard } from '../../game/masukan'
 import { RINTANGAN_TETAP } from '../../game/peta'
 import { langkah } from '../../game/sim'
 import { useApp } from '../../store/app'
-import { dunia, siarkanKejadian, sinkron } from '../../store/game'
+import { dunia, siarkanKejadian, sinkron, tutupHari, useGame } from '../../store/game'
 import { perbaruiLapisan } from '../../ui/lapisan'
 
 const LANGKAH_MAKS = 1 / 30
@@ -43,13 +43,14 @@ export function Mesin() {
     const { sim } = dunia
     const arah = arahJalan()
 
-    if (siap) {
+    if (siap && useGame.getState().layar === 'main') {
       const aksi = masukan.tahanAksi || masukan.tapAksi
       masukan.tapAksi = false
       const n = Math.max(1, Math.ceil(dt / LANGKAH_MAKS))
       for (let i = 0; i < n; i++) langkah(sim, dt / n, { x: arah.x, z: arah.z, aksi: aksi && (masukan.tahanAksi || i === 0) })
       // Jalan menyamping memutar kamera pelan-pelan, kecuali baru saja digeser manual.
       if (performance.now() / 1000 - kamera.terakhirDigeser > 0.7) kamera.yaw -= arah.samping * KAMERA.ikut * dt
+      if (sim.fase === 'selesai') tutupHari()
     }
     sinkron()
     siarkanKejadian()
@@ -73,7 +74,7 @@ export function Mesin() {
       const bz = -Math.cos(kamera.yaw) * datar
       const ruang = ruangKamera(f.x, f.z, f.x + bx, f.z + bz)
       mundur.current = ruang < mundur.current ? ruang : MathUtils.damp(mundur.current, ruang, 5, dt)
-      camera.position.set(f.x + bx * mundur.current, f.y + Math.sin(kamera.tunduk) * jarak, f.z + bz * mundur.current)
+      camera.position.set(f.x + bx * mundur.current, f.y + Math.sin(kamera.tunduk) * jarak * MathUtils.lerp(0.55, 1, mundur.current), f.z + bz * mundur.current)
       camera.lookAt(lihat.set(f.x + Math.sin(kamera.yaw) * 0.6, f.y + 0.32, f.z + Math.cos(kamera.yaw) * 0.6))
       camera.updateMatrixWorld()
     }

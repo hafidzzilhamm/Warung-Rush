@@ -3,20 +3,34 @@ import { useMemo, useRef } from 'react'
 import type { Group } from 'three'
 import { GEROBAK, X_RUKO_SEBELAH, Z_RUKO_SEBELAH, Z_RUKO_SEBERANG, Z_TEMBOK } from '../../game/peta'
 import type { V3 } from '../geometry/helpers'
-import { gerobak, ruko, tiangListrik } from '../geometry/jalan'
+import { dindingSamping, gerobak, ruko, tiangListrik } from '../geometry/jalan'
 import { tembokBelakang } from '../geometry/perabot'
-import { neonKotak, neonTeks } from '../geometry/warung'
+import { neonKotak, neonTeks, papanNeon } from '../geometry/warung'
 import { getMaterials } from '../materials'
+import { MukaWarung } from './JauhLensa'
 import { Model } from './Model'
 
 const Z = Z_RUKO_SEBERANG + 1.05
-const NEON: { teks: string; tinggi: number; warna: string; bingkai: string; pos: V3; kotak: [number, number]; putar?: number }[] = [
+interface Neon {
+  teks: string
+  tinggi: number
+  warna: string
+  bingkai: string
+  kotak: [number, number]
+}
+const NEON: (Neon & { pos: V3 })[] = [
   { teks: 'KOPI', tinggi: 0.62, warna: '#ff0f5f', bingkai: '#ff8a00', pos: [-3.6, 2.95, Z], kotak: [2.3, 1.02] },
   { teks: 'BAKSO', tinggi: 0.6, warna: '#00a2ff', bingkai: '#ff2210', pos: [2.4, 2.95, Z], kotak: [2.55, 1] },
   { teks: 'BUKA 24 JAM', tinggi: 0.5, warna: '#1fff3a', bingkai: '#1450ff', pos: [-10, 2.95, Z], kotak: [4.2, 0.9] },
   { teks: 'SATE', tinggi: 0.62, warna: '#ff8a00', bingkai: '#ff0f5f', pos: [9, 2.95, Z], kotak: [2.3, 1.02] },
-  // Neon milik warung sendiri, menghadap jalan.
-  { teks: 'BUKA', tinggi: 0.34, warna: '#ff0f5f', bingkai: '#00a2ff', pos: [-3.3, 2.5, -4.12], kotak: [1.3, 0.56], putar: Math.PI },
+]
+
+/** Neon milik warung sendiri, terbaca dari dalam dan dari jalan. */
+const [BX, BY, BZ]: V3 = [-3.3, 2.5, -4.12]
+
+const rakitNeon = (n: Neon) => [
+  { geo: neonTeks(n.teks, n.tinggi, n.warna, 1.9, n.tinggi * 0.045).translate(0, -n.tinggi / 2, 0), mat: 'nyala' as const },
+  { geo: neonKotak(...n.kotak, n.bingkai, 1.6, n.tinggi * 0.036), mat: 'nyala' as const },
 ]
 
 export function Jalan() {
@@ -28,11 +42,12 @@ export function Jalan() {
       belakang: ruko(-15, 15, 203, 2),
       tembok: tembokBelakang(16.4),
       tiang: tiangListrik(),
+      ujung: ruko(-9, 9, 204, 3),
+      samping: [dindingSamping(8.6, 205), dindingSamping(8.6, 206)],
+      papanBuka: papanNeon(1.3, 0.56),
       gerobak: gerobak(),
-      neon: NEON.map((n) => [
-        { geo: neonTeks(n.teks, n.tinggi, n.warna, 1.9, n.tinggi * 0.045).translate(0, -n.tinggi / 2, 0), mat: 'nyala' as const },
-        { geo: neonKotak(...n.kotak, n.bingkai, 1.6, n.tinggi * 0.036), mat: 'nyala' as const },
-      ]),
+      neon: NEON.map(rakitNeon),
+      neonBuka: rakitNeon({ teks: 'BUKA', tinggi: 0.34, warna: '#ff0f5f', bingkai: '#00a2ff', kotak: [1.3, 0.56] }),
     }),
     [],
   )
@@ -52,14 +67,26 @@ export function Jalan() {
         <Model parts={g.kanan} position={[0, 0, Z_RUKO_SEBELAH]} rotation={[0, Math.PI, 0]} cast={false} />
         <Model parts={g.kiri} position={[0, 0, Z_RUKO_SEBELAH]} rotation={[0, Math.PI, 0]} cast={false} />
         <Model parts={g.belakang} position={[0, 0, 11]} rotation={[0, Math.PI, 0]} cast={false} />
+        {/* Bangunan di dua ujung jalan, supaya jalannya tidak berakhir di kegelapan. */}
+        <Model parts={g.ujung} position={[-21, 0, -8]} rotation={[0, Math.PI / 2, 0]} cast={false} />
+        <Model parts={g.ujung} position={[21, 0, -8]} rotation={[0, -Math.PI / 2, 0]} cast={false} />
+        <Model parts={g.samping[0]!} position={[-X_RUKO_SEBELAH, 0, Z_RUKO_SEBELAH + 0.2]} cast={false} />
+        {/* Dicerminkan dengan putaran, jadi pangkalnya di ujung belakang. */}
+        <Model parts={g.samping[1]!} position={[X_RUKO_SEBELAH, 0, Z_RUKO_SEBELAH + 8.8]} rotation={[0, Math.PI, 0]} cast={false} />
       </group>
+      <MukaWarung>
+        <Model parts={g.papanBuka} position={[BX, BY, BZ]} cast={false} />
+        {[1, -1].map((sisi) => (
+          <Model key={sisi} parts={g.neonBuka} position={[BX, BY, BZ + sisi * 0.04]} rotation={[0, sisi > 0 ? 0 : Math.PI, 0]} cast={false} />
+        ))}
+      </MukaWarung>
       <group ref={tembok}>
         <Model parts={g.tembok} position={[0, 0, Z_TEMBOK]} cast={false} />
       </group>
       <Model parts={g.tiang} cast={false} receive={false} />
       <Model parts={g.gerobak} position={[GEROBAK.x, 0, GEROBAK.z]} rotation={[0, -0.2, 0]} cast={false} receive={false} />
       {NEON.map((n, i) => (
-        <Model key={n.teks} parts={g.neon[i]!} position={n.pos} rotation={[0, n.putar ?? 0, 0]} cast={false} />
+        <Model key={n.teks} parts={g.neon[i]!} position={n.pos} cast={false} />
       ))}
     </>
   )

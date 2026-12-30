@@ -12,9 +12,9 @@ export function Cahaya() {
   }, [])
   return (
     <>
-      <hemisphereLight args={['#5a74cc', '#3a2a30', 0.75]} />
+      <hemisphereLight args={['#5a74cc', '#3a2a30', 0.9]} />
       {/* Bulan: biru tipis buat jalanan. */}
-      <directionalLight position={[-6, 10, -7]} color="#7f9bff" intensity={0.55} />
+      <directionalLight position={[-6, 10, -7]} color="#7f9bff" intensity={0.85} />
       <spotLight
         ref={utama}
         position={[1.2, 7.8, 0.6]}

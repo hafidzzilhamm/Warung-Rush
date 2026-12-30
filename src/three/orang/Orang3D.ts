@@ -1,6 +1,6 @@
 import { Bone, Group, MathUtils, Skeleton, SkinnedMesh, Sphere, Vector3 } from 'three'
 import { getMaterials } from '../materials'
-import { getKarakter, SENDI, TULANG, type NamaTulang } from './rangka'
+import { getKarakter, SENDI, TULANG, type IdOrang, type NamaTulang } from './rangka'
 
 export const SKALA_ORANG = 1.14
 
@@ -32,7 +32,7 @@ export class Orang3D extends Group {
   /** Tempat menaruh nampan, ikut naik-turun bersama badan. */
   readonly tangan = new Group()
 
-  constructor(id: number | 'pemain') {
+  constructor(id: IdOrang) {
     super()
     const k = getKarakter(id)
     const nama = Object.keys(TULANG) as NamaTulang[]

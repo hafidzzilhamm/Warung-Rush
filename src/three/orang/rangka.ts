@@ -94,18 +94,27 @@ export const TAMPANG_PEMAIN: Tampang = {
   celemek: '#1f8a5b',
 }
 
+export const TAMPANG_KARYAWAN: Record<string, Tampang> = {
+  pelayan1: { ...TAMPANG_PEMAIN, kulit: '#f0b98d', rambut: 'hijab', aksen: '#ffcb3d', baju: 'garis', warnaBaju: '#fff5e2', warnaBaju2: '#e8503a', celana: '#4b3b34', gemuk: 0.95, tinggi: 0.97, celemek: '#d8432c' },
+  pelayan2: { ...TAMPANG_PEMAIN, kulit: '#b36d3f', rambut: 'kribo', aksen: '#ffcb3d', baju: 'garis', warnaBaju: '#fff5e2', warnaBaju2: '#e8503a', gemuk: 0.96, tinggi: 1.05, celemek: '#d8432c' },
+  kasir: { ...TAMPANG_PEMAIN, kulit: '#dc9a68', rambut: 'cepol', warnaRambut: '#241712', baju: 'batik', warnaBaju: '#3c78d8', kacamata: true, gemuk: 1, tinggi: 0.99, celemek: undefined },
+  koki: { ...TAMPANG_PEMAIN, kulit: '#c78150', rambut: 'peci', aksen: '#f4efe2', baju: 'polos', warnaBaju: '#f4efe2', kumis: true, gemuk: 1.2, tinggi: 1.02, celemek: '#2f6fb8' },
+}
+
 export interface Karakter {
   geo: BufferGeometry
   tampang: Tampang
 }
 
-const cache = new Map<number | 'pemain', Karakter>()
+/** Nomor untuk pembeli, nama untuk orang warung. */
+export type IdOrang = number | string
+const cache = new Map<IdOrang, Karakter>()
 
 /** Kumpulan wajahnya terbatas dan dipakai ulang, jadi memorinya tidak terus bertambah. */
-export function getKarakter(id: number | 'pemain'): Karakter {
+export function getKarakter(id: IdOrang): Karakter {
   let k = cache.get(id)
   if (!k) {
-    const tampang = id === 'pemain' ? TAMPANG_PEMAIN : buatTampang(SEED + id * 3 + 1)
+    const tampang = typeof id === 'number' ? buatTampang(SEED + id * 3 + 1) : (TAMPANG_KARYAWAN[id] ?? TAMPANG_PEMAIN)
     k = { tampang, geo: panggang(tampang) }
     cache.set(id, k)
   }

@@ -1,4 +1,5 @@
 import { clamp01, createNoise, lerp, smoothstep } from '../../lib/noise'
+import { createRng } from '../../lib/rng'
 import type { Shade } from './pbr'
 
 /** Papan kayu: 4 papan per ubin, serat memanjang searah u. */
@@ -181,12 +182,37 @@ export function plester(seed: number): Shade {
     const rough = n.fbm(u, v, 24, 24, 3)
     const streak = n.fbm(u, v, 24, 2, 3)
     const patch = n.fbm(u, v, 4, 4, 3)
-    const tone = 0.8 + rough * 0.12 + streak * 0.26 + patch * 0.2
+    const tone = 0.8 + rough * 0.14 + streak * 0.07 + patch * 0.2
     s.r = tone
     s.g = tone * 0.99
     s.b = tone * 0.96
     s.h = rough * 0.7 + 0.5
-    s.rough = 0.82 + rough * 0.1 - Math.max(0, streak) * 0.4
+    s.rough = 0.82 + rough * 0.1 - Math.max(0, streak) * 0.15
+  }
+}
+
+/** Tegel warung jadul: 4 x 4 ubin selang-seling, nat gelap, warna tiap ubin sedikit beda. */
+export function tegel(seed: number): Shade {
+  const n = createNoise(seed)
+  const rng = createRng(seed)
+  const beda = Array.from({ length: 16 }, () => rng.range(-0.045, 0.045))
+  return (u, v, s) => {
+    const x = u * 4
+    const y = v * 4
+    const i = Math.floor(x)
+    const j = Math.floor(y)
+    const tepi = Math.min(x - i, 1 - (x - i), y - j, 1 - (y - j))
+    const ubin = smoothstep(0.008, 0.022, tepi)
+    const noda = n.fbm(u, v, 5, 5, 4)
+    const butir = n.fbm(u, v, 60, 60, 2)
+    const terang = (i + j) % 2 === 0
+    const t = 0.92 + beda[j * 4 + i]! + noda * 0.14 + butir * 0.05
+    s.r = (terang ? 0.8 : 0.66) * t * lerp(0.5, 1, ubin)
+    s.g = (terang ? 0.72 : 0.5) * t * lerp(0.5, 1, ubin)
+    s.b = (terang ? 0.6 : 0.4) * t * lerp(0.5, 1, ubin)
+    s.h = ubin * 0.5 + butir * 0.03
+    s.rough = lerp(0.95, 0.5 + noda * 0.25, ubin)
+    s.ao = lerp(0.7, 1, ubin)
   }
 }
 

@@ -62,6 +62,38 @@ export function ruko(xMulai: number, xAkhir: number, seed: number, dalam = 2, tr
   ]
 }
 
+/** Isi dinding samping ruko yang menghadap warung: jendela, AC, pipa, dan poster. Mukanya ke +x. */
+export function dindingSamping(panjang: number, seed: number): Part[] {
+  const rng = createRng(SEED + seed)
+  const cat: BufferGeometry[] = [paint(uv(place(new BoxGeometry(0.05, 1.15, panjang), [0.02, 0.575, panjang / 2]), panjang / 2, 0.6), '#4c8f8a')]
+  cat.push(paint(uv(place(new BoxGeometry(0.07, 0.07, panjang), [0.03, 1.17, panjang / 2]), 2, 0.1), '#e2d3ae'))
+  const benda: BufferGeometry[] = []
+  const nyala: BufferGeometry[] = []
+  for (const [i, z] of [1.5, 4.4, 7.2].entries()) {
+    const terang = i !== 1
+    cat.push(paint(place(new BoxGeometry(0.08, 1.16, 1.3), [0.02, 2.45, z]), '#dfe3ea'))
+    nyala.push(paint(place(new BoxGeometry(0.09, 1, 1.14), [0.025, 2.45, z]), '#ffad55', terang ? 0.8 : 0.05))
+    for (const dz of [-0.28, 0, 0.28]) benda.push(paint(place(new BoxGeometry(0.02, 1.02, 0.03), [0.085, 2.45, z + dz]), '#3a4157'))
+    benda.push(paint(place(new BoxGeometry(0.3, 0.05, 1.5), [0.16, 3.16, z], [0, 0, -0.25]), rng.pick(['#b8452f', '#3f7fb8'])))
+    if (z > panjang - 2) continue
+    // AC di antara jendela.
+    const az = z + 1.42
+    benda.push(paint(place(box(0.3, 0.52, 0.78, 0.03, 2), [0.17, 2.75, az]), '#dcdcd4'))
+    benda.push(paint(place(new CylinderGeometry(0.19, 0.19, 0.02, 22), [0.325, 2.75, az], [0, 0, Math.PI / 2]), '#4a4f5c'))
+  }
+  for (const z of [0.35, panjang - 0.3]) benda.push(paint(place(new CylinderGeometry(0.055, 0.055, 5, 10), [0.08, 2.5, z]), '#a9b0ba'))
+  // Poster bekas tempelan.
+  for (let i = 0; i < 9; i++) {
+    const z = 2.7 + (i % 5) * 0.52 + rng.range(-0.04, 0.04) + (i > 4 ? 2.4 : 0)
+    cat.push(paint(place(new BoxGeometry(0.012, 0.56, 0.4), [0.052, 1.6 + rng.range(-0.05, 0.05), z], [rng.range(-0.05, 0.05), 0, 0]), rng.pick(['#e8b53a', '#d9563a', '#e9e2cf', '#4f9fc4', '#7fb356'])))
+  }
+  return [
+    { geo: merge(cat), mat: 'plester' },
+    { geo: merge(benda), mat: 'plastik' },
+    { geo: merge(nyala), mat: 'nyala' },
+  ]
+}
+
 /** Tiang listrik dengan kabel semrawut, plus lampu jalan. */
 export function tiangListrik(): Part[] {
   const beton: BufferGeometry[] = []

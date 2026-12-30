@@ -10,6 +10,11 @@ export const masukan = {
   tapAksi: false,
 }
 
+export function lepasSemua() {
+  masukan.jx = masukan.jy = 0
+  masukan.tahanAksi = masukan.tapAksi = false
+}
+
 /** Arah kamera mengelilingi karakter. yaw = arah pandang. */
 export const kamera = { yaw: Math.PI, tunduk: KAMERA.tunduk.awal as number, terakhirDigeser: -10 }
 

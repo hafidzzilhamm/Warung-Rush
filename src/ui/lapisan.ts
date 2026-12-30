@@ -1,10 +1,19 @@
 import { Vector3, type Camera } from 'three'
+import { HARI } from '../config'
 import { dunia } from '../store/game'
 
 /** Elemen HTML yang ditempel ke dunia 3D. Diperbarui langsung tiap frame tanpa render React. */
 export const gelembung = new Map<number, HTMLElement>()
 export const barSabar = new Set<{ id: number; el: HTMLElement }>()
 export const cincinAksi: { el: SVGCircleElement | null } = { el: null }
+
+export const jamHari: { teks: HTMLElement | null; isi: HTMLElement | null } = { teks: null, isi: null }
+
+/** Waktu simulasi jadi jam dinding, dibulatkan ke 10 menit. */
+function jamDinding(waktu: number) {
+  const menit = Math.floor((HARI.jamBuka + Math.min(1, waktu / HARI.durasi) * (HARI.jamTutup - HARI.jamBuka)) * 6) * 10
+  return `${Math.floor(menit / 60)}.${String(menit % 60).padStart(2, '0')}`
+}
 
 export interface Melayang {
   el: HTMLElement
@@ -49,6 +58,11 @@ export function perbaruiLapisan(camera: Camera, w: number, h: number) {
     el.style.backgroundColor = warnaSabar(s)
   }
   if (cincinAksi.el) cincinAksi.el.style.strokeDashoffset = String(101 - sim.proses * 101)
+  if (jamHari.teks) {
+    const teks = sim.fase === 'buka' ? jamDinding(sim.waktu) : 'Tutup'
+    if (jamHari.teks.textContent !== teks) jamHari.teks.textContent = teks
+  }
+  if (jamHari.isi) jamHari.isi.style.transform = `scaleX(${Math.min(1, sim.waktu / HARI.durasi).toFixed(3)})`
   const kini = performance.now()
   for (const m of melayang) {
     const u = (kini - m.lahir) / 1500

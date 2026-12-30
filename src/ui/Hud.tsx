@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { PEMAIN, type MenuId } from '../config'
+import type { MenuId } from '../config'
 import { masukan } from '../game/masukan'
 import { infoMenu } from '../game/sim'
 import { buangIsiNampan, dengarKejadian, useGame, type TampilPelanggan } from '../store/game'
-import { barSabar, cincinAksi, gelembung, melayang, type Melayang } from './lapisan'
+import { rupiah } from './rupiah'
+import { barSabar, cincinAksi, jamHari, gelembung, melayang, type Melayang } from './lapisan'
 
-const rupiah = new Intl.NumberFormat('id-ID')
 
 function Ikon({ menu, className = '', redup = false }: { menu: MenuId; className?: string; redup?: boolean }) {
   const src = useGame((s) => s.ikon[menu])
@@ -125,16 +125,17 @@ function TombolAksi() {
 }
 
 function Nampan() {
+  const muat = useGame((s) => s.muatNampan)
   const isi = useGame((s) => s.nampan)
   if (!isi.length) return null
   return (
-    <div className="absolute right-4 bottom-[calc(env(safe-area-inset-bottom)+166px)] flex items-center gap-2 rounded-2xl bg-malam/75 p-1.5">
+    <div className="absolute right-4 bottom-[calc(env(safe-area-inset-bottom)+166px)] flex items-center gap-1.5 rounded-2xl bg-malam/75 p-1.5">
       <button type="button" onClick={buangIsiNampan} aria-label="Kosongkan nampan" className="pointer-events-auto grid size-12 place-items-center rounded-xl bg-krem/15 active:bg-krem/35">
         <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" />
         </svg>
       </button>
-      {Array.from({ length: PEMAIN.muatNampan }, (_, i) => (
+      {Array.from({ length: muat }, (_, i) => (
         <div key={i} className="grid size-11 place-items-center rounded-lg bg-krem/12">
           {isi[i] && <Ikon menu={isi[i]} className="size-11" />}
         </div>
@@ -152,8 +153,8 @@ function TeksMelayang() {
     () =>
       dengarKejadian((k) => {
         const teks =
-          k.jenis === 'bayar' ? [`+Rp${rupiah.format(k.jumlah)}`, '#ffd84a'] : k.jenis === 'tip' ? [`Tip Rp${rupiah.format(k.jumlah)}`, '#7dffa6'] : k.jenis === 'kembalian' ? [`-Rp${rupiah.format(k.jumlah)}`, '#ff8a7a'] : k.jenis === 'matang' ? ['Matang!', '#fff1d6'] : k.jenis === 'kabur' ? ['Kelamaan!', '#ff8a7a'] : null
-        if (!teks || k.jenis === 'aksi') return
+          k.jenis === 'bayar' ? [`+${rupiah(k.jumlah)}`, '#ffd84a'] : k.jenis === 'tip' ? [`Tip ${rupiah(k.jumlah)}`, '#7dffa6'] : k.jenis === 'kembalian' ? [`-${rupiah(k.jumlah)}`, '#ff8a7a'] : k.jenis === 'matang' ? ['Matang!', '#fff1d6'] : k.jenis === 'kabur' ? ['Kelamaan!', '#ff8a7a'] : null
+        if (!teks || !('pos' in k)) return
         const id = nomorTeks++
         // Kembalian dan "Kelamaan!" muncul bersamaan, jadi tingginya dibedakan.
         setDaftar((d) => [...d, { id, teks: teks[0]!, warna: teks[1]!, x: k.pos.x, y: k.jenis === 'kembalian' ? 1.45 : 1.8, z: k.pos.z }])
@@ -190,6 +191,51 @@ function Bintang() {
   )
 }
 
+/** Hari keberapa, jam berapa, dan sisa waktu sampai tutup. */
+function Jam() {
+  const hari = useGame((s) => s.hari)
+  const jam = useRef<HTMLSpanElement>(null)
+  const isi = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    jamHari.teks = jam.current
+    jamHari.isi = isi.current
+    return () => {
+      jamHari.teks = jamHari.isi = null
+    }
+  }, [])
+  return (
+    <div className="rounded-2xl bg-malam/75 px-3 pt-1 pb-1.5 text-base leading-5 font-bold whitespace-nowrap tabular-nums">
+      Hari {hari} <span ref={jam} className="font-semibold text-krem/80" />
+      <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-krem/20">
+        <div ref={isi} className="h-full origin-left rounded-full bg-jingga" />
+      </div>
+    </div>
+  )
+}
+
+const KABAR = { puncak: ['Jam ramai!', 'Pembeli datang lebih cepat'], tutup: ['Warung tutup', 'Selesaikan yang masih duduk'] } as const
+
+/** Tulisan besar sekilas: hari baru, jam ramai, dan waktu tutup. */
+function Pengumuman() {
+  const hari = useGame((s) => s.hari)
+  const [kabar, setKabar] = useState<{ id: number; judul: string; isi: string } | null>(null)
+  useEffect(() => setKabar({ id: nomorTeks++, judul: `Hari ${hari}`, isi: 'Warung buka!' }), [hari])
+  useEffect(
+    () =>
+      dengarKejadian((k) => {
+        if (k.jenis === 'puncak' || k.jenis === 'tutup') setKabar({ id: nomorTeks++, judul: KABAR[k.jenis][0], isi: KABAR[k.jenis][1] })
+      }),
+    [],
+  )
+  if (!kabar) return null
+  return (
+    <div key={kabar.id} className="pengumuman absolute inset-x-0 top-[30%] z-[250] px-6 text-center" role="status">
+      <p className="font-judul text-5xl leading-none text-kuning [paint-order:stroke] [-webkit-text-stroke:9px_#0b1230]">{kabar.judul}</p>
+      <p className="mt-2 text-2xl leading-7 font-bold [paint-order:stroke] [-webkit-text-stroke:6px_#0b1230]">{kabar.isi}</p>
+    </div>
+  )
+}
+
 export function Hud() {
   const uang = useGame((s) => s.uang)
   const tujuan = useGame((s) => s.tujuan)
@@ -203,9 +249,11 @@ export function Hud() {
           <Gelembung key={p.id} p={p} />
         ))}
       <TeksMelayang />
+      <Pengumuman />
       <header className="absolute inset-x-0 top-0 z-[300] flex flex-col gap-2 p-3 pt-[max(12px,env(safe-area-inset-top))]">
-        <div className="flex items-center justify-between">
-          <p className="font-judul rounded-full bg-malam/75 px-4 py-1 text-lg text-kuning tabular-nums">Rp{rupiah.format(uang)}</p>
+        <div className="flex items-center justify-between gap-1.5">
+          <p className="font-judul rounded-full bg-malam/75 px-3 py-1 text-lg text-kuning tabular-nums">{rupiah(uang)}</p>
+          <Jam />
           <Bintang />
         </div>
         <p className="self-center rounded-xl bg-malam/75 px-3 py-1 text-center text-lg leading-6 font-semibold text-balance" role="status">

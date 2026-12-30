@@ -90,6 +90,7 @@ function buat() {
     makanan: new MeshStandardMaterial({ vertexColors: true, roughness: 0.42, normalMap: getTexture('renyah').normalMap, normalScale: new Vector2(0.25, 0.25) }),
     renyah: new MeshStandardMaterial(pbr('renyah', 0.8, { metalness: 0 })),
     plester: new MeshStandardMaterial(pbr('plester', 0.8, { metalness: 0 })),
+    tegel: new MeshStandardMaterial(pbr('tegel', 0.8, { metalness: 0 })),
     aspal: buatAspal(),
     /** Semua yang benar-benar menyala. Warnanya dari vertex color dan boleh lebih dari 1 (HDR). */
     nyala: new MeshBasicMaterial({ vertexColors: true }),

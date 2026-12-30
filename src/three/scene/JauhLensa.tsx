@@ -1,0 +1,25 @@
+import { useFrame } from '@react-three/fiber'
+import { useRef, type ReactNode } from 'react'
+import type { Group } from 'three'
+import { TENDA } from '../../game/peta'
+import { dunia } from '../../store/game'
+import type { V3 } from '../geometry/helpers'
+
+/** Benda yang hilang sementara waktu kamera terlalu dekat, supaya tidak menutupi layar. */
+export function JauhLensa({ pos, radius, children }: { pos: V3; radius: number; children: ReactNode }) {
+  const ref = useRef<Group>(null)
+  useFrame(({ camera: { position: c } }) => {
+    ref.current!.visible = Math.hypot(c.x - pos[0], c.y - pos[1], c.z - pos[2]) > radius
+  })
+  return <group ref={ref}>{children}</group>
+}
+
+/** Papan di muka warung: disembunyikan waktu kamera di luar tapi pemainnya di dalam. */
+export function MukaWarung({ children }: { children: ReactNode }) {
+  const ref = useRef<Group>(null)
+  useFrame(({ camera }) => {
+    const z = camera.position.z - TENDA.zJalan
+    ref.current!.visible = !(z < 0.9 && z > -4.5 && dunia.sim.pemain.pos.z > TENDA.zJalan - 0.3)
+  })
+  return <group ref={ref}>{children}</group>
+}

@@ -100,7 +100,7 @@ function wajah(t: Tampang) {
  * dan disembunyikan ke dalam kepala di bawahnya.
  */
 function helm(garis: (depan: number, sisi: number, azim: number) => number, tebal: number, helai: number, warna: Color, bentuk?: (v: Vector3, a: number) => void) {
-  const g = ball(1, 48, 34)
+  const g = ball(1, 42, 26)
   deform(g, (v) => {
     const h = Math.hypot(v.x, v.z) || 1e-6
     const depan = v.z / h
@@ -239,7 +239,7 @@ function rambut(t: Tampang): Part[] {
         v.z *= 1.07
         v.y += v.z * 0.12 * smoothstep(0.1, 0.2, v.y)
       })
-      parts.push({ geo: paint(uv(place(peci, [0, 0, 0], [-0.08, 0, 0]), 4, 1), '#1d1c24'), mat: 'kain' })
+      parts.push({ geo: paint(uv(place(peci, [0, 0, 0], [-0.08, 0, 0]), 4, 1), t.celemek ? t.aksen : '#1d1c24'), mat: 'kain' })
       break
     }
     case 'topi': {
@@ -367,11 +367,11 @@ function mata(): Part[] {
   const g = []
   for (const s of [-1, 1]) {
     const yaw = s * 0.36
-    g.push(paint(place(ball(1, 20, 16), diKepala(yaw, 0.02, 0.985), [0, yaw, 0], [0.029, 0.041, 0.017]), '#140c0a'))
+    g.push(paint(place(ball(1, 14, 10), diKepala(yaw, 0.02, 0.985), [0, yaw, 0], [0.029, 0.041, 0.017]), '#140c0a'))
     // Iris cokelat di separuh bawah, lalu dua titik kilau.
-    g.push(paint(place(ball(1, 16, 12), diKepala(yaw, -0.025, 1.022), [0, yaw, 0], [0.019, 0.021, 0.009]), '#5a2c14'))
-    g.push(paint(place(ball(0.0095, 10, 8), diKepala(yaw - 0.035, 0.085, 1.05)), '#ffffff'))
-    g.push(paint(place(ball(0.005, 8, 6), diKepala(yaw + 0.045, -0.05, 1.055)), '#ffffff'))
+    g.push(paint(place(ball(1, 12, 8), diKepala(yaw, -0.025, 1.022), [0, yaw, 0], [0.019, 0.021, 0.009]), '#5a2c14'))
+    g.push(paint(place(ball(0.0095, 7, 5), diKepala(yaw - 0.035, 0.085, 1.05)), '#ffffff'))
+    g.push(paint(place(ball(0.005, 6, 4), diKepala(yaw + 0.045, -0.05, 1.055)), '#ffffff'))
   }
   return [{ geo: merge(g), mat: 'kilap' }]
 }

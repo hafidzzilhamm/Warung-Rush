@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
 import { MeshStandardMaterial } from 'three'
-import { MEJA_AWAL } from '../../config'
-import { KASIR, KURSI, MEJA, MEJA_MAKAN, TENDA } from '../../game/peta'
+import { GAS, KASIR, KURSI, MEJA, MEJA_MAKAN, TENDA, TUMPUKAN_KURSI } from '../../game/peta'
 import { useGame } from '../../store/game'
 import * as P from '../geometry/perabot'
 import * as W from '../geometry/warung'
@@ -10,21 +9,29 @@ import { getTexture } from '../textures'
 import { bidangTeks } from '../textures/papanTeks'
 import { getTeksturSpanduk } from '../textures/spanduk'
 import { Instances, ModelInstances, type Titik } from './Instances'
+import { JauhLensa, MukaWarung } from './JauhLensa'
 import { Model } from './Model'
 
 const WARNA_HIAS = ['#ff9a1f', '#ff1f4a', '#12b4ff', '#35ff2a']
-const WARNA_KURSI = ['#e2382b', '#2f7fe0', '#27a567', '#e2382b']
+const WARNA_KURSI = ['#e2382b', '#2f7fe0', '#27a567', '#e2382b', '#2f7fe0', '#27a567']
 const LAMPU: Titik[] = [-3.4, 0.1, 3.6].flatMap((x) => [-1.7, 1.6].map((z): Titik => ({ pos: [x, 3.02 + (z > 0 ? 0.36 : 0), z] })))
 
-const meja = MEJA.slice(0, MEJA_AWAL)
-const TITIK_MEJA = meja.map((m): Titik => ({ pos: [m.x, 0, m.z] }))
-const TITIK_NOMOR = meja.map((m): Titik => ({ pos: [m.x, MEJA_MAKAN.tinggi, m.z - 0.25] }))
-const TITIK_KURSI: Titik[] = [
-  ...meja.flatMap((m, i) => KURSI.map((k): Titik => ({ pos: [m.x + k.dx, 0, m.z], warna: WARNA_KURSI[i]! }))),
-  // Tumpukan kursi cadangan di pojok, dipakai kalau mejanya nambah.
-  ...[0, 1, 2, 3].map((i): Titik => ({ pos: [-4.55, i * 0.055, 1.6], rot: [0, i * 0.12, 0], warna: WARNA_KURSI[i]! })),
-  ...[0, 1, 2].map((i): Titik => ({ pos: [-4.5, i * 0.055, 2.15], rot: [0, 0.5 + i * 0.14, 0], warna: WARNA_KURSI[i + 1]! })),
-]
+/** Meja di luar tenda punya lantai dan payung sendiri. */
+const diLuar = (m: { x: number }) => Math.abs(m.x) > TENDA.x
+
+const titikMeja = (jumlah: number) => {
+  const meja = MEJA.slice(0, jumlah)
+  return {
+    meja: meja.map((m): Titik => ({ pos: [m.x, 0.02, m.z] })),
+    nomor: meja.map((m): Titik => ({ pos: [m.x, MEJA_MAKAN.tinggi + 0.02, m.z - 0.25] })),
+    bumbu: meja.map((m): Titik => ({ pos: [m.x + 0.02, MEJA_MAKAN.tinggi + 0.02, m.z + 0.24], skala: 0.8 })),
+    kursi: [
+      ...meja.flatMap((m, i) => KURSI.map((k): Titik => ({ pos: [m.x + k.dx, 0.02, m.z], warna: WARNA_KURSI[i]! }))),
+      // Tumpukan kursi cadangan di pojok. Jaraknya cukup supaya kakinya tidak saling tembus.
+      ...TUMPUKAN_KURSI.flatMap((p, t) => Array.from({ length: 4 - t }, (_, i): Titik => ({ pos: [p.x, 0.02 + i * 0.125, p.z], rot: [0, t * 0.4, 0], warna: WARNA_KURSI[t]! }))),
+    ],
+  }
+}
 
 function Spanduk() {
   const geo = useMemo(() => W.kainSpanduk(5.4, 0.86), [])
@@ -35,14 +42,17 @@ function Spanduk() {
   }, [])
   const y = TENDA.tinggi - 0.36
   return (
-    <>
+    <MukaWarung>
       <mesh position={[-0.2, y, TENDA.zJalan - 0.14]} rotation-y={Math.PI} geometry={geo} material={mat} />
       <mesh position={[-0.2, y, TENDA.zJalan - 0.02]} geometry={geo} material={mat} />
-    </>
+    </MukaWarung>
   )
 }
 
 export function Warung() {
+  const jumlah = useGame((s) => s.jumlahMeja)
+  const titik = useMemo(() => titikMeja(jumlah), [jumlah])
+  const meja = MEJA.slice(0, jumlah)
   const g = useMemo(() => {
     const hias = W.kabelLampuHias()
     return {
@@ -53,7 +63,7 @@ export function Warung() {
       bohlamKecil: W.bohlamKecil(),
       meja: P.mejaMakan(),
       nomor: P.dudukanNomor(),
-      angka: meja.map((_, i) => bidangTeks(String(i + 1), 0.13, 0.11)),
+      angka: MEJA.map((_, i) => bidangTeks(String(i + 1), 0.13, 0.11)),
       kursi: W.kursi(),
       kasir: P.konterKasir(),
       mesin: P.mesinKasir(),
@@ -64,6 +74,8 @@ export function Warung() {
       gas: W.gasMelon(),
       bumbu: W.bumbu(),
       lantai: P.lantai(10.9, 9.4),
+      lantaiLuar: P.lantai(2.5, 2.6),
+      payung: W.payung(),
     }
   }, [])
   return (
@@ -73,17 +85,21 @@ export function Warung() {
       <Spanduk />
       <Model parts={g.kabelHias} cast={false} />
       <Instances geo={g.bohlamKecil} mat="nyala" titik={g.titikHias} />
-      <ModelInstances parts={g.lampu} titik={LAMPU} />
+      {LAMPU.map((l) => (
+        <JauhLensa key={l.pos.join()} pos={l.pos} radius={1.5}>
+          <Model parts={g.lampu} position={l.pos} cast={false} />
+        </JauhLensa>
+      ))}
 
-      <ModelInstances parts={g.meja} titik={TITIK_MEJA} cast />
-      <ModelInstances parts={g.nomor} titik={TITIK_NOMOR} />
+      <ModelInstances parts={g.meja} titik={titik.meja} cast />
+      <ModelInstances parts={g.nomor} titik={titik.nomor} />
       {meja.map((m, i) => (
-        <group key={i} position={[m.x, MEJA_MAKAN.tinggi, m.z - 0.25]}>
+        <group key={i} position={[m.x, MEJA_MAKAN.tinggi + 0.02, m.z - 0.25]}>
           <Model parts={[{ geo: g.angka[i]!, mat: 'papanTeks' }]} position={[0, 0.076, 0.021]} rotation={[-0.14, 0, 0]} cast={false} />
           <Model parts={[{ geo: g.angka[i]!, mat: 'papanTeks' }]} position={[0, 0.076, -0.021]} rotation={[0.14, Math.PI, 0]} cast={false} />
         </group>
       ))}
-      <Instances geo={g.kursi} mat="plastik" titik={TITIK_KURSI} cast />
+      <Instances geo={g.kursi} mat="plastik" titik={titik.kursi} cast />
 
       <group position={[KASIR.x, 0, KASIR.z]}>
         <Model parts={g.kasir} />
@@ -93,8 +109,16 @@ export function Warung() {
         <Model parts={g.stoples} position={[0.55, KASIR.tinggi, 0]} />
       </group>
       <Instances geo={g.kerupuk} mat="makanan" titik={g.isiStoples} />
-      <Model parts={g.gas} position={[-4.75, 0, 2.75]} />
-      <ModelInstances parts={g.bumbu} titik={meja.map((m): Titik => ({ pos: [m.x + 0.02, MEJA_MAKAN.tinggi, m.z + 0.24], skala: 0.8 }))} />
+      <Model parts={g.gas} position={[GAS.x, 0, GAS.z]} />
+      <ModelInstances parts={g.bumbu} titik={titik.bumbu} />
+      {meja.filter(diLuar).map((m) => (
+        <group key={m.x} position={[m.x, 0, m.z]}>
+          <Model parts={g.lantaiLuar} position={[0, 0.016, 0]} cast={false} />
+          <JauhLensa pos={[m.x, 2.4, m.z]} radius={2.6}>
+            <Model parts={g.payung} />
+          </JauhLensa>
+        </group>
+      ))}
 
       <SajianMeja />
     </>
@@ -109,11 +133,11 @@ function SajianMeja() {
   return (
     <>
       {sajian.map((s) => (
-        <Model key={s.kunci} parts={getMakanan(s.menu)} position={s.pos} rotation={[0, s.pos[0], 0]} />
+        <Model key={s.kunci} parts={getMakanan(s.menu)} position={s.pos} rotation={[0, s.pos[0], 0]} scale={s.skala} />
       ))}
       {kotor.map((id) => {
         const m = MEJA[id >> 1]!
-        return <Model key={id} parts={piring} position={[m.x + Math.sign(KURSI[id % 2]!.dx) * 0.26, MEJA_MAKAN.tinggi, m.z]} rotation={[0, id * 1.7, 0]} />
+        return <Model key={id} parts={piring} position={[m.x + Math.sign(KURSI[id % 2]!.dx) * 0.26, MEJA_MAKAN.tinggi + 0.02, m.z]} rotation={[0, id * 1.7, 0]} />
       })}
     </>
   )

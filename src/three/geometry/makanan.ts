@@ -1,4 +1,4 @@
-import { CapsuleGeometry, Color, CylinderGeometry, IcosahedronGeometry, PlaneGeometry, TorusGeometry } from 'three'
+import { type BufferGeometry, CapsuleGeometry, Color, CylinderGeometry, IcosahedronGeometry, PlaneGeometry, TorusGeometry } from 'three'
 import type { MenuId } from '../../config'
 import { SEED } from '../../config'
 import { createNoise, lerp, smoothstep } from '../../lib/noise'
@@ -247,9 +247,12 @@ function gorengan(): Part[] {
   ]
 }
 
-function esTeh(): Part[] {
+const T_GELAS = 0.205
+
+/** Gelas es dengan sedotan. Warna isinya dari bawah (pekat) ke atas. */
+function gelasEs(bawah: string, atas: string, sedot: string, hiasan: BufferGeometry[] = []): Part[] {
   const rng = createRng(SEED + 104)
-  const T = 0.205
+  const T = T_GELAS
   // Gelas bertebal: dinding luar, bibir, lalu dinding dalam.
   const gelas = lathe(
     [
@@ -279,14 +282,14 @@ function esTeh(): Part[] {
     36,
   )
   // Endapan teh di bawah lebih pekat.
-  paintBy(teh, (_x, y, _z, out) => campur(out, '#6b1c02', '#c94f06', smoothstep(0.02, 0.165, y)))
+  paintBy(teh, (_x, y, _z, out) => campur(out, bawah, atas, smoothstep(0.02, 0.165, y)))
   const es = [
     place(box(0.036, 0.034, 0.034, 0.007), [0.012, 0.168, 0.014], [0.4, 0.5, 0.3]),
     place(box(0.034, 0.034, 0.036, 0.007), [-0.019, 0.172, 0.006], [-0.3, 1.1, 0.5]),
     place(box(0.034, 0.032, 0.034, 0.007), [0.006, 0.17, -0.022], [0.7, 0.2, -0.4]),
   ]
   const sedotan = paintBy(tube([[-0.016, 0.03, 0.012], [0.012, 0.15, -0.006], [0.028, 0.226, -0.016], [0.046, 0.252, -0.022], [0.078, 0.262, -0.03]], 0.0052, 48, 10), (_x, y, _z, out) =>
-    out.set((y * 46) % 1 > 0.5 ? '#ffffff' : '#e5322b'),
+    out.set((y * 46) % 1 > 0.5 ? '#ffffff' : sedot),
   )
   // Embun di luar gelas.
   const embun = []
@@ -301,6 +304,34 @@ function esTeh(): Part[] {
     { geo: merge([...es, ...embun]), mat: 'es' },
     { geo: sedotan, mat: 'plastik' },
     { geo: gelas, mat: 'kaca' },
+    ...(hiasan.length ? [{ geo: merge(hiasan), mat: 'makanan' as const }] : []),
+  ]
+}
+
+const esTeh = () => gelasEs('#6b1c02', '#c94f06', '#e5322b')
+const esJeruk = () => gelasEs('#e05a00', '#ffa81f', '#2f9e4f', irisan([-0.052, T_GELAS + 0.004, 0.004], [0.1, 0, 1.35], '#ff8a14', '#ffc04a', 0.03))
+
+/** Bakso kuah di mangkuk jago: kuah bening, bakso, mie kuning, dan sawi. */
+function bakso(): Part[] {
+  const rng = createRng(SEED + 106)
+  const mangkuk = paintBy(
+    uv(lathe([[0, 0.006], [0.045, 0.006], [0.05, 0], [0.056, 0.004], [0.06, 0.014], [0.1, 0.034], [0.128, 0.072], [0.134, 0.098], [0.1355, 0.101], [0.131, 0.1015], [0.124, 0.074], [0.096, 0.04], [0, 0.02]], 52), 2),
+    (x, y, z, out) => out.set(y > 0.092 ? '#c5281c' : Math.sin(Math.atan2(x, z) * 9) > 0.55 && y > 0.045 && y < 0.075 ? '#2f8f4f' : '#fbf6ea'),
+  )
+  const kuah = paint(place(lathe([[0.129, 0], [0.06, 0.0005], [0, 0]], 44), [0, 0.084, 0]), '#c8792a')
+  const isi = [...helaiMie(rng, 12, 0.082, 0.014, 0.078)]
+  const letak: [number, number, number][] = [[-0.03, 0.03, 0.034], [0.05, 0.035, 0.031], [0.012, -0.045, 0.036], [-0.066, -0.028, 0.028]]
+  for (const [x, z, r] of letak) isi.push(paintBy(place(ball(r, 20, 14), [x, 0.09, z]), (_x, y, _z, out) => campur(out, '#8f6a52', '#c39a7e', smoothstep(0.075, 0.12, y))))
+  isi.push(sawi(rng, [0.075, 0.094, -0.03], [0.2, 0.9, 0.2]), sawi(rng, [-0.02, 0.096, 0.082], [0.1, 0.1, 0.1]))
+  for (let i = 0; i < 14; i++) {
+    const a = rng.next() * 6.28
+    const d = rng.range(0.02, 0.105)
+    isi.push(paint(place(box(0.009, 0.004, 0.009, 0.0015, 1), [Math.cos(a) * d, 0.0875, Math.sin(a) * d], [0, a, 0]), rng.pick(['#58a838', '#6fbb45', '#d6281c'])))
+  }
+  return [
+    { geo: mangkuk, mat: 'keramik' },
+    { geo: kuah, mat: 'kilap' },
+    { geo: merge(isi), mat: 'makanan' },
   ]
 }
 
@@ -369,7 +400,7 @@ function kopi(): Part[] {
   ]
 }
 
-const RESEP: Record<MenuId, () => Part[]> = { nasiGoreng, mieGoreng, gorengan, esTeh, kopi }
+const RESEP: Record<MenuId, () => Part[]> = { nasiGoreng, mieGoreng, gorengan, esTeh, kopi, bakso, esJeruk }
 const cache = new Map<MenuId, Part[]>()
 
 /** Model makanan dibuat sekali, lalu dipakai di meja, nampan, dan tangan pembeli. */

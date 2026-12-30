@@ -5,8 +5,8 @@ import { MENU } from '../../config'
 const KIRI = [...MENU.map((m) => m.nama), 'KASIR']
 const KANAN = ['1', '2', '3', '4', '5', '6']
 const W = 768
-const H = 576
-const BARIS = 6
+const BARIS = KIRI.length
+const H = 96 * BARIS
 const LEBAR_KIRI = 576
 
 let cache: CanvasTexture | undefined

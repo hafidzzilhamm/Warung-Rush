@@ -8,6 +8,9 @@ import { butirNasi, helaiMie, kerupuk } from './makanan'
 
 const noise = createNoise(SEED + 60)
 
+/** Seberapa dalam terpal melendut di z tertentu, supaya bambunya selalu di bawah kain. */
+const lendut = (z: number) => 0.17 * Math.sin(Math.min(1, ((z - TENDA.zJalan) / (TENDA.zDapur + 0.3 - TENDA.zJalan)) * 1.15) * Math.PI)
+
 const TERPAL = { tinggi: TENDA.tinggi, zJalan: TENDA.zJalan, zDapur: TENDA.zDapur + 0.3, lebar: TENDA.x * 2 + 0.3 }
 /** Tinggi terpal di atas titik z tertentu. */
 export const tinggiTerpal = (z: number) => TERPAL.tinggi + ((z - TERPAL.zJalan) / (TERPAL.zDapur - TERPAL.zJalan)) * 0.85
@@ -72,9 +75,9 @@ export function terpal(): Part[] {
     g.rotateX(pitch).rotateY(yaw).translate(...from)
     bambu.push(g)
   }
-  for (const p of POS_TENDA) batang([p.x, 0, p.z], [p.x, tinggiTerpal(p.z) - 0.03, p.z], 0.042)
-  for (const x of [-5, -1.65, 1.85, 5]) batang([x, tinggi - 0.05, zJalan], [x, tinggi + 0.78, zDapur], 0.028)
-  for (const z of [zJalan + 0.1, 0.4, zDapur - 0.15]) batang([-lebar / 2, tinggiTerpal(z) - 0.07, z], [lebar / 2, tinggiTerpal(z) - 0.07, z], 0.03)
+  for (const p of POS_TENDA) batang([p.x, 0, p.z], [p.x, tinggiTerpal(p.z) - 0.12, p.z], 0.042)
+  for (const x of [-5, -1.65, 1.85, 5]) batang([x, tinggi - 0.13, zJalan], [x, tinggi + 0.71, zDapur], 0.028)
+  for (const z of [zJalan + 0.1, 0.4, zDapur - 0.15]) batang([-lebar / 2, tinggiTerpal(z) - 0.1 - lendut(z), z], [lebar / 2, tinggiTerpal(z) - 0.1 - lendut(z), z], 0.03)
   return [
     { geo, mat: 'terpal' },
     { geo: merge(bambu), mat: 'kayu' },
@@ -225,6 +228,80 @@ export function isiWajan(menu: 'nasiGoreng' | 'mieGoreng'): Part[] {
   const isi = menu === 'nasiGoreng' ? [paint(alas, '#c97a28'), ...butirNasi(rng, 190, 0.17, 0.062, 0.043, 1.9)] : [paint(alas, '#a85a1c'), ...helaiMie(rng, 34, 0.18, 0.055, 0.046)]
   return [{ geo: merge(isi), mat: 'makanan' }]
 }
+
+/** Panci bakso. Isinya terpisah, sama seperti wajan. */
+export function panci(): Part[] {
+  const badan = paint(uv(lathe([[0, 0], [0.19, 0], [0.205, 0.015], [0.21, 0.24], [0.222, 0.25], [0.205, 0.252], [0.198, 0.02], [0, 0.014]], 44), 3, 1), '#e6e6e6')
+  const kuping = [-1, 1].map((s) => paint(tube([[s * 0.205, 0.2, -0.05], [s * 0.255, 0.205, -0.04], [s * 0.255, 0.205, 0.04], [s * 0.205, 0.2, 0.05]], 0.009, 14, 6), '#c9c9c9'))
+  return [{ geo: merge([badan, ...kuping]), mat: 'logam' }]
+}
+
+export function isiPanci(): Part[] {
+  const rng = createRng(SEED + 131)
+  const bola: BufferGeometry[] = []
+  for (let i = 0; i < 13; i++) {
+    const a = i * 2.4
+    const d = 0.045 * Math.sqrt(i)
+    bola.push(paint(place(ball(rng.range(0.03, 0.038), 14, 10), [Math.cos(a) * d, 0.19 + rng.range(-0.006, 0.006), Math.sin(a) * d]), '#b98f74'))
+  }
+  return [
+    { geo: paint(place(lathe([[0.2, 0], [0.1, 0.001], [0, 0]], 40), [0, 0.188, 0]), '#b9702a'), mat: 'kilap' },
+    { geo: merge(bola), mat: 'makanan' },
+  ]
+}
+
+/** Teko es jeruk dan jeruk segar di piring. */
+export function tekoJeruk(): Part[] {
+  const isi = paintBy(place(lathe([[0, 0], [0.08, 0], [0.095, 0.1], [0.088, 0.19], [0, 0.19]], 30), [0, 0.012, 0]), (_x, y, _z, out) => out.set('#e86400').lerp(new Color('#ffab24'), smoothstep(0, 0.2, y)))
+  const kaca = lathe([[0, 0], [0.09, 0], [0.106, 0.1], [0.094, 0.21], [0.088, 0.25], [0.1, 0.285]], 34)
+  const gagang = paint(tube([[0.092, 0.24, 0], [0.16, 0.235, 0], [0.175, 0.14, 0], [0.105, 0.075, 0]], 0.012, 18, 8), '#2f9e4f')
+  const alas = paint(place(lathe([[0, 0.004], [0.11, 0.004], [0.135, 0.02], [0.137, 0.024], [0.1, 0.012], [0, 0.011]], 32), [-0.27, 0, 0.06]), '#fbf6ea')
+  const jeruk: BufferGeometry[] = []
+  for (const [x, y, z] of [[-0.31, 0.055, 0.03], [-0.225, 0.055, 0.045], [-0.275, 0.055, 0.115], [-0.27, 0.122, 0.062]] as V3[]) {
+    jeruk.push(paint(place(ball(0.045, 18, 13), [x, y, z]), '#ff8a14'), paint(place(ball(0.006, 6, 5), [x, y + 0.044, z]), '#2f7a24'))
+  }
+  return [
+    { geo: isi, mat: 'cairan' },
+    { geo: merge([gagang, alas]), mat: 'plastik' },
+    { geo: merge(jeruk), mat: 'makanan' },
+    { geo: kaca, mat: 'kaca' },
+  ]
+}
+
+/** Payung warung untuk meja di luar tenda, lengkap dengan lampion di tiangnya. */
+export function payung(): Part[] {
+  const N = 8
+  const pos: number[] = []
+  const col: number[] = []
+  const a = new Color('#c8321f')
+  const b = new Color('#f1e4c4')
+  const titik = (k: number, r: number, y: number): V3 => [Math.sin((k / N) * Math.PI * 2) * r, y, Math.cos((k / N) * Math.PI * 2) * r]
+  for (let i = 0; i < N; i++) {
+    const c = i % 2 ? a : b
+    const p = titik(i, 0, 2.72)
+    const [q1, q2] = [titik(i, 0.62, 2.55), titik(i + 1, 0.62, 2.55)]
+    const [r1, r2] = [titik(i, 1.22, 2.26), titik(i + 1, 1.22, 2.26)]
+    const [s1, s2] = [titik(i, 1.23, 2.12), titik(i + 1, 1.23, 2.12)]
+    for (const v of [p, q1, q2, q1, r1, q2, q2, r1, r2, r1, s1, r2, r2, s1, s2]) {
+      pos.push(...v)
+      col.push(c.r, c.g, c.b)
+    }
+  }
+  const kain = new BufferGeometry()
+  kain.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3))
+  kain.setAttribute('color', new BufferAttribute(new Float32Array(col), 3))
+  kain.setAttribute('uv', new BufferAttribute(new Float32Array(pos.flatMap((v, i) => (i % 3 === 1 ? [] : [v * 2]))), 2))
+  kain.computeVertexNormals()
+  const tiang = paint(lathe([[0.024, 0], [0.024, 2.7], [0.035, 2.72], [0.02, 2.79], [0, 2.8]], 14), '#e9e2d0')
+  return [
+    { geo: kain, mat: 'terpal' },
+    { geo: tiang, mat: 'plastik' },
+    { geo: paint(place(ball(0.075, 18, 12), [0, 1.92, 0], [0, 0, 0], [1, 1.2, 1]), '#ffb765', 2.2), mat: 'nyala' },
+  ]
+}
+
+/** Papan gelap di belakang neon supaya tulisannya tidak terbaca terbalik dari sisi lain. */
+export const papanNeon = (w: number, h: number): Part[] => [{ geo: paint(box(w + 0.12, h + 0.12, 0.03, 0.02, 2), '#141824'), mat: 'plastik' }]
 
 /** Sutil, pangkalnya di titik asal supaya gampang diayun. */
 export function sutil(): Part[] {

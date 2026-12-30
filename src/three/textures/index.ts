@@ -16,6 +16,7 @@ const RESEP = {
   keramik: [N / 2, 0.8, S.keramik(SEED + 8)],
   blirik: [N / 2, 0.6, S.blirik(SEED + 9)],
   plester: [N / 2, 2, S.plester(SEED + 10)],
+  tegel: [N, 2, S.tegel(SEED + 12)],
   renyah: [N / 2, 3, S.renyah(SEED + 11)],
 } satisfies Record<string, [number, number, Shade]>
 

@@ -4,7 +4,7 @@ import type { Group } from 'three'
 import type { MenuId } from '../../config'
 import { DAPUR, STASIUN } from '../../game/peta'
 import { infoMenu } from '../../game/sim'
-import { dunia } from '../../store/game'
+import { dunia, useGame } from '../../store/game'
 import { getMakanan } from '../geometry/makanan'
 import * as P from '../geometry/perabot'
 import * as W from '../geometry/warung'
@@ -13,49 +13,66 @@ import { Model } from './Model'
 
 const Y = DAPUR.tinggi
 
-/** Kompor dengan wajan. Api, isi wajan, dan sutilnya mengikuti status tungku di simulasi. */
-function Tungku({ menu, x }: { menu: 'nasiGoreng' | 'mieGoreng'; x: number }) {
-  const g = useMemo(() => ({ kompor: W.kompor(), wajan: W.wajan(), isi: W.isiWajan(menu), sutil: W.sutil(), api: [{ geo: W.api(), mat: 'nyala' as const }] }), [menu])
+/** Kompor dengan wajan atau panci. Api, isi, sutil, dan piring yang sudah matang mengikuti tungku di simulasi. */
+function Tungku({ menu, x }: { menu: 'nasiGoreng' | 'mieGoreng' | 'bakso'; x: number }) {
+  const g = useMemo(() => {
+    const kuah = menu === 'bakso'
+    return { kompor: W.kompor(), wajan: kuah ? W.panci() : W.wajan(), isi: kuah ? W.isiPanci() : W.isiWajan(menu), sutil: kuah ? null : W.sutil(), api: [{ geo: W.api(), mat: 'nyala' as const }] }
+  }, [menu])
   const api = useRef<Group>(null)
   const wajan = useRef<Group>(null)
   const isi = useRef<Group>(null)
   const sutil = useRef<Group>(null)
+  const siap = useRef<Group>(null)
   useFrame(({ clock }) => {
     const t = clock.elapsedTime
-    const tungku = dunia.sim.tungku.find((k) => k.menu === menu)!
-    const masak = tungku.status === 'masak'
+    const tungku = dunia.sim.tungku.find((k) => k.menu === menu)
+    const masak = tungku?.masak ?? false
     api.current!.visible = masak
     api.current!.scale.set(1.35, 1.35 + Math.sin(t * 23) * 0.12 + Math.sin(t * 37) * 0.1, 1.35)
-    isi.current!.visible = tungku.status !== 'kosong'
-    // Isi wajan naik-turun kecil seolah diaduk.
-    isi.current!.position.y = masak ? Math.abs(Math.sin(t * 7)) * 0.016 : 0
-    isi.current!.rotation.y = masak ? t * 1.6 : 0
-    wajan.current!.rotation.z = masak ? Math.sin(t * 14) * 0.03 : 0
-    sutil.current!.position.set(masak ? Math.cos(t * 6) * 0.07 : 0.05, 0.07, masak ? Math.sin(t * 6) * 0.06 : 0.04)
+    // Panci bakso selalu berisi, wajan hanya waktu dipakai.
+    isi.current!.visible = masak || !g.sutil
+    isi.current!.position.y = masak ? Math.abs(Math.sin(t * 7)) * (g.sutil ? 0.016 : 0.006) : 0
+    isi.current!.rotation.y = masak ? t * (g.sutil ? 1.6 : 0.5) : 0
+    wajan.current!.rotation.z = masak ? Math.sin(t * 14) * (g.sutil ? 0.03 : 0.008) : 0
+    sutil.current?.position.set(masak ? Math.cos(t * 6) * 0.07 : 0.05, 0.07, masak ? Math.sin(t * 6) * 0.06 : 0.04)
+    siap.current!.children.forEach((c, i) => (c.visible = i < (tungku?.siap ?? 0)))
   })
   return (
-    // Diputar supaya kenop kompor menghadap pemain.
-    <group position={[x, Y, DAPUR.z - 0.02]} rotation={[0, Math.PI, 0]}>
-      <Model parts={g.kompor} />
-      <group ref={api}>
-        <Model parts={g.api} />
-      </group>
-      <group ref={wajan} position={[0, 0.142, 0]}>
-        <Model parts={g.wajan} />
-        <group ref={isi}>
-          <Model parts={g.isi} />
+    <>
+      {/* Diputar supaya kenop kompor menghadap pemain. */}
+      <group position={[x, Y, DAPUR.z - 0.02]} rotation={[0, Math.PI, 0]}>
+        <Model parts={g.kompor} />
+        <group ref={api}>
+          <Model parts={g.api} />
         </group>
-        <group ref={sutil}>
-          <Model parts={g.sutil} />
+        <group ref={wajan} position={[0, 0.142, 0]}>
+          <Model parts={g.wajan} />
+          <group ref={isi}>
+            <Model parts={g.isi} />
+          </group>
+          {g.sutil && (
+            <group ref={sutil}>
+              <Model parts={g.sutil} />
+            </group>
+          )}
         </group>
       </group>
-    </group>
+      <group ref={siap} position={[x + 0.52, Y, DAPUR.z]}>
+        {[-0.27, 0, 0.27].map((z) => (
+          <group key={z} position={[0, 0, z]}>
+            <Model parts={getMakanan(menu)} scale={0.78} />
+          </group>
+        ))}
+      </group>
+    </>
   )
 }
 
 const X = (menu: MenuId) => STASIUN.find((s) => s.menu === menu)!.x
 
 export function Dapur() {
+  const menu = useGame((s) => s.menu)
   const g = useMemo(
     () => ({
       konter: P.konterDapur(),
@@ -63,6 +80,7 @@ export function Dapur() {
       etalase: P.etalase(),
       dispenser: P.dispenserTeh(),
       termos: P.termos(),
+      teko: W.tekoJeruk(),
       bumbu: W.bumbu(),
     }),
     [],
@@ -70,12 +88,20 @@ export function Dapur() {
   return (
     <>
       <Model parts={g.konter} position={[DAPUR.x, 0, DAPUR.z]} />
-      {STASIUN.map((s, i) => (
+      {STASIUN.map((s, i) => menu.includes(s.menu) && (
         <Model key={s.menu} parts={[{ geo: g.papan[i]!, mat: 'papanTeks' }]} position={[s.x, 0.52, DAPUR.z - DAPUR.dalam / 2 - 0.012]} rotation={[0, Math.PI, 0]} cast={false} />
       ))}
       <Tungku menu="nasiGoreng" x={X('nasiGoreng')} />
       <Tungku menu="mieGoreng" x={X('mieGoreng')} />
-      <Model parts={g.bumbu} position={[-2.75, Y, DAPUR.z + 0.1]} rotation={[0, Math.PI, 0]} />
+      {menu.includes('bakso') && <Tungku menu="bakso" x={X('bakso')} />}
+      {menu.includes('esJeruk') && (
+        <group position={[X('esJeruk'), Y, DAPUR.z]}>
+          <Model parts={g.teko} position={[0.22, 0, 0.1]} />
+          <Model parts={getMakanan('esJeruk')} position={[-0.02, 0, -0.18]} scale={1.15} />
+          <Model parts={getMakanan('esJeruk')} position={[-0.24, 0, -0.16]} rotation={[0, 2, 0]} scale={1.15} />
+        </group>
+      )}
+      <Model parts={g.bumbu} position={[-1.86, Y, DAPUR.z + 0.1]} rotation={[0, Math.PI, 0]} />
 
       <group position={[X('gorengan'), Y, DAPUR.z]} rotation={[0, Math.PI, 0]}>
         <Model parts={g.etalase} />

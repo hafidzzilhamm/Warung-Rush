@@ -19,7 +19,7 @@ export interface Kotak {
 const kotak = (x: number, z: number, w: number, d: number, tinggi: number): Kotak => ({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, tinggi })
 
 /** Batas jalan kaki. */
-export const BATAS = { x0: -13.5, x1: 13.5, z0: -10.7, z1: 5 }
+export const BATAS = { x0: -13.5, x1: 13.5, z0: -9.7, z1: 5 }
 
 export const TENDA = { x: 5.2, zJalan: -4, zDapur: 4.6, tinggi: 3.5 }
 
@@ -32,13 +32,15 @@ export const ANTREAN: Titik2[] = [
   { x: 3.7, z: -5 },
 ]
 
-export const DAPUR = { x: 0, z: 3.75, lebar: 9.2, dalam: 0.86, tinggi: 0.86 }
+export const DAPUR = { x: 0, z: 3.75, lebar: 9.6, dalam: 0.86, tinggi: 0.86 }
 export const STASIUN: { menu: MenuId; x: number }[] = [
-  { menu: 'nasiGoreng', x: -3.6 },
-  { menu: 'mieGoreng', x: -1.9 },
-  { menu: 'gorengan', x: -0.2 },
-  { menu: 'esTeh', x: 1.5 },
-  { menu: 'kopi', x: 3.2 },
+  { menu: 'bakso', x: -4.08 },
+  { menu: 'nasiGoreng', x: -2.72 },
+  { menu: 'mieGoreng', x: -1.36 },
+  { menu: 'gorengan', x: 0 },
+  { menu: 'esTeh', x: 1.36 },
+  { menu: 'esJeruk', x: 2.72 },
+  { menu: 'kopi', x: 4.08 },
 ]
 /** Tempat berdiri di depan tiap stasiun. */
 export const Z_MASAK = 2.95
@@ -50,7 +52,23 @@ export const MEJA: Titik2[] = [
   { x: -3.4, z: -0.2 },
   { x: 0.1, z: -2.5 },
   { x: -3.4, z: -2.5 },
+  // Area samping, di gang kiri dan kanan tenda.
+  { x: 6.6, z: 1.2 },
+  { x: -6.6, z: -0.6 },
 ]
+
+/** Tempat nunggu karyawan yang lagi kosong. */
+export const POS_PELAYAN: Titik2[] = [
+  { x: -1.6, z: 1.3 },
+  { x: 0.7, z: 1.9 },
+]
+export const POS_KOKI: Titik2 = { x: -2, z: 2.95 }
+
+export const TUMPUKAN_KURSI: Titik2[] = [
+  { x: -4.6, z: 1.35 },
+  { x: -4.55, z: 1.85 },
+]
+export const GAS: Titik2 = { x: -5.2, z: 3.1 }
 /** Dua kursi per meja, saling berhadapan. `arah` = rotasi Y saat duduk. */
 export const KURSI = [
   { dx: -0.78, arah: Math.PI / 2 },
@@ -67,7 +85,7 @@ export const POS_TENDA: Titik2[] = [
 ]
 
 export const GEROBAK: Titik2 = { x: 8.4, z: -9.4 }
-export const TIANG_LISTRIK: Titik2[] = [-11.5, -4.2, 6.2, 14].map((x) => ({ x, z: -11.15 }))
+export const TIANG_LISTRIK: Titik2[] = [-13, -5.6, 5.9, 15].map((x) => ({ x, z: -11.15 }))
 
 export const Z_TEMBOK = 5.45
 export const Z_RUKO_SEBERANG = -12.7
@@ -81,8 +99,9 @@ export const RINTANGAN_TETAP: Kotak[] = [
   { x0: X_RUKO_SEBELAH, x1: 30, z0: Z_RUKO_SEBELAH, z1: 6, tinggi: 6 },
   { x0: -30, x1: -X_RUKO_SEBELAH, z0: Z_RUKO_SEBELAH, z1: 6, tinggi: 6 },
   // Ruko dan papan neon di seberang jalan.
-  { x0: -30, x1: 30, z0: -20, z1: -11.3, tinggi: 6 },
+  { x0: -30, x1: 30, z0: -20, z1: -11, tinggi: 6 },
   kotak(GEROBAK.x, GEROBAK.z, 1.8, 1.1, 2),
+  ...[...TUMPUKAN_KURSI, GAS].map((p) => kotak(p.x, p.z, 0.26, 0.26, 0.5)),
   ...POS_TENDA.map((p) => kotak(p.x, p.z, 0.1, 0.1, 1)),
   ...TIANG_LISTRIK.map((p) => kotak(p.x, p.z, 0.26, 0.26, 1)),
 ]
