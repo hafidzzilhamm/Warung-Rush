@@ -1,11 +1,14 @@
 import '@fontsource/titan-one'
 import '@fontsource-variable/baloo-2'
 import { lazy, Suspense, useEffect } from 'react'
+import { pasangSuara } from './audio/suara'
 import { useApp } from './store/app'
 import { useGame } from './store/game'
 import { Hud } from './ui/Hud'
 import { Kendali } from './ui/Kendali'
+import { LayarCara } from './ui/LayarCara'
 import { LayarLoading } from './ui/LayarLoading'
+import { LayarMenu } from './ui/LayarMenu'
 import { LayarRekap } from './ui/LayarRekap'
 import { LayarSetelan } from './ui/LayarSetelan'
 import { LayarToko } from './ui/LayarToko'
@@ -33,7 +36,9 @@ export function App() {
   const layar = useGame((s) => s.layar)
   const tokoTerbuka = useGame((s) => s.tokoTerbuka)
   const setelan = useSetelan((s) => s.terbuka)
+  const cara = useGame((s) => s.cara !== 'tutup')
   useEffect(() => void siapkan(), [])
+  useEffect(pasangSuara, [])
   return (
     <main ref={pasangPanggung} className="panggung overflow-hidden bg-malam text-krem select-none">
       {teksturSiap && (
@@ -41,6 +46,7 @@ export function App() {
           <Dunia />
         </Suspense>
       )}
+      {siap && layar === 'menu' && !setelan && !cara && <LayarMenu />}
       {siap && layar === 'main' && (
         <>
           <Kendali />
@@ -50,6 +56,7 @@ export function App() {
       {siap && layar === 'rekap' && <LayarRekap />}
       {siap && (layar === 'toko' || tokoTerbuka) && <LayarToko />}
       {siap && setelan && <LayarSetelan />}
+      {siap && cara && <LayarCara />}
       <LayarLoading />
     </main>
   )

@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { bukaSetelan, mulaiDariAwal, useGame } from '../store/game'
+import { bukaCara, bukaSetelan, keMenu, mulaiDariAwal, useGame } from '../store/game'
 import { KEPEKAAN, PILIHAN_GRAFIS, useSetelan, type PilihanGrafis } from '../store/setelan'
 import { Lembar } from './Lembar'
 import { bisaLayarPenuh, gantiLayarPenuh } from './panggung'
@@ -62,7 +62,8 @@ export function LayarSetelan() {
   const sedangMain = useGame((g) => g.layar === 'main')
   const [penuh, setPenuh] = useState(() => document.fullscreenElement !== null)
   const geser = (arah: number) => s.ubah({ kepekaan: Math.min(KEPEKAAN.maks, Math.max(KEPEKAAN.min, Math.round((s.kepekaan + arah * KEPEKAAN.langkah) * 10) / 10)) })
-  const [yakin, setYakin] = useState(false)
+  const [yakin, setYakin] = useState<'hapus' | 'menu' | null>(null)
+  const diMenu = useGame((g) => g.layar === 'menu')
   useEffect(() => {
     const ganti = () => setPenuh(document.fullscreenElement !== null)
     document.addEventListener('fullscreenchange', ganti)
@@ -70,6 +71,10 @@ export function LayarSetelan() {
   }, [])
   return (
     <Lembar judul="Setting" tombol={sedangMain ? 'Lanjut main' : 'Selesai'} onTombol={() => bukaSetelan(false)} kepala={sedangMain && <p className="text-lg leading-6">Warungnya berhenti sebentar.</p>}>
+      <Kartu judul="Suara">
+        <Saklar label="Suara" nyala={s.suara} onUbah={(suara) => s.ubah({ suara })} />
+        {s.suara && <Saklar label="Musik" nyala={s.musik} onUbah={(musik) => s.ubah({ musik })} />}
+      </Kartu>
       <Kartu judul="Tampilan">
         <Pilihan label="Kualitas grafis" nilai={s.grafis} daftar={PILIHAN_GRAFIS.map((p) => [p, NAMA[p]] as const)} onPilih={(grafis) => s.ubah({ grafis })} />
         <p className="-mt-2 text-base leading-5">{s.grafis === 'otomatis' ? `Sekarang pakai ${NAMA[s.otomatis]}. Turun sendiri kalau HP keberatan.` : ISI[s.grafis]}</p>
@@ -98,30 +103,49 @@ export function LayarSetelan() {
         </div>
         <Saklar label="Kamera ikut berbelok" isi="Kamera berputar pelan waktu kamu jalan menyamping" nyala={s.kameraIkut} onUbah={(kameraIkut) => s.ubah({ kameraIkut })} />
       </Kartu>
-      <Kartu judul="Progres">
+      <Kartu judul="Permainan">
         {yakin ? (
           <div>
-            <p className="text-lg leading-6 font-extrabold">Hapus semua progres dan balik ke Hari 1?</p>
+            <p className="text-lg leading-6 font-extrabold">{yakin === 'hapus' ? 'Hapus semua progres dan balik ke Hari 1?' : 'Balik ke menu utama? Hari ini nanti diulang dari awal.'}</p>
             <div className="mt-3 grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => setYakin(false)} className="h-12 rounded-xl bg-malam/12 text-base font-bold">
+              <button type="button" onClick={() => setYakin(null)} className="h-12 rounded-xl bg-malam/12 text-base font-bold">
                 Nggak jadi
               </button>
               <button
                 type="button"
                 onClick={() => {
-                  mulaiDariAwal()
+                  if (yakin === 'hapus') mulaiDariAwal()
+                  else keMenu()
                   bukaSetelan(false)
                 }}
                 className="h-12 rounded-xl bg-[#b52a1c] text-base font-bold text-krem"
               >
-                Hapus progres
+                {yakin === 'hapus' ? 'Hapus progres' : 'Ke menu utama'}
               </button>
             </div>
           </div>
         ) : (
-          <button type="button" onClick={() => setYakin(true)} className="h-12 rounded-xl bg-malam/12 text-base font-bold">
-            Mulai dari awal
-          </button>
+          <>
+            <button type="button" onClick={bukaCara} className="h-12 rounded-xl bg-malam/12 text-base font-bold">
+              Cara main
+            </button>
+            {!diMenu && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (sedangMain) return setYakin('menu')
+                  keMenu()
+                  bukaSetelan(false)
+                }}
+                className="h-12 rounded-xl bg-malam/12 text-base font-bold"
+              >
+                Menu utama
+              </button>
+            )}
+            <button type="button" onClick={() => setYakin('hapus')} className="h-12 rounded-xl bg-malam/12 text-base font-bold">
+              Mulai dari awal
+            </button>
+          </>
         )}
       </Kartu>
     </Lembar>

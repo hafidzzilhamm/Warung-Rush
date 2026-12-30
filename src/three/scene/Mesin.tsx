@@ -5,14 +5,16 @@ import { KAMERA } from '../../config'
 import { arahJalan, kamera, masukan, pasangKeyboard } from '../../game/masukan'
 import { RINTANGAN_TETAP } from '../../game/peta'
 import { langkah } from '../../game/sim'
+import { perbaruiSuara } from '../../audio/suara'
 import { useApp } from '../../store/app'
-import { dunia, siarkanKejadian, sinkron, tutupHari, permainanJalan } from '../../store/game'
+import { dunia, siarkanKejadian, sinkron, tutupHari, permainanJalan, ulangiLatar, useGame } from '../../store/game'
 import { useSetelan } from '../../store/setelan'
 import { perbaruiLapisan } from '../../ui/lapisan'
 
 const LANGKAH_MAKS = 1 / 30
 const PENGHALANG = RINTANGAN_TETAP.filter((k) => k.tinggi > 3)
 const lihat = new Vector3()
+const DIAM = { x: 0, z: 0, aksi: false }
 
 /** Seberapa jauh kamera boleh mundur sebelum masuk ke dalam bangunan (0..1). */
 function ruangKamera(ax: number, az: number, bx: number, bz: number) {
@@ -36,11 +38,18 @@ export function Mesin() {
   const fokus = useRef(new Vector3(dunia.sim.pemain.pos.x, KAMERA.tinggiLihat, dunia.sim.pemain.pos.z))
   const mundur = useRef(1)
   const siap = useApp((s) => s.siap)
+  const dariMenu = useRef(true)
 
   useEffect(pasangKeyboard, [])
 
-  useFrame((_, delta) => {
+  useFrame(({ clock }, delta) => {
     const dt = Math.min(delta, 0.1)
+    const diMenu = useGame.getState().layar === 'menu'
+    if (siap && diMenu) {
+      // Latar layar judul: warungnya dijalankan karyawan.
+      for (let i = 0; i < 3; i++) langkah(dunia.sim, dt / 3, DIAM)
+      if (dunia.sim.fase === 'selesai') ulangiLatar()
+    }
     const { sim } = dunia
     const arah = arahJalan()
 
@@ -55,6 +64,7 @@ export function Mesin() {
     }
     sinkron()
     siarkanKejadian()
+    perbaruiSuara(dt)
 
     if (camera instanceof PerspectiveCamera) {
       if (camera.fov !== KAMERA.fov) {
@@ -63,7 +73,21 @@ export function Mesin() {
         camera.far = 60
         camera.updateProjectionMatrix()
       }
+      if (diMenu) {
+        // Melayang pelan di seberang jalan. Titik lihatnya digeser supaya warungnya di kanan, judulnya di kiri.
+        const t = clock.elapsedTime * 0.12
+        camera.position.set(-1.2 + Math.sin(t) * 1.7, 2.35 + Math.sin(t * 1.7) * 0.22, -9.4)
+        camera.lookAt(lihat.set(2.5 + Math.sin(t) * 0.5, 1.45, 0))
+        camera.updateMatrixWorld()
+        dariMenu.current = true
+        return
+      }
       const { pos } = sim.pemain
+      if (dariMenu.current) {
+        dariMenu.current = false
+        fokus.current.set(pos.x, KAMERA.tinggiLihat, pos.z)
+        kamera.yaw = sim.pemain.arah
+      }
       const f = fokus.current
       f.x = MathUtils.damp(f.x, pos.x, 14, dt)
       f.z = MathUtils.damp(f.z, pos.z, 14, dt)

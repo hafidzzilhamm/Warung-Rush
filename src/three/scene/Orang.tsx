@@ -7,10 +7,11 @@ import { getMakanan } from '../geometry/makanan'
 import { nampan } from '../geometry/warung'
 import { Orang3D } from '../orang/Orang3D'
 import type { IdOrang } from '../orang/rangka'
+import { Muncul } from './Gerak'
 import { Model } from './Model'
 
 /** Semua orang diam di tempat waktu permainan berhenti. */
-const langkahGerak = (dt: number) => (permainanJalan() ? Math.min(dt, 0.1) : 0)
+const langkahGerak = (dt: number) => (permainanJalan() || useGame.getState().layar === 'menu' ? Math.min(dt, 0.1) : 0)
 
 function useOrang(id: IdOrang) {
   const orang = useMemo(() => new Orang3D(id), [id])
@@ -53,7 +54,13 @@ function IsiNampan({ orang, isi }: { orang: Orang3D; isi: MenuId[] }) {
         {isi.map((m, i) => {
           const baris = i < depan ? 0 : 1
           const n = baris ? isi.length - depan : depan
-          return <Model key={i} parts={getMakanan(m)} position={[((i - baris * depan) - (n - 1) / 2) * 0.2, 0.014, isi.length > 3 ? (baris ? -0.082 : 0.082) : 0]} scale={skala} />
+          return (
+            <group key={i} position={[((i - baris * depan) - (n - 1) / 2) * 0.2, 0.014, isi.length > 3 ? (baris ? -0.082 : 0.082) : 0]}>
+              <Muncul>
+                <Model parts={getMakanan(m)} scale={skala} />
+              </Muncul>
+            </group>
+          )
         })}
       </group>
     ) : null,

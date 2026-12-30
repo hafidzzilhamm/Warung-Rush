@@ -1,5 +1,6 @@
 import { Canvas } from '@react-three/fiber'
 import { ACESFilmicToneMapping, PCFShadowMap } from 'three'
+import * as bunyi from '../audio/bunyi'
 import { GRAFIS } from '../config'
 import { useApp } from '../store/app'
 import { tingkatGrafis, useSetelan } from '../store/setelan'
@@ -12,6 +13,7 @@ import { Efek } from './efek/Efek'
 import { Pantulan, TanpaPantulan } from './efek/Pantulan'
 import { Cahaya } from './scene/Cahaya'
 import { Dapur } from './scene/Dapur'
+import { MakananTerbang, Partikel } from './scene/Gerak'
 import { Jalan } from './scene/Jalan'
 import { Kualitas } from './scene/Kualitas'
 import { Mesin } from './scene/Mesin'
@@ -26,7 +28,8 @@ export function Dunia() {
   // Di balik layar rekap, toko, dan setting gambarnya diam, jadi HP tidak usah kerja terus.
   const sudahSiap = useApp((s) => s.siap)
   const jeda = useSetelan((s) => s.terbuka)
-  const diam = useGame((s) => s.layar !== 'main' || s.tokoTerbuka) || jeda
+  const diam = useGame((s) => (s.layar !== 'main' && s.layar !== 'menu') || s.tokoTerbuka || s.cara !== 'tutup') || jeda
+  const diMenu = useGame((s) => s.layar === 'menu')
   const g = GRAFIS.tingkat[tingkat]
   return (
     <Canvas
@@ -38,7 +41,7 @@ export function Dunia() {
       gl={{ antialias: false, alpha: false, powerPreference: 'high-performance', toneMapping: ACESFilmicToneMapping, toneMappingExposure: GRAFIS.exposure }}
       onCreated={(s) => {
         // Buat ngukur dan ngetes dari luar. Tidak ikut di hasil build biasa.
-        if (import.meta.env.DEV || import.meta.env.MODE === 'uji') Object.assign(window, { __r3f: s, __dunia: dunia, __game: useGame, __setelan: useSetelan, __kamera: kamera, __langkah: langkah })
+        if (import.meta.env.DEV || import.meta.env.MODE === 'uji') Object.assign(window, { __r3f: s, __dunia: dunia, __game: useGame, __setelan: useSetelan, __kamera: kamera, __langkah: langkah, __bunyi: bunyi })
       }}
     >
       <color attach="background" args={['#0a1230']} />
@@ -53,7 +56,9 @@ export function Dunia() {
         <Asap gumpal={g.asap} />
         {g.kerucut && <KerucutCahaya lampu={LAMPU} />}
         {g.debu > 0 && <Debu jumlah={g.debu} lampu={LAMPU} />}
-        <Penunjuk />
+        {!diMenu && <Penunjuk />}
+        <MakananTerbang />
+        <Partikel />
       </TanpaPantulan>
       <Pemain />
       <SemuaKaryawan />

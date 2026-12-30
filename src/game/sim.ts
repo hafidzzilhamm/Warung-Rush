@@ -92,6 +92,9 @@ export type Kejadian =
   | { jenis: 'bayar' | 'tip' | 'kembalian'; jumlah: number; pos: Titik2 }
   | { jenis: 'kabur' | 'puas'; pos: Titik2 }
   | { jenis: 'matang'; menu: MenuId; pos: Titik2 }
+  /** Makanan pindah dari dapur ke nampan, atau dari nampan ke meja. `siapa`: 'pemain' atau id karyawan. */
+  | { jenis: 'ambil'; menu: MenuId; siapa: string; pos: Titik2 }
+  | { jenis: 'saji'; menu: MenuId; siapa: string; pelanggan: number; item: number; pos: Titik2 }
   | { jenis: 'aksi'; aksi: JenisAksi }
   | { jenis: 'puncak' | 'tutup' }
 
@@ -408,10 +411,11 @@ function mulaiMasak(s: Sim, menu: MenuId) {
 }
 
 /** Taruh isi nampan yang cocok ke satu meja. Dipakai pemain dan pelayan. */
-function sajikan(s: Sim, meja: number, nampan: MenuId[]) {
+function sajikan(s: Sim, meja: number, nampan: MenuId[], siapa: string) {
   for (const c of cocok(s, meja, nampan)) {
     c.p.pesanan[c.item]!.diantar = true
     nampan.splice(nampan.indexOf(c.menu), 1)
+    s.kejadian.push({ jenis: 'saji', menu: c.menu, siapa, pelanggan: c.p.id, item: c.item, pos: MEJA[meja]! })
     if (c.p.pesanan.every((o) => o.diantar)) {
       c.p.status = 'makan'
       c.p.suasana = 'senang'
@@ -425,19 +429,24 @@ function bereskanMeja(s: Sim, meja: number) {
   for (const k of s.kursi) if (k.meja === meja) k.kotor = false
 }
 
+function taruhDiNampan(s: Sim, nampan: MenuId[], menu: MenuId, siapa: string) {
+  nampan.push(menu)
+  s.kejadian.push({ jenis: 'ambil', menu, siapa, pos: posStasiun(menu) })
+}
+
 function kerjakan(s: Sim, a: Aksi) {
   const { nampan } = s.pemain
   if (a.jenis === 'kasir') terimaPesanan(s)
   else if (a.jenis === 'masak') mulaiMasak(s, a.menu!)
-  else if (a.jenis === 'racik') nampan.push(a.menu!)
-  else if (a.jenis === 'antar') sajikan(s, a.target, nampan)
+  else if (a.jenis === 'racik') taruhDiNampan(s, nampan, a.menu!, 'pemain')
+  else if (a.jenis === 'antar') sajikan(s, a.target, nampan, 'pemain')
   else if (a.jenis === 'bereskan') bereskanMeja(s, a.target)
   else {
     const t = tungkuUntuk(s, a.menu!)!
     // Bisa saja keduluan pelayan.
     if (t.siap > 0) {
       t.siap--
-      nampan.push(a.menu!)
+      taruhDiNampan(s, nampan, a.menu!, 'pemain')
     }
   }
   s.kejadian.push({ jenis: 'aksi', aksi: a.jenis })
@@ -548,13 +557,13 @@ function majukanKaryawan(s: Sim, k: Karyawan, dt: number) {
   k.tugas = null
   if (g.jenis === 'masak') mulaiMasak(s, g.menu)
   else if (g.jenis === 'beres') bereskanMeja(s, g.meja)
-  else if (g.jenis === 'antar') sajikan(s, g.meja, k.nampan)
+  else if (g.jenis === 'antar') sajikan(s, g.meja, k.nampan, k.id)
   else {
     const t = tungkuUntuk(s, g.menu)
-    if (!t) k.nampan.push(g.menu)
+    if (!t) taruhDiNampan(s, k.nampan, g.menu, k.id)
     else if (t.siap > 0) {
       t.siap--
-      k.nampan.push(g.menu)
+      taruhDiNampan(s, k.nampan, g.menu, k.id)
     } else k.klaim.pop()
   }
   s.versi++

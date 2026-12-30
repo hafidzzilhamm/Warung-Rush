@@ -30,6 +30,8 @@ body,
   --aman-kiri: env(safe-area-inset-left, 0px);
   position: absolute;
   inset: 0;
+  /* Judul di menu mengikuti tinggi panggung, bukan tinggi layar yang bisa sedang diputar. */
+  container-type: size;
 }
 
 @media (orientation: portrait) {
@@ -54,6 +56,18 @@ body,
     aspect-ratio: auto;
     transform-origin: 0 0;
     transform: translateX(100vw) rotate(90deg);
+  }
+}
+
+.gulir {
+  touch-action: pan-y;
+}
+
+@media (orientation: portrait) and (pointer: coarse) {
+  /* Digeser lewat Gulir.tsx. */
+  .gulir,
+  .gulir * {
+    touch-action: none;
   }
 }
 

@@ -8,6 +8,7 @@ import { getMakanan } from '../geometry/makanan'
 import { getTexture } from '../textures'
 import { bidangTeks } from '../textures/papanTeks'
 import { getTeksturSpanduk } from '../textures/spanduk'
+import { Muncul } from './Gerak'
 import { Instances, ModelInstances, type Titik } from './Instances'
 import { TanpaPantulan } from '../efek/Pantulan'
 import { JauhLensa, MukaWarung } from './JauhLensa'
@@ -135,7 +136,11 @@ function SajianMeja() {
   return (
     <>
       {sajian.map((s) => (
-        <Model key={s.kunci} parts={getMakanan(s.menu)} position={s.pos} rotation={[0, s.pos[0], 0]} scale={s.skala} />
+        <group key={s.kunci} position={s.pos}>
+          <Muncul>
+            <Model parts={getMakanan(s.menu)} rotation={[0, s.pos[0], 0]} scale={s.skala} />
+          </Muncul>
+        </group>
       ))}
       {kotor.map((id) => {
         const m = MEJA[id >> 1]!

@@ -1,0 +1,210 @@
+import { createRng } from '../lib/rng'
+import { SEED } from '../config'
+
+/** Semua bunyi dibuat dari osilator dan derau, tanpa file audio. Fungsi di sini tidak tahu apa-apa soal permainan. */
+
+type Ctx = BaseAudioContext
+
+const derauCache = new WeakMap<Ctx, AudioBuffer>()
+
+export function derau(ctx: Ctx) {
+  let b = derauCache.get(ctx)
+  if (!b) {
+    b = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
+    const d = b.getChannelData(0)
+    const rng = createRng(SEED + 500)
+    for (let i = 0; i < d.length; i++) d[i] = rng.next() * 2 - 1
+    derauCache.set(ctx, b)
+  }
+  return b
+}
+
+interface Nada {
+  lama?: number
+  kuat?: number
+  tipe?: OscillatorType
+  /** Frekuensi di ujung bunyi. */
+  ke?: number
+  serang?: number
+}
+
+export function nada(ctx: Ctx, out: AudioNode, t: number, f: number, { lama = 0.2, kuat = 0.2, tipe = 'sine', ke, serang = 0.004 }: Nada = {}) {
+  const o = ctx.createOscillator()
+  const g = ctx.createGain()
+  o.type = tipe
+  o.frequency.setValueAtTime(f, t)
+  if (ke) o.frequency.exponentialRampToValueAtTime(ke, t + lama)
+  g.gain.setValueAtTime(0.0001, t)
+  g.gain.exponentialRampToValueAtTime(kuat, t + serang)
+  g.gain.exponentialRampToValueAtTime(0.0001, t + serang + lama)
+  o.connect(g).connect(out)
+  o.start(t)
+  o.stop(t + serang + lama + 0.02)
+}
+
+export function desis(ctx: Ctx, out: AudioNode, t: number, f: number, { lama = 0.1, kuat = 0.2, jenis = 'bandpass' as BiquadFilterType, q = 0.8, serang = 0.003 } = {}) {
+  const s = ctx.createBufferSource()
+  const b = ctx.createBiquadFilter()
+  const g = ctx.createGain()
+  s.buffer = derau(ctx)
+  s.loop = true
+  b.type = jenis
+  b.frequency.value = f
+  b.Q.value = q
+  g.gain.setValueAtTime(0.0001, t)
+  g.gain.exponentialRampToValueAtTime(kuat, t + serang)
+  g.gain.exponentialRampToValueAtTime(0.0001, t + serang + lama)
+  s.connect(b).connect(g).connect(out)
+  s.start(t, (t * 0.37) % 1.5)
+  s.stop(t + serang + lama + 0.02)
+}
+
+type Bunyi = (ctx: Ctx, out: AudioNode, t: number) => void
+
+const denting: Bunyi = (c, o, t) => {
+  // Perbandingan nadanya sengaja tidak bulat, seperti piring keramik.
+  for (const [f, k, l] of [[2150, 0.09, 0.16], [3420, 0.06, 0.1], [5280, 0.03, 0.07]] as const) nada(c, o, t, f, { kuat: k, lama: l, serang: 0.002 })
+  nada(c, o, t, 170, { kuat: 0.16, lama: 0.07, ke: 110 })
+}
+const kentong: Bunyi = (c, o, t) => {
+  nada(c, o, t, 640, { kuat: 0.3, lama: 0.09, ke: 560, serang: 0.002 })
+  nada(c, o, t, 1490, { kuat: 0.08, lama: 0.04, serang: 0.002 })
+  desis(c, o, t, 1200, { kuat: 0.12, lama: 0.02 })
+}
+const cring: Bunyi = (c, o, t) => {
+  desis(c, o, t, 5200, { kuat: 0.09, lama: 0.05, jenis: 'highpass' })
+  for (const [f, d] of [[1568, 0.05], [2093, 0.11]] as const) {
+    nada(c, o, t + d, f, { kuat: 0.13, lama: 0.4, tipe: 'triangle' })
+    nada(c, o, t + d, f * 2.01, { kuat: 0.045, lama: 0.25 })
+  }
+}
+const urut = (c: Ctx, o: AudioNode, t: number, not: number[], jeda: number, opsi: Nada) => not.forEach((f, i) => nada(c, o, t + i * jeda, f, opsi))
+
+export const BUNYI = {
+  klik: (c, o, t) => nada(c, o, t, 560, { kuat: 0.13, lama: 0.05, ke: 400, tipe: 'triangle' }),
+  langkah: (c, o, t) => desis(c, o, t, 420, { kuat: 0.16, lama: 0.05, jenis: 'lowpass' }),
+  bayar: cring,
+  tip: (c, o, t) => urut(c, o, t, [1976, 2637], 0.07, { kuat: 0.1, lama: 0.22, tipe: 'triangle' }),
+  matang: (c, o, t) => {
+    nada(c, o, t, 1318, { kuat: 0.17, lama: 0.8 })
+    nada(c, o, t, 2650, { kuat: 0.07, lama: 0.45 })
+    nada(c, o, t, 3970, { kuat: 0.03, lama: 0.25 })
+  },
+  ambil: (c, o, t) => nada(c, o, t, 330, { kuat: 0.2, lama: 0.09, ke: 760 }),
+  saji: denting,
+  bereskan: (c, o, t) => {
+    denting(c, o, t)
+    denting(c, o, t + 0.09)
+    desis(c, o, t + 0.16, 2600, { kuat: 0.07, lama: 0.22, serang: 0.06 })
+  },
+  wajan: (c, o, t) => desis(c, o, t, 4600, { kuat: 0.22, lama: 0.6, serang: 0.02 }),
+  puas: (c, o, t) => urut(c, o, t, [784, 988, 1175], 0.075, { kuat: 0.075, lama: 0.16, tipe: 'triangle' }),
+  kabur: (c, o, t) => {
+    nada(c, o, t, 230, { kuat: 0.15, lama: 0.16, ke: 185, tipe: 'triangle', serang: 0.015 })
+    nada(c, o, t + 0.2, 185, { kuat: 0.17, lama: 0.32, ke: 118, tipe: 'triangle', serang: 0.015 })
+  },
+  puncak: (c, o, t) => [0, 0.16, 0.32, 0.4, 0.56].forEach((d) => kentong(c, o, t + d)),
+  tutup: (c, o, t) => urut(c, o, t, [1047, 784, 659], 0.26, { kuat: 0.15, lama: 0.7 }),
+  rekap: (c, o, t) => {
+    urut(c, o, t, [523, 659, 784, 1047], 0.12, { kuat: 0.12, lama: 0.35, tipe: 'triangle' })
+    urut(c, o, t + 0.48, [1319, 1568], 0, { kuat: 0.06, lama: 0.8 })
+  },
+  beli: (c, o, t) => {
+    cring(c, o, t)
+    urut(c, o, t + 0.18, [1047, 1319, 1568], 0.07, { kuat: 0.07, lama: 0.22, tipe: 'triangle' })
+  },
+} satisfies Record<string, Bunyi>
+
+export type NamaBunyi = keyof typeof BUNYI
+
+/** Render satu potongan jadi buffer yang menyambung mulus: ekornya ditumpuk ke awal. */
+async function potongan(detik: number, ekor: number, isi: (c: OfflineAudioContext) => void) {
+  const SR = 24000
+  const c = new OfflineAudioContext(1, Math.ceil((detik + ekor) * SR), SR)
+  isi(c)
+  const penuh = await c.startRendering()
+  const n = Math.round(detik * SR)
+  const d = penuh.getChannelData(0)
+  for (let i = n; i < d.length; i++) d[i - n]! += d[i]!
+  const hasil = new AudioBuffer({ length: n, numberOfChannels: 1, sampleRate: SR })
+  hasil.copyToChannel(d.subarray(0, n), 0)
+  return hasil
+}
+
+/** Malam habis hujan: gemuruh kota jauh, jangkrik, dan tetes air dari terpal. */
+export const buatMalam = () =>
+  potongan(12, 1, (c) => {
+    const rng = createRng(SEED + 501)
+    // Jangkrik: kepakan cepat, berkelompok, dua ekor yang tidak kompak.
+    for (const [f, jeda, kuat] of [[4350, 1.5, 0.016], [4780, 2.4, 0.01]] as const) {
+      for (let t = 0.2; t < 11.6; t += jeda) for (let i = 0; i < 9; i++) nada(c, c.destination, t + i * 0.055, f, { kuat, lama: 0.03, serang: 0.01 })
+    }
+    for (let i = 0; i < 16; i++) {
+      const f = rng.range(700, 1300)
+      nada(c, c.destination, rng.range(0, 11.8), f, { kuat: rng.range(0.015, 0.05), lama: 0.07, ke: f * 1.7 })
+    }
+  })
+
+const HZ = (midi: number) => 440 * 2 ** ((midi - 69) / 12)
+const KETUK = 60 / 96
+/** Tiap bar: nada dasar bass, lalu tiga nada petikan. */
+const KUNCI: [number, number, number, number][] = [
+  [48, 64, 67, 72], [45, 64, 69, 72], [50, 65, 69, 74], [43, 62, 67, 71],
+  [48, 64, 67, 72], [45, 64, 69, 72], [41, 65, 69, 72], [43, 62, 67, 71],
+  [41, 65, 69, 72], [43, 62, 67, 71], [40, 64, 67, 71], [45, 64, 69, 72],
+  [50, 65, 69, 74], [43, 62, 67, 71], [48, 64, 67, 72], [43, 62, 67, 71],
+]
+/** [nada, panjang ketukan]. 0 berarti diam. */
+const MELODI: [number, number][] = [
+  [76, 1.5], [74, 0.5], [72, 1], [67, 1], [69, 1.5], [72, 0.5], [69, 2], [74, 1.5], [72, 0.5], [69, 1], [65, 1], [67, 3], [0, 1],
+  [76, 1.5], [74, 0.5], [72, 1], [76, 1], [79, 1.5], [76, 0.5], [72, 2], [69, 1], [72, 1], [77, 1], [76, 1], [74, 3], [0, 1],
+  [69, 1], [72, 1], [77, 1.5], [76, 0.5], [74, 2], [71, 1], [67, 1], [76, 1.5], [74, 0.5], [71, 1], [67, 1], [69, 3], [0, 1],
+  [77, 1], [76, 1], [74, 1], [72, 1], [71, 1], [74, 1], [67, 2], [72, 3], [0, 1], [0, 4],
+]
+
+/** Musik santai: bass, petikan bersahutan ala keroncong, shaker, dan melodi suling. 16 bar, diulang terus. */
+export const buatMusik = () =>
+  potongan(KUNCI.length * 4 * KETUK, 2, (c) => {
+    const lembut = c.createBiquadFilter()
+    lembut.type = 'lowpass'
+    lembut.frequency.value = 3200
+    lembut.connect(c.destination)
+    KUNCI.forEach(([bass, ...nadaKunci], bar) => {
+      const t0 = bar * 4 * KETUK
+      nada(c, lembut, t0, HZ(bass), { kuat: 0.2, lama: 0.95, tipe: 'triangle', serang: 0.008 })
+      nada(c, lembut, t0 + 2 * KETUK, HZ(bass + 7), { kuat: 0.15, lama: 0.8, tipe: 'triangle', serang: 0.008 })
+      for (let i = 0; i < 16; i++) {
+        const t = t0 + (i * KETUK) / 4
+        // Dua ukulele: satu di ketukan genap, satu mengisi sela-selanya.
+        if (i % 2 === 1 || i % 4 === 2) nada(c, lembut, t, HZ(nadaKunci[(i * 2 + bar) % 3]! + (i % 4 === 3 ? 12 : 0)), { kuat: i % 4 === 2 ? 0.075 : 0.042, lama: 0.2, tipe: 'triangle', serang: 0.003 })
+        if (i % 2 === 0) desis(c, lembut, t, 6000, { kuat: i % 4 === 2 ? 0.02 : 0.01, lama: 0.04, jenis: 'highpass' })
+      }
+    })
+    let k = 0
+    for (const [m, n] of MELODI) {
+      if (m) {
+        const t = k * KETUK
+        const lama = n * KETUK
+        const o = c.createOscillator()
+        const g = c.createGain()
+        const getar = c.createOscillator()
+        const dalam = c.createGain()
+        o.frequency.value = HZ(m)
+        getar.frequency.value = 5.2
+        dalam.gain.setValueAtTime(0, t)
+        dalam.gain.linearRampToValueAtTime(HZ(m) * 0.008, t + Math.min(0.5, lama))
+        getar.connect(dalam).connect(o.frequency)
+        g.gain.setValueAtTime(0.0001, t)
+        g.gain.linearRampToValueAtTime(0.085, t + 0.05)
+        g.gain.setValueAtTime(0.075, t + lama * 0.7)
+        g.gain.linearRampToValueAtTime(0.0001, t + lama + 0.08)
+        o.connect(g).connect(lembut)
+        desis(c, lembut, t, HZ(m) * 2, { kuat: 0.018, lama: 0.09, q: 3, serang: 0.02 })
+        o.start(t)
+        getar.start(t)
+        o.stop(t + lama + 0.1)
+        getar.stop(t + lama + 0.1)
+      }
+      k += n
+    }
+  })

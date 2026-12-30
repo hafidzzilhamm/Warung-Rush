@@ -14,11 +14,16 @@ export interface Setelan {
   /** Joystick di kanan dan tombol aksi di kiri. */
   kidal: boolean
   tampilFps: boolean
+  /** Semua suara. */
+  suara: boolean
+  musik: boolean
+  /** Cara main sudah pernah dibaca, jadi tidak muncul sendiri lagi. */
+  tahuCara: boolean
 }
 
 export const KEPEKAAN = { min: 0.4, maks: 2, langkah: 0.2 }
 const KUNCI = 'warung-rush-setelan-1'
-export const SETELAN_BAWAAN: Setelan = { grafis: 'otomatis', kepekaan: 1, kameraIkut: true, kidal: false, tampilFps: false }
+export const SETELAN_BAWAAN: Setelan = { grafis: 'otomatis', kepekaan: 1, kameraIkut: true, kidal: false, tampilFps: false, suara: true, musik: true, tahuCara: false }
 
 export function rapikanSetelan(mentah: unknown): Setelan {
   const d = (typeof mentah === 'object' && mentah !== null ? mentah : {}) as Record<string, unknown>
@@ -30,6 +35,9 @@ export function rapikanSetelan(mentah: unknown): Setelan {
     kameraIkut: ya(d.kameraIkut, b.kameraIkut),
     kidal: ya(d.kidal, b.kidal),
     tampilFps: ya(d.tampilFps, b.tampilFps),
+    suara: ya(d.suara, b.suara),
+    musik: ya(d.musik, b.musik),
+    tahuCara: ya(d.tahuCara, b.tahuCara),
   }
 }
 
@@ -57,9 +65,10 @@ export const useSetelan = create<SetelanState>((set, get) => ({
   otomatis: layarSentuh ? 'sedang' : 'tinggi',
   ubah: (s) => {
     set(s)
-    const { grafis, kepekaan, kameraIkut, kidal, tampilFps } = get()
+    const kini = get()
+    const simpan = Object.fromEntries(Object.keys(SETELAN_BAWAAN).map((k) => [k, kini[k as keyof Setelan]]))
     try {
-      localStorage.setItem(KUNCI, JSON.stringify({ grafis, kepekaan, kameraIkut, kidal, tampilFps }))
+      localStorage.setItem(KUNCI, JSON.stringify(simpan))
     } catch {
       // Tetap berlaku sampai halaman ditutup.
     }

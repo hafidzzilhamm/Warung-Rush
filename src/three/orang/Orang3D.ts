@@ -81,11 +81,16 @@ export class Orang3D extends Group {
     const ayun = Math.sin(this.fase)
     const napas = Math.sin(w * 2.1)
     const marah = p.suasana === 'marah'
-    const lompat = this.luap * (marah ? 0 : Math.abs(Math.sin(w * 9)) * 0.2)
+    const pantul = Math.abs(Math.sin(w * 8))
+    const lompat = this.luap * (marah ? 0 : pantul * 0.3)
     const hentak = this.luap * (marah ? 1 : 0)
 
     t.akar.position.y = Math.abs(Math.cos(this.fase)) * 0.028 * j + lompat - this.duduk * 0.045
     t.badan.rotation.set(j * 0.09 + (p.makan ? 0.1 + Math.sin(w * 3.4) * 0.04 : 0), Math.sin(this.fase) * -0.1 * j, Math.sin(w * 0.9) * 0.018 + hentak * Math.sin(w * 22) * 0.05)
+    // Gepeng waktu mendarat, memanjang waktu di udara.
+    const lentur = marah ? 0 : this.luap * (pantul - 0.45) * 0.16
+    t.akar.scale.set(1 - lentur * 0.6, 1 + lentur, 1 - lentur * 0.6)
+    t.akar.rotation.z = this.luap * (marah ? 0 : Math.sin(w * 8) * 0.09)
     t.badan.scale.y = 1 + napas * 0.008
     t.kepala.rotation.set(Math.sin(w * 1.3) * 0.03 + (p.makan ? 0.14 + Math.sin(w * 3.4) * 0.1 : 0) + (p.sibuk ? 0.18 : 0), Math.sin(w * 0.55) * 0.16 * (1 - j), Math.sin(w * 0.9 + 1) * 0.03 + hentak * Math.sin(w * 22) * 0.06)
 

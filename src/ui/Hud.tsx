@@ -7,6 +7,7 @@ import { buangIsiNampan, dengarKejadian, useGame, type TampilPelanggan } from '.
 import { useSetelan } from '../store/setelan'
 import { rupiah } from './rupiah'
 import { TombolSetelan } from './TombolSetelan'
+import { TombolSuara } from './TombolSuara'
 import { TombolToko } from './TombolToko'
 import { barSabar, cincinAksi, fpsLayar, jamHari, gelembung, melayang, type Melayang } from './lapisan'
 
@@ -99,6 +100,7 @@ function TombolAksi() {
       </p>
       <button
         type="button"
+        data-aksi
         disabled={!aksi}
         aria-label={aksi?.label ?? 'Belum ada aksi'}
         onPointerDown={(e) => {
@@ -267,7 +269,7 @@ export function Hud() {
         ))}
       <TeksMelayang />
       <Pengumuman />
-      <header className="absolute inset-x-0 top-0 z-[300] pt-[max(10px,var(--aman-atas))] pr-[max(14px,var(--aman-kanan))] pl-[max(14px,var(--aman-kiri))]">
+      <header className="@container absolute inset-x-0 top-0 z-[300] pt-[max(10px,var(--aman-atas))] pr-[max(14px,var(--aman-kanan))] pl-[max(14px,var(--aman-kiri))]">
         <div className="flex items-center gap-2">
           <p className="font-judul rounded-full bg-malam/75 px-3 py-1 text-lg text-kuning tabular-nums">{rupiah(uang)}</p>
           <Jam />
@@ -280,6 +282,7 @@ export function Hud() {
           <Bintang />
           <div className="pointer-events-auto flex gap-2">
             <TombolToko />
+            <TombolSuara />
             <TombolSetelan />
           </div>
         </div>

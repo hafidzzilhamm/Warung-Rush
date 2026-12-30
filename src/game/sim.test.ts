@@ -48,6 +48,16 @@ describe('permainan inti', () => {
     }
   })
 
+  it('tiap makanan yang sampai di meja pernah diambil dari dapur, untuk animasi dan suaranya', () => {
+    const s = buatSim(3, { upgrade: { pelayan: 2, koki: 1, promosi: 2 } })
+    const log = main(s, 300, bot)
+    const hitung = (jenis: 'ambil' | 'saji', siapa?: string) => log.filter((k) => k.jenis === jenis && (!siapa || k.siapa === siapa)).length
+    expect(hitung('saji')).toBeGreaterThan(5)
+    expect(hitung('ambil')).toBeGreaterThanOrEqual(hitung('saji'))
+    expect(hitung('saji', 'pemain')).toBeGreaterThan(0)
+    expect(hitung('saji', 'pelayan1')).toBeGreaterThan(0)
+  })
+
   it('uang selalu cocok dengan catatan bayar, tip, dan kembalian', () => {
     const s = buatSim(9, { uang: 50_000 })
     const log = main(s, 300, bot)
@@ -177,7 +187,8 @@ describe('upgrade dan simpanan', () => {
       expect(s.riwayat).toEqual([])
       expect(() => buatSim(1, s)).not.toThrow()
     }
-    expect(rapikanSetelan({ grafis: 'ultra', kepekaan: 99, kidal: 'ya' })).toEqual({ ...SETELAN_BAWAAN, kepekaan: 2 })
+    expect(rapikanSetelan({ grafis: 'ultra', kepekaan: 99, kidal: 'ya', suara: 0 })).toEqual({ ...SETELAN_BAWAAN, kepekaan: 2 })
+    expect(rapikanSetelan({ suara: false, musik: false, tahuCara: true })).toEqual({ ...SETELAN_BAWAAN, suara: false, musik: false, tahuCara: true })
     // Uang minus itu sah: sudah dibelanjakan di tengah hari, lalu ada yang minta uangnya balik.
     expect(rapikan({ uang: -9000 }).uang).toBe(-9000)
     expect(rapikan({ upgrade: { pelayan: 99 } }).upgrade).toEqual({ pelayan: 3 })

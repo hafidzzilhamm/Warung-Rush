@@ -7,6 +7,8 @@ export const pasangPanggung = (e: HTMLElement | null) => {
 /** Sama dengan aturan CSS `.panggung` di index.css. */
 const tegak = typeof matchMedia === 'undefined' ? null : matchMedia('(orientation: portrait) and (pointer: coarse)')
 
+export const panggungDiputar = () => tegak?.matches === true
+
 export interface TitikLayar {
   x: number
   y: number
@@ -20,15 +22,15 @@ export function kePanggung(cx: number, cy: number): TitikLayar {
   const r = el!.getBoundingClientRect()
   const w = el!.offsetWidth
   const h = el!.offsetHeight
-  return tegak?.matches ? { x: cy - r.top, y: r.right - cx, w, h } : { x: cx - r.left, y: cy - r.top, w, h }
+  return panggungDiputar() ? { x: cy - r.top, y: r.right - cx, w, h } : { x: cx - r.left, y: cy - r.top, w, h }
 }
 
 export const bisaLayarPenuh = () => typeof document !== 'undefined' && document.fullscreenEnabled === true
 
 /** Layar penuh, lalu minta browser mengunci landscape. Yang tidak mendukung tetap diputar lewat CSS. */
-export async function gantiLayarPenuh() {
+export async function bukaLayarPenuh() {
   try {
-    if (document.fullscreenElement) return await document.exitFullscreen()
+    if (document.fullscreenElement) return
     await document.documentElement.requestFullscreen({ navigationUI: 'hide' })
     const o = screen.orientation as ScreenOrientation & { lock?(arah: string): Promise<void> }
     await o.lock?.('landscape')
@@ -36,3 +38,5 @@ export async function gantiLayarPenuh() {
     // Ditolak browser: permainan jalan terus seperti biasa.
   }
 }
+
+export const gantiLayarPenuh = () => (document.fullscreenElement ? document.exitFullscreen().catch(() => {}) : bukaLayarPenuh())

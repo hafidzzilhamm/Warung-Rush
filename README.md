@@ -24,6 +24,7 @@ Buka alamat `Local` di laptop. Untuk HP, sambungkan ke Wi-Fi yang sama lalu buka
 | --- | --- |
 | `src/config.ts` | Menu, harga, kamera, dan setelan grafis |
 | `src/game` | Logika permainan murni: simulasi, denah, pencari jalan, masukan |
+| `src/audio` | Efek suara, suasana malam, dan musik dari Web Audio, tanpa file |
 | `src/lib` | Acak ber-seed dan noise |
 | `src/store` | State Zustand |
 | `src/three/textures` | Generator tekstur PBR (albedo, normal, ORM) |
@@ -41,6 +42,6 @@ Buka alamat `Local` di laptop. Untuk HP, sambungkan ke Wi-Fi yang sama lalu buka
 - [x] Tambahan: keramaian lewat upgrade promosi, selalu landscape, menu setting
 - [x] Tambahan: toko bisa dibuka kapan saja, upgrade berlaku mulai besok
 - [x] 4. Refleksi, bloom, cahaya volumetrik, asap, color grading, dan efeknya per preset grafis
-- [ ] 5. Animasi, suara, menu utama, tes, optimasi
+- [x] 5. Animasi, suara dan musik, menu utama, cara main, tes
 
 `three` ditahan di 0.187 karena `postprocessing` 6.39 baru mendukung three di bawah 0.188.
