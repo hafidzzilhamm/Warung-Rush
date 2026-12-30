@@ -148,8 +148,8 @@ export function tembokBelakang(lebar: number): Part[] {
 
 /** Lantai tegel di bawah tenda, tepinya agak bergerigi. */
 export function lantai(lebar: number, dalam: number, warna = '#d8cabb'): Part[] {
-  const NX = 60
-  const NZ = 48
+  const NX = 28
+  const NZ = 24
   const g = new PlaneGeometry(lebar, dalam, NX, NZ).rotateX(-Math.PI / 2)
   const rng = createRng(SEED + 170)
   const p = g.getAttribute('position') as BufferAttribute

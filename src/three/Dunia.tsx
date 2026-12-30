@@ -18,12 +18,14 @@ import { MakananTerbang, Partikel } from './scene/Gerak'
 import { FotoAlbum } from './scene/FotoAlbum'
 import { Jalan } from './scene/Jalan'
 import { Kualitas } from './scene/Kualitas'
+import { Laju } from './scene/Laju'
 import { Mesin } from './scene/Mesin'
 import { Pemain, SemuaKaryawan, SemuaPelanggan } from './scene/Orang'
 import { Penunjuk } from './scene/Penunjuk'
 import { PotretLingkungan } from './scene/PotretLingkungan'
 import { SemuaTamu } from './scene/Tamu'
 import { LAMPU, Warung } from './scene/Warung'
+import { studioAlbum } from './potret'
 
 export function Dunia() {
   const siap = useApp((s) => s.setSiap)
@@ -40,18 +42,19 @@ export function Dunia() {
   return (
     <Canvas
       shadows={{ type: PCFShadowMap }}
-      frameloop={sudahSiap && diam ? 'demand' : 'always'}
+      frameloop={sudahSiap && diam ? 'demand' : 'never'}
       dpr={[1, g.pixelRatio]}
       // Ukuran asli elemen, karena panggungnya bisa sedang diputar 90 derajat.
       resize={{ offsetSize: true }}
       gl={{ antialias: false, alpha: false, powerPreference: 'high-performance', toneMapping: ACESFilmicToneMapping, toneMappingExposure: GRAFIS.exposure }}
       onCreated={(s) => {
         // Buat ngukur dan ngetes dari luar. Tidak ikut di hasil build biasa.
-        if (import.meta.env.DEV || import.meta.env.MODE === 'uji') Object.assign(window, { __r3f: s, __dunia: dunia, __game: useGame, __setelan: useSetelan, __kamera: kamera, __langkah: langkah, __bunyi: bunyi })
+        if (import.meta.env.DEV || import.meta.env.MODE === 'uji') Object.assign(window, { __r3f: s, __dunia: dunia, __game: useGame, __setelan: useSetelan, __kamera: kamera, __langkah: langkah, __bunyi: bunyi, __studio: studioAlbum })
       }}
     >
       <color attach="background" args={['#0a1230']} />
       <fogExp2 attach="fog" args={['#121c42', 0.032]} />
+      <Laju jalan={!(sudahSiap && diam)} />
       <Kualitas />
       <Mesin />
       <Cuaca />

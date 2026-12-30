@@ -25,7 +25,7 @@ export function Cahaya() {
     l.target.position.set(0, 0, 0.5)
     l.target.updateMatrixWorld()
   }, [])
-  const peta = GRAFIS.tingkat[useSetelan(tingkatGrafis)].shadowMap
+  const { shadowMap: peta, neonJalan } = GRAFIS.tingkat[useSetelan(tingkatGrafis)]
   useEffect(() => {
     const { shadow } = utama.current!
     if (shadow.mapSize.x === peta) return
@@ -57,9 +57,13 @@ export function Cahaya() {
       {/* Lampu gantung di bawah terpal: menerangi wajah dan sisi samping benda. */}
       <pointLight ref={(l) => void (lampu.current[0] = l)} position={[-2.5, 2.7, 1.7]} color="#ffc48a" intensity={15} distance={8} decay={1.7} />
       <pointLight ref={(l) => void (lampu.current[1] = l)} position={[2.6, 2.7, 1.5]} color="#ffc48a" intensity={15} distance={8} decay={1.7} />
-      {/* Pantulan neon di jalan. */}
-      <pointLight position={[-5, 2.6, -8.4]} color="#ff3f8e" intensity={26} distance={11} decay={1.7} />
-      <pointLight position={[5, 2.6, -8.4]} color="#2fd0ff" intensity={26} distance={11} decay={1.7} />
+      {/* Pantulan neon di jalan. Tiap lampu dihitung di semua piksel, jadi dilewat di grafis Rendah. */}
+      {neonJalan && (
+        <>
+          <pointLight position={[-5, 2.6, -8.4]} color="#ff3f8e" intensity={26} distance={11} decay={1.7} />
+          <pointLight position={[5, 2.6, -8.4]} color="#2fd0ff" intensity={26} distance={11} decay={1.7} />
+        </>
+      )}
     </>
   )
 }

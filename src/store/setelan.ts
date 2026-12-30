@@ -4,9 +4,14 @@ import { GRAFIS, type TingkatGrafis } from '../config'
 export const PILIHAN_GRAFIS = ['otomatis', 'rendah', 'sedang', 'tinggi'] as const
 export type PilihanGrafis = (typeof PILIHAN_GRAFIS)[number]
 
+export const PILIHAN_LAJU = ['hemat', 'normal', 'penuh'] as const
+export type PilihanLaju = (typeof PILIHAN_LAJU)[number]
+
 /** Yang diingat browser. */
 export interface Setelan {
   grafis: PilihanGrafis
+  /** Batas gambar per detik. Makin rendah makin adem. */
+  laju: PilihanLaju
   /** Pengali geseran kamera. */
   kepekaan: number
   /** Kamera pelan-pelan berputar ke belakang karakter waktu jalan menyamping. */
@@ -23,7 +28,7 @@ export interface Setelan {
 
 export const KEPEKAAN = { min: 0.4, maks: 2, langkah: 0.2 }
 const KUNCI = 'warung-rush-setelan-1'
-export const SETELAN_BAWAAN: Setelan = { grafis: 'otomatis', kepekaan: 1, kameraIkut: true, kidal: false, tampilFps: false, suara: true, musik: true, tahuCara: false }
+export const SETELAN_BAWAAN: Setelan = { grafis: 'otomatis', laju: 'normal', kepekaan: 1, kameraIkut: true, kidal: false, tampilFps: false, suara: true, musik: true, tahuCara: false }
 
 export function rapikanSetelan(mentah: unknown): Setelan {
   const d = (typeof mentah === 'object' && mentah !== null ? mentah : {}) as Record<string, unknown>
@@ -31,6 +36,7 @@ export function rapikanSetelan(mentah: unknown): Setelan {
   const ya = (v: unknown, c: boolean) => (typeof v === 'boolean' ? v : c)
   return {
     grafis: PILIHAN_GRAFIS.find((p) => p === d.grafis) ?? b.grafis,
+    laju: PILIHAN_LAJU.find((p) => p === d.laju) ?? b.laju,
     kepekaan: typeof d.kepekaan === 'number' && Number.isFinite(d.kepekaan) ? Math.min(KEPEKAAN.maks, Math.max(KEPEKAAN.min, d.kepekaan)) : b.kepekaan,
     kameraIkut: ya(d.kameraIkut, b.kameraIkut),
     kidal: ya(d.kidal, b.kidal),

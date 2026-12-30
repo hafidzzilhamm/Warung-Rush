@@ -92,6 +92,8 @@ export function Pantulan({ lebar, tiap }: { lebar: number; tiap: number }) {
     for (const g of terlihat) g.visible = true
     pantul.uPantul.value = target.texture
     pantul.uPantulKuat.value = 1
+    // Semua posisi sudah dihitung barusan, gambar utama tidak perlu mengulang.
+    scene.matrixWorldAutoUpdate = false
   })
   return null
 }

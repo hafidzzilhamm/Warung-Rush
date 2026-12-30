@@ -9,6 +9,7 @@ import { perbaruiSuara } from '../../audio/suara'
 import { useApp } from '../../store/app'
 import { dunia, siarkanKejadian, sinkron, tutupHari, permainanJalan, ulangiLatar, useGame } from '../../store/game'
 import { useSetelan } from '../../store/setelan'
+import { mataKamera } from '../orang/Orang3D'
 import { perbaruiLapisan } from '../../ui/lapisan'
 
 type V3 = [number, number, number]
@@ -91,6 +92,7 @@ export function Mesin() {
     siarkanKejadian()
     perbaruiSuara(dt)
 
+    mataKamera.copy(camera.position)
     if (camera instanceof PerspectiveCamera) {
       const { buku, slotHias, sorot } = useGame.getState()
       if (buku === 'hias') {

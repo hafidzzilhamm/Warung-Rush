@@ -197,6 +197,8 @@ describe('upgrade dan simpanan', () => {
       expect(() => buatSim(1, s)).not.toThrow()
     }
     expect(rapikanSetelan({ grafis: 'ultra', kepekaan: 99, kidal: 'ya', suara: 0 })).toEqual({ ...SETELAN_BAWAAN, kepekaan: 2 })
+    expect(rapikanSetelan({ laju: 'hemat' }).laju).toBe('hemat')
+    expect(rapikanSetelan({ laju: 'ngebut' }).laju).toBe('normal')
     expect(rapikanSetelan({ suara: false, musik: false, tahuCara: true })).toEqual({ ...SETELAN_BAWAAN, suara: false, musik: false, tahuCara: true })
     // Uang minus itu sah: sudah dibelanjakan di tengah hari, lalu ada yang minta uangnya balik.
     expect(rapikan({ uang: -9000 }).uang).toBe(-9000)

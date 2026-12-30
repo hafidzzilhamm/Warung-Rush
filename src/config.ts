@@ -239,17 +239,21 @@ export interface Preset {
   asap: number
   /** Rintik hujan. */
   hujan: number
+  /** Cahaya neon yang jatuh ke jalan. */
+  neonJalan: boolean
 }
 
 export const GRAFIS = {
   /** Dari paling ringan ke paling berat. */
   tingkat: {
-    rendah: { pixelRatio: 1, shadowMap: 1024, bayanganTiap: 3, msaa: 0, pantulan: null, bloom: { level: 4, kuat: 0.55 }, kerucut: false, debu: 0, asap: 5, hujan: 600 },
-    sedang: { pixelRatio: 1.5, shadowMap: 2048, bayanganTiap: 2, msaa: 2, pantulan: { lebar: 512, tiap: 2 }, bloom: { level: 6, kuat: 0.75 }, kerucut: true, debu: 60, asap: 8, hujan: 1300 },
-    tinggi: { pixelRatio: 2, shadowMap: 2048, bayanganTiap: 1, msaa: 4, pantulan: { lebar: 1024, tiap: 1 }, bloom: { level: 7, kuat: 0.8 }, kerucut: true, debu: 140, asap: 12, hujan: 2400 },
+    rendah: { pixelRatio: 1, shadowMap: 1024, bayanganTiap: 3, msaa: 0, pantulan: null, bloom: { level: 4, kuat: 0.55 }, kerucut: false, debu: 0, asap: 5, hujan: 600, neonJalan: false },
+    sedang: { pixelRatio: 1.3, shadowMap: 2048, bayanganTiap: 2, msaa: 2, pantulan: { lebar: 512, tiap: 4 }, bloom: { level: 6, kuat: 0.75 }, kerucut: true, debu: 60, asap: 8, hujan: 1300, neonJalan: true },
+    tinggi: { pixelRatio: 2, shadowMap: 2048, bayanganTiap: 1, msaa: 4, pantulan: { lebar: 1024, tiap: 1 }, bloom: { level: 7, kuat: 0.8 }, kerucut: true, debu: 140, asap: 12, hujan: 2400, neonJalan: true },
   } satisfies Record<TingkatGrafis, Preset>,
+  /** Gambar per detik paling banyak. */
+  laju: { hemat: 30, normal: 60, penuh: 1000 },
   /** Mode otomatis turun satu tingkat kalau FPS di bawah batas selama `lama` detik. */
-  otomatis: { batasFps: 38, lama: 4, pemanasan: 5 },
+  otomatis: { batasFps: { hemat: 22, normal: 38, penuh: 38 }, lama: 4, pemanasan: 5 },
   ukuranTekstur: 512,
   /** Resolusi environment map yang dipotret dari scene. */
   envMap: 256,

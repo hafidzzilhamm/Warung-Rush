@@ -89,9 +89,9 @@ function fotoKucing() {
 }
 
 /** Foto setengah badan untuk album, satu orang tiap panggilan supaya layarnya tidak macet. */
-export function studioAlbum(gl: WebGLRenderer, environment: Texture | null) {
-  const { cam, jepret, tutup } = buatStudio(gl, environment, 200)
-  const potret = (id: string) => {
+export function studioAlbum(gl: WebGLRenderer, environment: Texture | null, ukuran = 200) {
+  const { cam, jepret, tutup } = buatStudio(gl, environment, ukuran)
+  const potret = (id: string, pose?: string) => {
     if (id === 'kucing') {
       cam.position.set(0, 0.45, 1.25)
       cam.lookAt(0, 0.225, 0.04)
@@ -102,8 +102,9 @@ export function studioAlbum(gl: WebGLRenderer, environment: Texture | null) {
     }
     const orang = new Orang3D(/^\d+$/.test(id) ? Number(id) : id)
     orang.scale.setScalar(1)
+    orang.rincian = pose === 'jauh' ? 'jauh' : 'dekat'
     orang.rotation.y = -0.32
-    orang.gerak({ laju: 0, suasana: 'senang' }, 0.5)
+    orang.gerak({ laju: 0, suasana: pose === 'marah' ? 'marah' : 'senang', makan: pose === 'makan', luapan: pose === 'tawa' }, 0.5)
     cam.position.set(0, 1.22, 2.05)
     cam.lookAt(0, 1.06, 0)
     const foto = jepret(orang)

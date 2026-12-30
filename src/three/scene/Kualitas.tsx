@@ -25,7 +25,9 @@ export function Kualitas() {
     }
   }, [gl])
 
-  useFrame((_, delta) => {
+  useFrame(({ scene }, delta) => {
+    // Posisi benda cukup dihitung sekali per gambar. `Pantulan` mematikannya setelah menghitung duluan.
+    scene.matrixWorldAutoUpdate = true
     const h = hitung.current
     gl.shadowMap.needsUpdate = ++bingkai.n % preset.bayanganTiap === 0
     // Jeda panjang berarti tab baru dibuka lagi, bukan perangkat yang berat.
@@ -39,7 +41,7 @@ export function Kualitas() {
     const fps = h.n / h.waktu
     if (fpsLayar.el) fpsLayar.el.textContent = `${Math.round(fps)} FPS`
     if (h.tunggu > 0) h.tunggu -= h.waktu
-    else if (permainanJalan()) h.pelan = fps < GRAFIS.otomatis.batasFps ? h.pelan + h.waktu : 0
+    else if (permainanJalan()) h.pelan = fps < GRAFIS.otomatis.batasFps[useSetelan.getState().laju] ? h.pelan + h.waktu : 0
     h.n = h.waktu = 0
     if (h.pelan < GRAFIS.otomatis.lama) return
     h.pelan = 0

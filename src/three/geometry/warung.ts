@@ -18,8 +18,9 @@ export const tinggiTerpal = (z: number) => TERPAL.tinggi + ((z - TERPAL.zJalan) 
 /** Terpal bergelombang: BufferGeometry kustom, kendur di antara tali dan berlipit di tepinya. */
 export function terpal([warna1, warna2]: string[]): Part[] {
   const { tinggi, zJalan, zDapur, lebar } = TERPAL
-  const NX = 132
-  const NZ = 48
+  // Kelipatan 18 supaya garis warnanya tegas.
+  const NX = 126
+  const NZ = 18
   const pos = new Float32Array((NX + 1) * (NZ + 1) * 3)
   const col = new Float32Array((NX + 1) * (NZ + 1) * 3)
   const uvs = new Float32Array((NX + 1) * (NZ + 1) * 2)
@@ -27,7 +28,8 @@ export function terpal([warna1, warna2]: string[]): Part[] {
   const biru = new Color(warna1)
   const oranye = new Color(warna2)
   for (let j = 0; j <= NZ; j++) {
-    const t = j / NZ
+    // Rumbai di tepi depan butuh baris lebih rapat daripada sisanya.
+    const t = j < 6 ? (j / 6) * 0.16 : lerp(0.16, 1, (j - 6) / (NZ - 6))
     for (let i = 0; i <= NX; i++) {
       const s = i / NX
       const k = j * (NX + 1) + i
@@ -56,7 +58,7 @@ export function terpal([warna1, warna2]: string[]): Part[] {
 
   // Rangka bambu.
   const bambu: BufferGeometry[] = []
-  const batang = (from: V3, to: V3, r = 0.028) => {
+  const batang = (from: V3, to: V3, r: number, sisi = 7) => {
     const dx = to[0] - from[0]
     const dy = to[1] - from[1]
     const dz = to[2] - from[2]
@@ -66,16 +68,16 @@ export function terpal([warna1, warna2]: string[]): Part[] {
     for (let i = 0; i < ruas; i++) {
       const y0 = (i / ruas) * L
       const y1 = ((i + 1) / ruas) * L
-      profil.push([r * 1.02, y0 + 0.012], [r * 0.93, lerp(y0, y1, 0.5)], [r * 1.02, y1 - 0.012], [r * 1.22, y1])
+      profil.push([r * 0.96, y0 + 0.015], [r * 0.96, y1 - 0.015], [r * 1.22, y1])
     }
-    const g = uv(lathe([[0, 0], [r * 1.1, 0], ...profil, [0, L]], 14), 0.15, L * 0.6)
+    const g = uv(lathe([[0, 0], [r * 1.1, 0], ...profil, [0, L]], sisi), 0.15, L * 0.6)
     paintBy(g, (_x, y, _z, out) => out.set('#d9b36a').multiplyScalar(0.75 + noise.noise3(0, y * 9, L) * 0.18))
     const yaw = Math.atan2(dx, dz)
     const pitch = Math.acos(dy / L)
     g.rotateX(pitch).rotateY(yaw).translate(...from)
     bambu.push(g)
   }
-  for (const p of POS_TENDA) batang([p.x, 0, p.z], [p.x, tinggiTerpal(p.z) - 0.12, p.z], 0.042)
+  for (const p of POS_TENDA) batang([p.x, 0, p.z], [p.x, tinggiTerpal(p.z) - 0.12, p.z], 0.042, 11)
   for (const x of [-5, -1.65, 1.85, 5]) batang([x, tinggi - 0.13, zJalan], [x, tinggi + 0.71, zDapur], 0.028)
   for (const z of [zJalan + 0.1, 0.4, zDapur - 0.15]) batang([-lebar / 2, tinggiTerpal(z) - 0.1 - lendut(z), z], [lebar / 2, tinggiTerpal(z) - 0.1 - lendut(z), z], 0.03)
   return [
@@ -129,12 +131,12 @@ export function lampuGantung(kabel: number): Part[] {
       [0.147, -0.053],
       [0.15, -0.055],
     ],
-    44,
+    26,
   )
   paintBy(kap, (_x, y, _z, out) => out.set(y < -0.045 ? '#1b1b1b' : '#1f6b4a'))
   // Lapisan dalam putih gading, menutupi hijau di sisi bawah.
-  const dalam = paint(lathe([[0.145, -0.05], [0.12, 0], [0.069, 0.043], [0.03, 0.066], [0, 0.066]], 40), '#fff1d6')
-  const bohlam = paint(lathe([[0, -0.066], [0.018, -0.062], [0.033, -0.044], [0.036, -0.026], [0.028, -0.002], [0.016, 0.018], [0.015, 0.04], [0, 0.04]], 24), '#ffc27a', 7)
+  const dalam = paint(lathe([[0.145, -0.05], [0.12, 0], [0.069, 0.043], [0.03, 0.066], [0, 0.066]], 26), '#fff1d6')
+  const bohlam = paint(lathe([[0, -0.066], [0.018, -0.062], [0.033, -0.044], [0.036, -0.026], [0.028, -0.002], [0.016, 0.018], [0.015, 0.04], [0, 0.04]], 12), '#ffc27a', 7)
   const kabelGeo = paint(tube([[0, 0.12, 0], [0.006, 0.12 + kabel * 0.4, 0.004], [-0.004, 0.12 + kabel * 0.75, 0], [0, 0.12 + kabel, 0]], 0.0055, 16, 6), '#141414')
   return [
     { geo: merge([kap, dalam, kabelGeo]), mat: 'plastik' },
@@ -158,7 +160,7 @@ export function kabelLampuHias() {
   return { kabel: paint(tube(titik, 0.0065, 240, 4), '#101010'), bohlam }
 }
 
-export const bohlamKecil = () => paint(lathe([[0, -0.026], [0.012, -0.02], [0.0165, -0.004], [0.011, 0.014], [0.007, 0.024], [0, 0.026]], 12), '#ffffff')
+export const bohlamKecil = () => paint(lathe([[0, -0.026], [0.012, -0.02], [0.0165, -0.004], [0.011, 0.014], [0.007, 0.024], [0, 0.026]], 7), '#ffffff')
 
 /** Kompor gas satu tungku. Pusat tungku di titik asal, tinggi dudukan wajan 0.15. */
 export function kompor(): Part[] {
@@ -413,7 +415,7 @@ export function kursi(): BufferGeometry {
   const lubang = new Path()
   lubang.absarc(0, 0, 0.022, 0, Math.PI * 2, true)
   dudukan.holes.push(lubang)
-  const geos: BufferGeometry[] = [place(slab(dudukan, 0.014, 0.009, 3), [0, 0.415, 0])]
+  const geos: BufferGeometry[] = [place(slab(dudukan, 0.014, 0.009, 2), [0, 0.415, 0])]
   // Rok samping dengan lengkungan, diekstrusi lalu dimiringkan.
   for (let i = 0; i < 4; i++) {
     const rok = new Shape()
@@ -424,7 +426,7 @@ export function kursi(): BufferGeometry {
     rok.lineTo(0.14, -0.42)
     rok.bezierCurveTo(0.11, -0.19, 0.075, -0.13, 0, -0.13)
     rok.bezierCurveTo(-0.075, -0.13, -0.11, -0.19, -0.14, -0.42)
-    const g = new ExtrudeGeometry(rok, { depth: 0.008, bevelEnabled: true, bevelSize: 0.003, bevelThickness: 0.003, bevelSegments: 1, curveSegments: 10 })
+    const g = new ExtrudeGeometry(rok, { depth: 0.008, bevelEnabled: true, bevelSize: 0.003, bevelThickness: 0.003, bevelSegments: 1, curveSegments: 5 })
     g.rotateX(-0.118).translate(0, 0.425, 0.131)
     geos.push(place(g, [0, 0, 0], [0, (i * Math.PI) / 2, 0]))
   }

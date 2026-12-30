@@ -1,6 +1,6 @@
 import { Bone, Group, MathUtils, Skeleton, SkinnedMesh, Sphere, Vector3 } from 'three'
 import { getMaterials } from '../materials'
-import { getKarakter, SENDI, TULANG, type IdOrang, type NamaTulang } from './rangka'
+import { getKarakter, SENDI, TULANG, type IdOrang, type Karakter, type NamaTulang } from './rangka'
 
 export const SKALA_ORANG = 1.14
 
@@ -25,16 +25,27 @@ export interface Pose {
 
 const damp = MathUtils.damp
 
+/** Tempat kamera berdiri, diisi `Mesin` tiap frame. */
+export const mataKamera = new Vector3()
+/** Lebih dari ini (meter) pakai versi ringan. Ada jaraknya supaya tidak bolak-balik. */
+const JAUH = { masuk: 5.6, keluar: 5.1 }
+
 /** Satu orang bertulang. Semua gerakannya dihitung dari Pose, tanpa file animasi. */
 export class Orang3D extends Group {
   private readonly t: Record<NamaTulang, Bone>
   private readonly skeleton: Skeleton
+  /** Bisa dipatok, misalnya buat foto album. */
+  rincian: 'otomatis' | 'dekat' | 'jauh' = 'otomatis'
+  private readonly karakter: Karakter
+  private readonly mesh: SkinnedMesh
   private fase: number
   private waktu = Math.random() * 10
   private jalan = 0
   private duduk = 0
   private bawa = 0
   private luap = 0
+  private buka = 0
+  private senyum = 1
   /** Tempat menaruh nampan, ikut naik-turun bersama badan. */
   readonly tangan = new Group()
 
@@ -55,11 +66,14 @@ export class Orang3D extends Group {
     pasang('mata', 'kepala')
     pasang('alisKiri', 'kepala')
     pasang('alisKanan', 'kepala')
+    pasang('mulut', 'kepala')
+    pasang('mulutBuka', 'kepala')
     pasang('lenganKiri', 'badan')
     pasang('lenganKanan', 'badan')
     pasang('kakiKiri', 'akar')
     pasang('kakiKanan', 'akar')
-    const mesh = new SkinnedMesh(k.geo, getMaterials().orang)
+    this.karakter = k
+    const mesh = (this.mesh = new SkinnedMesh(k.geo, getMaterials().orang))
     mesh.add(this.t.akar)
     mesh.updateMatrixWorld(true)
     this.skeleton = new Skeleton(bones)
@@ -75,8 +89,21 @@ export class Orang3D extends Group {
     this.fase = this.waktu
   }
 
+  /** Dari jauh detailnya tidak kelihatan, jadi cukup pakai seperempat segitiganya. */
+  private pilihRincian() {
+    const { geo, geoJauh } = this.karakter
+    if (this.rincian !== 'otomatis') {
+      this.mesh.geometry = this.rincian === 'jauh' ? geoJauh : geo
+      return
+    }
+    const e = this.matrixWorld.elements
+    const d = Math.hypot(mataKamera.x - e[12]!, mataKamera.y - e[13]!, mataKamera.z - e[14]!)
+    if (this.mesh.geometry === geo ? d > JAUH.masuk : d < JAUH.keluar) this.mesh.geometry = this.mesh.geometry === geo ? geoJauh : geo
+  }
+
   gerak(p: Pose, dt: number) {
     const { t } = this
+    this.pilihRincian()
     const w = (this.waktu += dt)
     this.fase += p.laju * dt * 4.6
     this.jalan = damp(this.jalan, Math.min(1, p.laju / 1.4), 10, dt)
@@ -128,6 +155,14 @@ export class Orang3D extends Group {
     t.alisKanan.rotation.z = damp(t.alisKanan.rotation.z, -alis, 10, dt)
     const naik = SENDI.alisKiri[1] - SENDI.kepala[1] + (marah ? -0.022 : p.suasana === 'senang' ? 0.016 : 0)
     t.alisKiri.position.y = t.alisKanan.position.y = damp(t.alisKiri.position.y, naik, 10, dt)
+
+    // Mulut: tertawa waktu puas, mengunyah waktu makan, melengkung ke bawah waktu kesal.
+    const kunyah = p.makan ? 0.25 + Math.abs(Math.sin(w * 5)) * 0.55 : 0
+    this.buka = damp(this.buka, p.luapan && !marah ? 1 : kunyah, 16, dt)
+    this.senyum = damp(this.senyum, marah ? -0.85 : 1, 9, dt)
+    const terbuka = this.buka > 0.12
+    t.mulutBuka.scale.set(terbuka ? 0.7 + this.buka * 0.3 : 0.001, terbuka ? this.buka : 0.001, terbuka ? 1 : 0.001)
+    t.mulut.scale.set(terbuka ? 0.001 : 1, terbuka ? 0.001 : this.senyum, terbuka ? 0.001 : 1)
 
     // Kedip tiap tiga detikan.
     const k = w % 3.1
