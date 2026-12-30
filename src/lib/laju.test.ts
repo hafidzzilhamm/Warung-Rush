@@ -22,11 +22,11 @@ describe('batas kecepatan gambar', () => {
     [60, 60, 60],
     [90, 60, 45],
     [120, 60, 60],
-    [144, 60, 72],
+    [144, 60, 48],
     [165, 60, 55],
     [60, 30, 30],
     [120, 30, 30],
-    [144, 30, 36],
+    [144, 30, 28.8],
     [144, 1000, 144],
   ])('layar %i Hz dengan batas %i jadi %i gambar per detik, jaraknya rata', (hz, batas, fps) => {
     const j = jarak(hz, batas)

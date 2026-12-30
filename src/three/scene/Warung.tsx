@@ -108,7 +108,7 @@ export function Warung() {
   }, [g, lampu])
   return (
     <>
-      <Model parts={lantai.dalam} position={[0, 0.022, 0.6]} cast={false} />
+      <Model parts={lantai.dalam} position={[0, 0.022, 0.6]} cast={false} urutan={1} />
       {ruko ? (
         <Ruko atap={atap} />
       ) : (

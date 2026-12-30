@@ -42,17 +42,20 @@ describe('permainan inti', () => {
   it('bot yang ikut petunjuk bisa melayani pembeli dan untung', () => {
     let dilayani = 0
     let bintang = 0
+    let uang = 0
     for (const seed of [1, 2, 3, 4, 5]) {
       const s = buatSim(seed)
       const log = main(s, 300, bot)
       expect(s.fase).toBe('selesai')
       expect(s.catatan.dilayani).toBeGreaterThanOrEqual(3)
       dilayani += s.catatan.dilayani
-      expect(s.uang).toBeGreaterThan(40_000)
+      expect(s.uang).toBeGreaterThan(0)
+      uang += s.uang / 5
       bintang += s.bintang / 5
       expect(log.some((k) => k.jenis === 'tip')).toBe(true)
     }
     expect(dilayani).toBeGreaterThan(30)
+    expect(uang).toBeGreaterThan(100_000)
     expect(bintang).toBeGreaterThan(BINTANG.awal)
   })
 

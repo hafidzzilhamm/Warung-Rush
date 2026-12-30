@@ -19,7 +19,7 @@ export interface Kotak {
 const kotak = (x: number, z: number, w: number, d: number, tinggi: number): Kotak => ({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, tinggi })
 
 /** Batas jalan kaki. */
-export const BATAS = { x0: -13.5, x1: 13.5, z0: -9.7, z1: 5 }
+export const BATAS = { x0: -14.5, x1: 14.5, z0: -9.7, z1: 5 }
 
 export const TENDA = { x: 5.2, zJalan: -4, zDapur: 4.6, tinggi: 3.5 }
 
@@ -98,20 +98,36 @@ export const POS_TENDA: Titik2[] = [
 ]
 
 export const GEROBAK: Titik2 = { x: 8.4, z: -9.4 }
-export const TIANG_LISTRIK: Titik2[] = [-13, -5.6, 5.9, 15].map((x) => ({ x, z: -11.15 }))
+export const TIANG_LISTRIK: Titik2[] = [-5.6, 5.9].map((x) => ({ x, z: -11.15 }))
 
 export const Z_TEMBOK = 5.45
 export const Z_RUKO_SEBERANG = -12.7
 export const Z_RUKO_SEBELAH = -3.4
 export const X_RUKO_SEBELAH = 8
 
+/**
+ * Gang di kedua ujung jalan, tempat pembeli datang dan pulang. Ukurannya untuk sisi kanan, yang kiri cerminannya.
+ * Lorongnya masuk dari `x0`, lalu berbelok ke arah +z. Yang di balik belokan tidak kelihatan dari jalan.
+ */
+export const GANG = { x0: 10.9, belok: 12.3, x1: 14, z0: -8.2, z1: -5.8, ujung: -1.9 }
+const cermin = (k: Kotak): Kotak[] => [k, { ...k, x0: -k.x1, x1: -k.x0 }]
+
+/** Pemain cuma boleh sampai mulut gangnya. */
+export const BATAS_PEMAIN: Kotak[] = cermin({ x0: GANG.x0 + 0.5, x1: 30, z0: GANG.z0, z1: GANG.z1, tinggi: 1 })
+
 export const RINTANGAN_TETAP: Kotak[] = [
+  // Bangunan di sekeliling gang.
+  ...[
+    { x0: GANG.x0, x1: 30, z0: -20, z1: GANG.z0, tinggi: 6 },
+    { x0: GANG.x0, x1: GANG.belok, z0: GANG.z1, z1: 6, tinggi: 6 },
+    { x0: GANG.x1, x1: 30, z0: GANG.z0, z1: 6, tinggi: 6 },
+    { x0: GANG.belok, x1: GANG.x1, z0: GANG.ujung, z1: 6, tinggi: 6 },
+  ].flatMap(cermin),
   kotak(KASIR.x, KASIR.z, KASIR.lebar, KASIR.dalam, KASIR.tinggi),
   kotak(DAPUR.x, DAPUR.z, DAPUR.lebar, DAPUR.dalam, DAPUR.tinggi),
   // Ruko tetangga kiri dan kanan.
-  { x0: X_RUKO_SEBELAH, x1: 30, z0: Z_RUKO_SEBELAH, z1: 6, tinggi: 6 },
-  { x0: -30, x1: -X_RUKO_SEBELAH, z0: Z_RUKO_SEBELAH, z1: 6, tinggi: 6 },
-  // Ruko dan papan neon di seberang jalan.
+  ...cermin({ x0: X_RUKO_SEBELAH, x1: GANG.x0, z0: Z_RUKO_SEBELAH, z1: 6, tinggi: 6 }),
+  // Ruko di seberang jalan.
   { x0: -30, x1: 30, z0: -20, z1: -11, tinggi: 6 },
   kotak(GEROBAK.x, GEROBAK.z, 1.8, 1.1, 2),
   ...[...TUMPUKAN_KURSI, GAS, SEKRING].map((p) => kotak(p.x, p.z, 0.26, 0.26, 0.5)),
@@ -121,10 +137,10 @@ export const RINTANGAN_TETAP: Kotak[] = [
 
 export const rintanganMeja = (i: number) => kotak(MEJA[i]!.x, MEJA[i]!.z, MEJA_MAKAN.lebar, MEJA_MAKAN.dalam, MEJA_MAKAN.tinggi)
 
-/** Ujung trotoar tempat pembeli muncul dan menghilang. */
+/** Di balik belokan gang, tempat pembeli muncul dan menghilang tanpa kelihatan. */
 export const PINTU_DUNIA: Titik2[] = [
-  { x: -13, z: -5.1 },
-  { x: 13, z: -5.1 },
+  { x: -13, z: -4.85 },
+  { x: 13, z: -4.85 },
 ]
 
 /** Pajangan yang berdiri di lantai. */

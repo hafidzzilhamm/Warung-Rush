@@ -83,19 +83,27 @@ function OjekOnline() {
   const g = MODEL.motor()
   const akar = useRef<Group>(null)
   const roda = useRef<(Group | null)[]>([])
-  const lalu = useRef<number | null>(null)
+  const lalu = useRef<{ x: number; z: number } | null>(null)
+  const hadap = useRef(Math.PI)
   useFrame(({ clock }, dt) => {
     const o = dunia.sim.ojek
     if (!o) return
-    const maju = (lalu.current ?? o.pos.x) - o.pos.x
-    lalu.current = o.pos.x
+    const dx = lalu.current ? o.pos.x - lalu.current.x : 0
+    const dz = lalu.current ? o.pos.z - lalu.current.z : 0
+    lalu.current = { ...o.pos }
+    const maju = Math.hypot(dx, dz)
+    if (maju > 1e-4) {
+      const beda = Math.atan2(dx, dz) - hadap.current
+      hadap.current += Math.atan2(Math.sin(beda), Math.cos(beda)) * Math.min(1, dt * 9)
+    }
+    akar.current!.rotation.y = hadap.current
     // Mesinnya bergetar waktu menunggu.
     akar.current!.position.set(o.pos.x, 0.01 + (o.fase === 'tunggu' ? Math.sin(clock.elapsedTime * 60) * 0.0025 : 0), o.pos.z)
     for (const r of roda.current) if (r) r.rotation.x += maju / 0.273
     orang.gerak({ laju: 0, duduk: true, setang: true, suasana: o.senang ? 'senang' : o.sabar < 0.3 ? 'marah' : 'biasa' }, langkahGerak(dt))
   })
   return (
-    <group ref={akar} rotation={[0, -Math.PI / 2, 0]}>
+    <group ref={akar}>
       <Model parts={g.badan} />
       {T.RODA_MOTOR.map((p, i) => (
         <group key={i} position={p} ref={(x) => void (roda.current[i] = x)}>

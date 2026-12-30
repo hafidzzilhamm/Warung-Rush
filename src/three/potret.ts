@@ -3,7 +3,7 @@ import { MENU, type MenuId } from '../config'
 import type { Part } from './geometry/helpers'
 import { getMakanan } from './geometry/makanan'
 import { kucing, KAKI_KUCING } from './geometry/tambahan'
-import { getMaterials } from './materials'
+import { getMaterialLengkap } from './materials'
 import { Orang3D } from './orang/Orang3D'
 
 /** Studio foto kecil di luar layar: tiap benda dipotret sendiri dengan latar tembus pandang. */
@@ -52,7 +52,7 @@ function buatStudio(gl: WebGLRenderer, environment: Texture | null, N: number) {
 
 const rakit = (parts: Part[], g = new Group()) => {
   for (const p of parts) {
-    const m = new Mesh(p.geo, getMaterials()[p.mat])
+    const m = new Mesh(p.geo, getMaterialLengkap()[p.mat])
     m.renderOrder = p.mat === 'kaca' ? 3 : 0
     g.add(m)
   }

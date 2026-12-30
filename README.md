@@ -46,5 +46,6 @@ Buka alamat `Local` di laptop. Untuk HP, sambungkan ke Wi-Fi yang sama lalu buka
 - [x] Tambahan: suasana dan ramalan harian, sifat pembeli, target harian, kejadian dadakan, ojek online, ruko dan cabang
 - [x] Tambahan: layar ramai dirapikan, koleksi pencapaian, album pelanggan, hias warung
 - [x] Tambahan: rambut dan muka tiap orang dirapikan dan dibedakan, ekspresi mulut, batas kecepatan gambar supaya HP lebih adem
+- [x] Tambahan: gang di kedua ujung jalan, poster di rolling door, material ringan untuk grafis Rendah dan Sedang
 
 `three` ditahan di 0.187 karena `postprocessing` 6.39 baru mendukung three di bawah 0.188.

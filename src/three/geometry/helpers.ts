@@ -40,6 +40,13 @@ export function place(geo: BufferGeometry, pos: V3 = [0, 0, 0], rot: V3 = [0, 0,
   return geo.applyMatrix4(m4)
 }
 
+/** Beberapa model yang tidak pernah bergerak digabung per material, jadi seluruhnya cukup beberapa draw call. */
+export function satukan(daftar: readonly { parts: readonly Part[]; pos?: V3; putar?: number }[]): Part[] {
+  const kelompok = new Map<MaterialName, BufferGeometry[]>()
+  for (const { parts, pos, putar = 0 } of daftar) for (const p of parts) kelompok.set(p.mat, [...(kelompok.get(p.mat) ?? []), place(p.geo.clone(), pos, [0, putar, 0])])
+  return [...kelompok].map(([mat, geo]) => ({ geo: merge(geo), mat }))
+}
+
 /** Warna rata. `gain` > 1 dipakai untuk benda yang menyala. */
 export function paint(geo: BufferGeometry, color: ColorRepresentation, gain = 1) {
   c.set(color)

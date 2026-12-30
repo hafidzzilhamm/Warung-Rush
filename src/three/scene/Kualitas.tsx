@@ -1,9 +1,10 @@
 import { useFrame, useThree } from '@react-three/fiber'
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { GRAFIS } from '../../config'
 import { useApp } from '../../store/app'
 import { permainanJalan } from '../../store/game'
 import { tingkatGrafis, turunkanGrafis, useSetelan } from '../../store/setelan'
+import { tukarMaterial } from '../materials'
 import { bingkai } from '../efek/seragam'
 import { fpsLayar } from '../../ui/lapisan'
 
@@ -15,6 +16,8 @@ export function Kualitas() {
   const preset = GRAFIS.tingkat[tingkat]
   const hitung = useRef({ n: 0, waktu: 0, pelan: 0, tunggu: 0 })
 
+  const scene = useThree((s) => s.scene)
+  useLayoutEffect(() => tukarMaterial(scene), [scene, tingkat])
   useEffect(() => {
     hitung.current.tunggu = GRAFIS.otomatis.pemanasan
   }, [tingkat, siap])

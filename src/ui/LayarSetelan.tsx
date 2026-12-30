@@ -8,14 +8,14 @@ const NAMA: Record<PilihanGrafis, string> = { otomatis: 'Otomatis', rendah: 'Ren
 
 const LAJU: Record<PilihanLaju, [string, string]> = {
   hemat: ['Hemat', '30 gambar per detik. Paling adem dan irit baterai.'],
-  normal: ['Normal', 'Sekitar 60 gambar per detik.'],
+  normal: ['Normal', 'Paling banyak 60 gambar per detik.'],
   penuh: ['Penuh', 'Secepat layarmu. HP lebih cepat panas.'],
 }
 
 const ISI = {
   rendah: 'Paling ringan. Tanpa pantulan dan cahaya di udara.',
   sedang: 'Ada pantulan di jalan basah dan cahaya lampu di udara.',
-  tinggi: 'Paling tajam, semua efek nyala. Buat laptop atau HP kencang.',
+  tinggi: 'Paling tajam, semua efek nyala. Di HP bikin cepat panas.',
 }
 
 function Pilihan<T extends string>({ label, nilai, daftar, onPilih }: { label: string; nilai: T; daftar: readonly (readonly [T, string])[]; onPilih(v: T): void }) {

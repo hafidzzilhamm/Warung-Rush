@@ -10,7 +10,7 @@ import { useSetelan } from '../../store/setelan'
  * dan HP-nya cepat panas.
  *
  * Yang dibandingkan jarak antar gambar, bukan jumlahnya, jadi tiap gambar tampil sama lama dan geraknya tetap rata:
- * batas 60 menjadi 60 di layar 60 dan 120 Hz, 72 di 144 Hz, dan 45 di 90 Hz.
+ * batas 60 menjadi 60 di layar 60 dan 120 Hz, 48 di 144 Hz, dan 45 di 90 Hz.
  */
 export function Laju({ jalan }: { jalan: boolean }) {
   const get = useThree((s) => s.get)

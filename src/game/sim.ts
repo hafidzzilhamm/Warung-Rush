@@ -2,7 +2,7 @@ import { BINTANG, DURASI, HARI, KARYAWAN, KEJUTAN, KENALAN, LANGGANAN, LOKASI, M
 import { createRng, type Rng } from '../lib/rng'
 import { buatPeta, cariJalan, tabrakan, type Peta } from './navigasi'
 import { bobotMenu, buatTarget, mejaDipakai, suasanaHari, type Target } from './hari'
-import { ANTREAN, GAS, KASIR, KURSI, MEJA, MEJA_MAKAN, PARKIR_OJEK, PINTU_DUNIA, POS_KOKI, POS_PELAYAN, POSISI_GAS, POSISI_KASIR, POSISI_KUCING, POSISI_OJEK, POSISI_PENGAMEN, POSISI_SEKRING, RINTANGAN_TETAP, rintanganMeja, SEKRING, STASIUN, Z_MASAK, DAPUR, type Kotak, type Titik2 } from './peta'
+import { ANTREAN, BATAS_PEMAIN, GANG, GAS, KASIR, KURSI, MEJA, MEJA_MAKAN, PARKIR_OJEK, PINTU_DUNIA, POS_KOKI, POS_PELAYAN, POSISI_GAS, POSISI_KASIR, POSISI_KUCING, POSISI_OJEK, POSISI_PENGAMEN, POSISI_SEKRING, RINTANGAN_TETAP, rintanganMeja, SEKRING, STASIUN, Z_MASAK, DAPUR, type Kotak, type Titik2 } from './peta'
 
 import { hitungStat, type Stat, type Tingkat } from './upgrade'
 
@@ -261,14 +261,14 @@ export function buatSim(seed: number, awal: Awal = {}): Sim {
     karyawan,
     catatan: { jualan: 0, tip: 0, kembalian: 0, dilayani: 0, kabur: 0, ojek: 0, ojekBeres: 0, bonus: 0, biaya: 0, cepat: 0, terjual: {}, kejutan: {}, reviewBagus: 0, tamu: {} },
     peta: buatPeta(rintangan),
-    rintanganPemain: [...rintangan, ...kursi.map((k) => ({ x0: k.pos.x - 0.1, x1: k.pos.x + 0.1, z0: k.pos.z - 0.1, z1: k.pos.z + 0.1, tinggi: 0.4 }))],
+    rintanganPemain: [...rintangan, ...BATAS_PEMAIN, ...kursi.map((k) => ({ x0: k.pos.x - 0.1, x1: k.pos.x + 0.1, z0: k.pos.z - 0.1, z1: k.pos.z + 0.1, tinggi: 0.4 }))],
     pemain: { pos: { x: 2.2, z: 1.2 }, arah: Math.PI, laju: 0, nampan: [] },
     pelanggan: [],
     kursi,
     tungku: STASIUN.filter((s) => infoMenu[s.menu].cara === 'masak' && stat.menu.includes(s.menu)).map((s) => ({ menu: s.menu, masak: false, sisa: 0, siap: 0 })),
     uang: awal.uang ?? 0,
     bintang,
-    jedaDatang: 1.5,
+    jedaDatang: 0.3,
     idBerikut: 1,
     aksi: null,
     proses: 0,
@@ -342,7 +342,8 @@ function datang(s: Sim, pintu: Titik2 = s.rng.pick(PINTU_DUNIA), mundur = 0) {
     menu = [...(suka ? [favorit] : []), ...Array.from({ length: suka ? n - 1 : n }, () => pilihMenu(s, sisa))]
   }
 
-  const pos = { x: pintu.x + Math.sign(pintu.x) * mundur * 0.75, z: pintu.z + (mundur % 2) * 0.5 }
+  // Yang serombongan berderet di dalam gang.
+  const pos = { x: pintu.x - Math.sign(pintu.x) * (mundur % 2) * 0.35, z: pintu.z + mundur * 0.6 }
   s.pelanggan.push({
     id: s.idBerikut++,
     tampang,
@@ -429,7 +430,8 @@ function majukanPelanggan(s: Sim, p: Pelanggan, dt: number) {
     p.timer -= dt
     return
   }
-  if (ikutiJalur(p, PELANGGAN.kecepatan * SIFAT[p.sifat].laju * (p.suasana === 'marah' ? 1.35 : 1), dt)) return
+  // Di dalam gang jalannya lebih cepat, supaya warungnya tidak lama kosong.
+  if (ikutiJalur(p, PELANGGAN.kecepatan * SIFAT[p.sifat].laju * (p.suasana === 'marah' || Math.abs(p.pos.x) > GANG.x0 ? 1.35 : 1), dt)) return
 
   switch (p.status) {
     case 'antre':
@@ -705,6 +707,9 @@ function majukanKejutan(s: Sim, dt: number) {
   usirKejutan(k, s)
 }
 
+/** Ojeknya muncul dan menghilang di gang yang sama dengan pembeli. */
+const { x: X_GANG, z: Z_GANG } = PINTU_DUNIA[1]!
+
 function majukanOjek(s: Sim, dt: number) {
   const o = s.ojek
   if (!o) {
@@ -713,7 +718,7 @@ function majukanOjek(s: Sim, dt: number) {
     const sisa = [...s.stat.menu]
     const pesanan = Array.from({ length: s.rng.int(1, s.stat.ojek > 1 ? 3 : 2) }, () => ({ menu: pilihMenu(s, sisa), diantar: false }))
     const total = Math.round(pesanan.reduce((a, x) => a + hargaMenu(s, x.menu) * OJEK.harga, 0) / 500) * 500
-    s.ojek = { pos: { x: 13.5, z: PARKIR_OJEK.z }, fase: 'datang', pesanan, total, sabar: 1, senang: false }
+    s.ojek = { pos: { x: X_GANG, z: Z_GANG }, fase: 'datang', pesanan, total, sabar: 1, senang: false }
     s.kejadian.push({ jenis: 'ojekDatang' })
     s.versi++
     return
@@ -727,16 +732,26 @@ function majukanOjek(s: Sim, dt: number) {
     s.versi++
     return
   }
+  if (o.fase === 'datang' && o.pos.z > PARKIR_OJEK.z) {
+    // Keluar dulu dari belokan gang.
+    o.pos.z = Math.max(PARKIR_OJEK.z, o.pos.z - 3.5 * dt)
+    return
+  }
+  if (o.pos.x <= -X_GANG) {
+    // Belok masuk gang seberang, lalu hilang di baliknya.
+    o.pos.z += 4 * dt
+    if (o.pos.z < Z_GANG) return
+    s.ojek = null
+    s.jedaOjek = s.rng.range(...OJEK.jeda[Math.max(1, s.stat.ojek) - 1]!)
+    s.versi++
+    return
+  }
   // Mengerem pelan-pelan waktu mau sampai.
   const jauh = o.pos.x - PARKIR_OJEK.x
   o.pos.x -= (o.fase === 'datang' ? Math.max(0.5, Math.min(6, jauh * 1.6)) : Math.min(7, 1 - jauh * 2)) * dt
   if (o.fase === 'datang' && o.pos.x <= PARKIR_OJEK.x) {
     o.pos.x = PARKIR_OJEK.x
     o.fase = 'tunggu'
-    s.versi++
-  } else if (o.pos.x < -14) {
-    s.ojek = null
-    s.jedaOjek = s.rng.range(...OJEK.jeda[Math.max(1, s.stat.ojek) - 1]!)
     s.versi++
   }
 }

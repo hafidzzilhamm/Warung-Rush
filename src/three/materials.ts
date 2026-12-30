@@ -1,14 +1,21 @@
-import { Color, DoubleSide, ShaderLib, type WebGLProgramParametersWithUniforms, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, RepeatWrapping, Vector2, type MeshStandardMaterialParameters, type Texture } from 'three'
+import { Color, DoubleSide, MeshLambertMaterial, ShaderLib, type WebGLProgramParametersWithUniforms, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, RepeatWrapping, Vector2, type Material, type Mesh, type MeshStandardMaterialParameters, type Object3D, type Texture } from 'three'
 import { GRAFIS } from '../config'
 import { cuaca, pantul } from './efek/seragam'
 import { getTexture, type TextureName } from './textures'
+import { tingkatGrafis, useSetelan } from '../store/setelan'
 import { getAtlasPapan } from './textures/papanTeks'
+import { getAtlasPoster } from './textures/poster'
 
 /**
  * Kilap di piring atau kepala bisa jauh lebih terang dari 1. Kalau dibiarkan ikut glow, makanannya jadi silau.
  * Jadi semua permukaan yang kena cahaya dibatasi, dan glow cuma milik material `nyala`.
  */
 ShaderLib.physical.fragmentShader = ShaderLib.physical.fragmentShader.replace(
+  '#include <opaque_fragment>',
+  `outgoingLight /= max( 1.0, max( outgoingLight.r, max( outgoingLight.g, outgoingLight.b ) ) / ${GRAFIS.batasTerang.toFixed(2)} );\n#include <opaque_fragment>`,
+)
+
+ShaderLib.lambert.fragmentShader = ShaderLib.lambert.fragmentShader.replace(
   '#include <opaque_fragment>',
   `outgoingLight /= max( 1.0, max( outgoingLight.r, max( outgoingLight.g, outgoingLight.b ) ) / ${GRAFIS.batasTerang.toFixed(2)} );\n#include <opaque_fragment>`,
 )
@@ -83,6 +90,12 @@ vec2 riak( vec2 p ) {
   return jumlah * 0.75;
 }`
 
+/** Di bagian yang tergenang normalnya diratakan, dan waktu hujan ditambah riak. */
+const NORMAL_ASPAL = `vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;
+mapN.xy *= normalScale * kering;
+if ( uHujan > 0.01 ) mapN.xy += riak( vNormalMapUv * 1.7 ) * uHujan * ( 1.0 - kering * 0.6 );
+normal = normalize( tbn * mapN );`
+
 /**
  * Aspal basah: kerikil halus diulang rapat, sedangkan peta genangan direntang besar.
  * Di bagian yang tergenang, normal map diratakan dan warnanya digelapkan.
@@ -99,8 +112,8 @@ function buatAspal() {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', RIAK)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor *= 1.0 - 0.5 * uHujan;\nfloat kering = smoothstep( 0.05, 0.7, roughnessFactor );\ndiffuseColor.rgb *= mix( 0.35, 1.0, kering );')
-      .replace('#include <normal_fragment_maps>', 'vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;\nmapN.xy *= normalScale * kering;\nif ( uHujan > 0.01 ) mapN.xy += riak( vNormalMapUv * 1.7 ) * uHujan * ( 1.0 - kering * 0.6 );\nnormal = normalize( tbn * mapN );')
-    pasangPantulan(shader, { basah: 3.4, kering: 0.9, goyang: 0.12, lod: 5.5 })
+      .replace('#include <normal_fragment_maps>', NORMAL_ASPAL)
+    pasangPantulan(shader, PANTUL_ASPAL)
   }
   return m
 }
@@ -108,7 +121,7 @@ function buatAspal() {
 /** Tegel yang baru dipel: memantulkan lampu dan orang dengan buram. */
 function buatTegel() {
   const m = new MeshStandardMaterial(pbr('tegel', 0.8, { metalness: 0 }))
-  m.onBeforeCompile = (shader) => pasangPantulan(shader, { basah: 3.2, kering: 2.2, goyang: 0.08, lod: 4.2 })
+  m.onBeforeCompile = (shader) => pasangPantulan(shader, PANTUL_TEGEL)
   return m
 }
 
@@ -157,6 +170,7 @@ function buat() {
     makanan: new MeshStandardMaterial({ vertexColors: true, roughness: 0.42, normalMap: getTexture('renyah').normalMap, normalScale: new Vector2(0.25, 0.25) }),
     renyah: new MeshStandardMaterial(pbr('renyah', 0.8, { metalness: 0 })),
     plester: new MeshStandardMaterial(pbr('plester', 0.8, { metalness: 0 })),
+    poster: new MeshStandardMaterial({ map: getAtlasPoster(), vertexColors: true, roughness: 0.8, emissive: '#ffffff', emissiveMap: getAtlasPoster(), emissiveIntensity: 0.1 }),
     tegel: buatTegel(),
     aspal: buatAspal(),
     /** Semua yang benar-benar menyala. Warnanya dari vertex color dan boleh lebih dari 1 (HDR). */
@@ -169,9 +183,87 @@ function buat() {
 export type Materials = ReturnType<typeof buat>
 export type MaterialName = keyof Materials
 
-let cache: Materials | undefined
+/**
+ * Cahaya sekitar pengganti environment map untuk material ringan: hangat dari samping dan bawah, redup kebiruan dari atas.
+ */
+const SEKITAR = `#include <emissivemap_fragment>
+{
+  vec3 nDunia = inverseTransformDirection( normal, viewMatrix );
+  totalEmissiveRadiance += diffuseColor.rgb * mix( vec3( 0.2, 0.13, 0.1 ), vec3( 0.13, 0.1, 0.1 ), nDunia.y * 0.5 + 0.5 );
+}`
 
-/** Dibuat sekali setelah tekstur siap, lalu dipakai ramai-ramai oleh seluruh scene. */
+/**
+ * Versi ringan: cahayanya dihitung sederhana, tanpa kilap dan tanpa tekstur kekasaran. Ini yang paling banyak
+ * menghemat GPU, karena material lengkap dihitung ulang di tiap piksel.
+ */
+function ringan(asal: MeshStandardMaterial) {
+  const m = new MeshLambertMaterial({
+    map: asal.map,
+    vertexColors: asal.vertexColors,
+    side: asal.side,
+    color: asal.color,
+    emissive: asal.emissive,
+    emissiveMap: asal.emissiveMap,
+    emissiveIntensity: asal.emissiveIntensity,
+  })
+  m.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', SEKITAR)
+  }
+  return m
+}
+
+/** Lantai ringan tetap memantul dan tetap punya nat atau genangan, cuma kilap lampunya yang tidak dihitung. */
+function lantaiRingan(asal: MeshStandardMaterial, ulangKasar: Vector2, pantulan: Parameters<typeof pasangPantulan>[1], basah: boolean) {
+  const m = new MeshLambertMaterial({ map: asal.map, normalMap: asal.normalMap, normalScale: asal.normalScale, vertexColors: asal.vertexColors })
+  m.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, cuaca, { petaKasar: { value: asal.roughnessMap }, uUlangKasar: { value: ulangKasar } })
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `${basah ? RIAK : '#include <common>\nuniform float uHujan;'}\nuniform sampler2D petaKasar;\nuniform vec2 uUlangKasar;`)
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>\nfloat roughnessFactor = texture2D( petaKasar, vMapUv * uUlangKasar ).g;${basah ? '\nroughnessFactor *= 1.0 - 0.5 * uHujan;\nfloat kering = smoothstep( 0.05, 0.7, roughnessFactor );\ndiffuseColor.rgb *= mix( 0.35, 1.0, kering );' : ''}`,
+      )
+      .replace('#include <emissivemap_fragment>', SEKITAR)
+    if (basah) shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', NORMAL_ASPAL)
+    pasangPantulan(shader, pantulan)
+  }
+  m.customProgramCacheKey = () => `lantai-ringan-${basah}`
+  return m
+}
+
+const PANTUL_ASPAL = { basah: 3.4, kering: 0.9, goyang: 0.12, lod: 5.5 }
+const PANTUL_TEGEL = { basah: 3.2, kering: 2.2, goyang: 0.08, lod: 4.2 }
+
+/** Yang sisanya tetap material lengkap: logam dan kaca butuh pantulan, sedangkan makanan dan orang memang pusat perhatian. */
+function buatRingan(m: Materials): Materials {
+  const ganti: Partial<Record<MaterialName, MeshLambertMaterial>> = {
+    tegel: lantaiRingan(m.tegel, new Vector2(1, 1), PANTUL_TEGEL, false),
+    // Peta genangannya direntang lebih besar dari kerikilnya.
+    aspal: lantaiRingan(m.aspal, new Vector2(7 / 60, 4 / 34), PANTUL_ASPAL, true),
+  }
+  for (const n of ['meja', 'kayu', 'kain', 'batik', 'terpal', 'plastik', 'plester', 'poster', 'papanTeks', 'kulit', 'rambut'] as const) ganti[n] = ringan(m[n])
+  return { ...m, ...ganti } as unknown as Materials
+}
+
+let lengkap: Materials | undefined
+let hemat: Materials | undefined
+
+/** Material lengkap, dibuat sekali setelah tekstur siap. Dipakai juga buat memotret ikon dan album. */
+export const getMaterialLengkap = () => (lengkap ??= buat())
+
+/** Material untuk seluruh scene, menurut kualitas grafis yang dipakai sekarang. */
 export function getMaterials(): Materials {
-  return (cache ??= buat())
+  return tingkatGrafis(useSetelan.getState()) === 'tinggi' ? getMaterialLengkap() : (hemat ??= buatRingan(getMaterialLengkap()))
+}
+
+/** Tukar material semua benda yang sudah telanjur terpasang, waktu kualitas grafisnya diganti. */
+export function tukarMaterial(scene: Object3D) {
+  const ke = getMaterials()
+  const dari = ke === lengkap ? hemat : lengkap
+  if (!dari) return
+  const pasangan = new Map<unknown, Material>((Object.keys(dari) as MaterialName[]).map((n) => [dari[n], ke[n]]))
+  scene.traverse((o) => {
+    const mesh = o as Mesh
+    if (mesh.isMesh) mesh.material = pasangan.get(mesh.material) ?? mesh.material
+  })
 }

@@ -1,0 +1,264 @@
+import { CanvasTexture, PlaneGeometry, SRGBColorSpace } from 'three'
+
+/** Semua poster di rolling door dan papan nama gang dilukis di satu tekstur, jadi cukup satu draw call. */
+const W = 1024
+const H = 896
+const PW = 256
+const PH = 384
+
+type Lukis = (c: CanvasRenderingContext2D) => void
+
+const teks = (c: CanvasRenderingContext2D, s: string, y: number, ukuran: number, warna: string, lebar = 226, garis?: string) => {
+  c.font = `${ukuran}px "Titan One", "Arial Black", sans-serif`
+  if (garis) {
+    c.strokeStyle = garis
+    c.lineWidth = ukuran * 0.2
+    c.lineJoin = 'round'
+    c.strokeText(s, PW / 2, y, lebar)
+  }
+  c.fillStyle = warna
+  c.fillText(s, PW / 2, y, lebar)
+}
+const latar = (c: CanvasRenderingContext2D, warna: string) => {
+  c.fillStyle = warna
+  c.fillRect(0, 0, PW, PH)
+}
+const bulat = (c: CanvasRenderingContext2D, x: number, y: number, r: number, warna: string, ry = r) => {
+  c.fillStyle = warna
+  c.beginPath()
+  c.ellipse(x, y, r, ry, 0, 0, Math.PI * 2)
+  c.fill()
+}
+const sinar = (c: CanvasRenderingContext2D, x: number, y: number, warna: string, n = 14) => {
+  c.fillStyle = warna
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2
+    c.beginPath()
+    c.moveTo(x, y)
+    c.lineTo(x + Math.cos(a) * 480, y + Math.sin(a) * 480)
+    c.lineTo(x + Math.cos(a + Math.PI / n) * 480, y + Math.sin(a + Math.PI / n) * 480)
+    c.fill()
+  }
+}
+
+const POSTER: Lukis[] = [
+  // Bakso.
+  (c) => {
+    latar(c, '#d8261c')
+    sinar(c, 128, 235, '#e8483a')
+    teks(c, 'BAKSO', 58, 66, '#ffe04a', 226, '#6d0f0a')
+    teks(c, 'PAK KUMIS', 108, 30, '#fff6df')
+    for (const [x, y] of [[88, 208], [128, 192], [168, 208], [108, 218], [148, 218]] as const) bulat(c, x, y, 27, '#a3745a')
+    c.fillStyle = '#fff6df'
+    c.beginPath()
+    c.arc(128, 222, 92, 0, Math.PI)
+    c.fill()
+    c.fillStyle = '#1d4fa8'
+    c.fillRect(38, 236, 180, 12)
+    teks(c, 'Urat & telur', 350, 30, '#fff6df')
+  },
+  // Kopi.
+  (c) => {
+    latar(c, '#f3dcae')
+    bulat(c, 128, 210, 96, '#c98a45')
+    c.fillStyle = '#fffaf0'
+    c.beginPath()
+    c.roundRect(76, 178, 96, 84, [6, 6, 34, 34])
+    c.fill()
+    c.strokeStyle = '#fffaf0'
+    c.lineWidth = 12
+    c.beginPath()
+    c.arc(176, 212, 20, -1.4, 1.4)
+    c.stroke()
+    bulat(c, 124, 180, 46, '#3b1c0e', 10)
+    c.strokeStyle = '#fffaf0'
+    c.lineWidth = 7
+    for (const x of [104, 128, 152]) {
+      c.beginPath()
+      c.moveTo(x, 164)
+      c.bezierCurveTo(x - 14, 148, x + 14, 138, x, 120)
+      c.stroke()
+    }
+    teks(c, 'KOPI', 62, 78, '#5b2a12')
+    teks(c, 'Melek sampai pagi', 338, 26, '#5b2a12')
+  },
+  // Dangdut.
+  (c) => {
+    const g = c.createLinearGradient(0, 0, 0, PH)
+    g.addColorStop(0, '#5a1fa0')
+    g.addColorStop(1, '#ff3f8e')
+    c.fillStyle = g
+    c.fillRect(0, 0, PW, PH)
+    sinar(c, 128, 180, 'rgba(255,255,255,0.13)', 18)
+    teks(c, 'ORKES', 52, 44, '#ffffff')
+    teks(c, 'DANGDUT', 104, 52, '#ffe04a', 230, '#3a0f66')
+    // Penyanyi dan mikrofonnya.
+    bulat(c, 128, 186, 34, '#2a0f3d')
+    c.fillStyle = '#2a0f3d'
+    c.beginPath()
+    c.moveTo(70, 306)
+    c.quadraticCurveTo(128, 180, 186, 306)
+    c.fill()
+    c.fillRect(150, 204, 40, 9)
+    bulat(c, 194, 206, 12, '#ffe04a')
+    teks(c, 'MALAM MINGGU', 338, 30, '#ffffff')
+    teks(c, 'Lapangan RW 05', 366, 20, '#ffe9f4')
+  },
+  // Dikontrakkan.
+  (c) => {
+    latar(c, '#ffd23d')
+    c.strokeStyle = '#1b1b1b'
+    c.lineWidth = 10
+    c.strokeRect(14, 14, PW - 28, PH - 28)
+    teks(c, 'TOKO INI', 78, 38, '#1b1b1b')
+    teks(c, 'DISEWAKAN', 134, 46, '#d8261c', 206)
+    c.fillStyle = '#1b1b1b'
+    c.beginPath()
+    c.moveTo(68, 226)
+    c.lineTo(128, 176)
+    c.lineTo(188, 226)
+    c.fill()
+    c.fillRect(84, 226, 88, 58)
+    c.fillStyle = '#ffd23d'
+    c.fillRect(116, 246, 24, 38)
+    teks(c, 'Tanya Bu RT', 330, 30, '#1b1b1b', 200)
+  },
+  // Es buah.
+  (c) => {
+    latar(c, '#25a7a0')
+    bulat(c, 128, 220, 104, '#5fd0c3')
+    teks(c, 'ES BUAH', 62, 58, '#ffffff', 228, '#0d5b57')
+    c.fillStyle = '#eafcff'
+    c.beginPath()
+    c.moveTo(80, 170)
+    c.lineTo(176, 170)
+    c.lineTo(160, 294)
+    c.lineTo(96, 294)
+    c.fill()
+    for (const [x, y, w] of [[104, 196, '#ff5a5a'], [136, 188, '#ffcb3d'], [152, 216, '#7fd34f'], [116, 226, '#ff8a00'], [138, 246, '#ff5a5a'], [112, 260, '#7fd34f']] as const) bulat(c, x, y, 13, w)
+    c.strokeStyle = '#ff3f6d'
+    c.lineWidth = 9
+    c.beginPath()
+    c.moveTo(142, 176)
+    c.lineTo(170, 112)
+    c.stroke()
+    teks(c, 'SEGER BANGET', 346, 30, '#ffffff')
+  },
+  // Sate.
+  (c) => {
+    latar(c, '#1f6b4a')
+    teks(c, 'SATE', 62, 78, '#ffe04a', 226, '#0d3323')
+    teks(c, 'MADURA', 114, 40, '#fff6df')
+    for (let k = 0; k < 4; k++) {
+      const y = 170 + k * 34
+      c.fillStyle = '#e6c58a'
+      c.fillRect(34, y - 3, 190, 6)
+      for (let i = 0; i < 4; i++) {
+        c.fillStyle = i % 2 ? '#8c4a22' : '#6f3515'
+        c.beginPath()
+        c.roundRect(72 + i * 34, y - 13, 31, 26, 9)
+        c.fill()
+      }
+    }
+    teks(c, '100 tusuk gratis senyum', 344, 21, '#fff6df')
+  },
+  // Pangkas rambut.
+  (c) => {
+    latar(c, '#f7f1e3')
+    for (let i = -4; i < 12; i++) {
+      c.fillStyle = i % 2 ? '#d8261c' : '#1d4fa8'
+      c.beginPath()
+      c.moveTo(i * 32, 96)
+      c.lineTo(i * 32 + 16, 96)
+      c.lineTo(i * 32 + 66, 146)
+      c.lineTo(i * 32 + 50, 146)
+      c.fill()
+    }
+    teks(c, 'PANGKAS', 40, 46, '#1d4fa8')
+    teks(c, 'RAMBUT', 80, 34, '#d8261c')
+    bulat(c, 128, 244, 50, '#d99a6b', 58)
+    c.fillStyle = '#20140f'
+    c.beginPath()
+    c.ellipse(128, 214, 58, 40, 0, Math.PI, 0)
+    c.fill()
+    c.fillRect(70, 210, 116, 12)
+    for (const x of [108, 148]) bulat(c, x, 244, 6, '#20140f')
+    c.strokeStyle = '#7a1f1c'
+    c.lineWidth = 5
+    c.beginPath()
+    c.arc(128, 262, 17, 0.3, Math.PI - 0.3)
+    c.stroke()
+    teks(c, 'Ganteng 10 menit', 344, 25, '#1d4fa8')
+  },
+  // Kucing hilang.
+  (c) => {
+    latar(c, '#fdfbf5')
+    teks(c, 'DICARI', 58, 62, '#d8261c')
+    c.fillStyle = '#cfe3ee'
+    c.fillRect(36, 92, 184, 170)
+    c.fillStyle = '#f08a2c'
+    for (const s of [-1, 1]) {
+      c.beginPath()
+      c.moveTo(128 + s * 56, 124)
+      c.lineTo(128 + s * 60, 180)
+      c.lineTo(128 + s * 14, 148)
+      c.fill()
+    }
+    bulat(c, 128, 194, 58, '#f08a2c', 48)
+    for (const s of [-1, 1]) bulat(c, 128 + s * 24, 186, 8, '#20140f', 11)
+    bulat(c, 128, 208, 6, '#d9566a', 4)
+    c.fillStyle = '#c9611a'
+    for (const d of [-14, 0, 14]) c.fillRect(126 + d, 150, 5, 18)
+    teks(c, 'Si OYEN', 298, 38, '#20140f')
+    teks(c, 'Suka nyolong gorengan', 336, 21, '#20140f')
+  },
+]
+
+const PAPAN = ['GANG MELATI', 'GANG KENANGA']
+
+let cache: CanvasTexture | undefined
+
+export function getAtlasPoster() {
+  if (cache) return cache
+  const cv = document.createElement('canvas')
+  cv.width = W
+  cv.height = H
+  const c = cv.getContext('2d')!
+  c.textAlign = 'center'
+  c.textBaseline = 'middle'
+  POSTER.forEach((lukis, i) => {
+    c.save()
+    c.translate((i % 4) * PW, Math.floor(i / 4) * PH)
+    c.beginPath()
+    c.rect(0, 0, PW, PH)
+    c.clip()
+    lukis(c)
+    c.restore()
+  })
+  PAPAN.forEach((s, i) => {
+    c.fillStyle = '#1f6b4a'
+    c.fillRect(i * 512, 768, 512, 128)
+    c.strokeStyle = '#ffe9b0'
+    c.lineWidth = 7
+    c.strokeRect(i * 512 + 11, 779, 490, 106)
+    c.fillStyle = '#ffe9b0'
+    c.font = '62px "Titan One", "Arial Black", sans-serif'
+    c.fillText(s, i * 512 + 256, 836, 450)
+  })
+  cache = new CanvasTexture(cv)
+  cache.colorSpace = SRGBColorSpace
+  cache.anisotropy = 4
+  return cache
+}
+
+/** Bidang tegak menghadap +z yang memuat satu kotak dari atlas. */
+function bidang(lebar: number, tinggi: number, x: number, y: number, w: number, h: number) {
+  const g = new PlaneGeometry(lebar, tinggi)
+  const uv = g.getAttribute('uv')
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (x + uv.getX(i) * w) / W, 1 - (y + (1 - uv.getY(i)) * h) / H)
+  return g
+}
+
+export const JUMLAH_POSTER = POSTER.length
+export const bidangPoster = (i: number, tinggi: number) => bidang((tinggi * PW) / PH, tinggi, (i % 4) * PW, Math.floor(i / 4) * PH, PW, PH)
+export const bidangGang = (i: number, lebar: number) => bidang(lebar, lebar / 4, i * 512, 768, 512, 128)
