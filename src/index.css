@@ -1,0 +1,27 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-judul: 'Titan One', 'Arial Black', sans-serif;
+  --font-sans: 'Baloo 2 Variable', 'Trebuchet MS', sans-serif;
+  --color-malam: #0b1230;
+  --color-krem: #fff1d6;
+  --color-kuning: #ffcb3d;
+  --color-jingga: #ff8a1f;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: var(--color-malam);
+  overscroll-behavior: none;
+}
+
+/* Biar tap cepat di HP nggak ke-zoom atau ke-scroll. */
+canvas,
+button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
