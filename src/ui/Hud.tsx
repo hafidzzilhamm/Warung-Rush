@@ -345,7 +345,7 @@ function KabarKecil() {
   )
 }
 
-const KABAR = { puncak: ['Jam ramai!', 'Pembeli datang lebih cepat'], tutup: ['Warung tutup', 'Selesaikan yang masih duduk'] } as const
+const KABAR = { puncak: ['Jam ramai!', 'Pembeli datang lebih cepat'], tutup: ['Warung tutup', 'Layani yang masih duduk, lalu bersihkan meja'] } as const
 
 /** Tulisan besar sekilas, cuma untuk hari baru, jam ramai, dan waktu tutup. */
 function Pengumuman() {

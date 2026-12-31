@@ -4,7 +4,7 @@ import { rapikanSetelan, SETELAN_BAWAAN } from '../store/setelan'
 import { rapikan, SIMPANAN_BARU } from '../store/simpan'
 import { cariJalan } from './navigasi'
 import { bisaDitinggal, buatTarget, setoranCabang, suasanaHari, warungBelumMentok } from './hari'
-import { ANTREAN, KASIR, MEJA, mejaLuar, PINTU_DUNIA, POSISI_GAS, POSISI_KASIR, POSISI_SEKRING, RINTANGAN_RUKO, rintanganPajangan } from './peta'
+import { ANTREAN, KASIR, MEJA, mejaLuar, pintuDunia, POSISI_GAS, POSISI_KASIR, POSISI_SEKRING, RINTANGAN_RUKO, rintanganPajangan, rintanganTetap } from './peta'
 import { buatSim, duluan, keramaian, kosongkanNampan, langkah, type Kejadian, type Sim } from './sim'
 import { berikutnya, hitungStat, syaratRuko, type Tingkat } from './upgrade'
 
@@ -413,7 +413,7 @@ describe('cabang', () => {
   it('di ruko semua kursi tetap bisa didatangi walau pajangannya lengkap', () => {
     const s = buatSim(1, { upgrade: SEMUA, pajangan: rintanganPajangan(['tanaman', 'akuarium'], true) })
     expect(s.kursi.length).toBe(MEJA.length * 2)
-    for (const pintu of PINTU_DUNIA)
+    for (const pintu of pintuDunia('tenda'))
       for (const tujuan of [...s.kursi.map((k) => k.pos), ...ANTREAN, POSISI_KASIR, POSISI_GAS, POSISI_SEKRING]) {
         const jalur = cariJalan(s.peta, pintu, tujuan)
         const akhir = jalur.at(-1)!
@@ -428,6 +428,62 @@ describe('cabang', () => {
           dari = ke
         }
       }
+  })
+
+  it('di semua lokasi pembeli bisa datang, makan, dan pulang tanpa menembus bangunan', () => {
+    for (const lokasi of ['tenda', 'pantai', 'stasiun'] as const) {
+      const s = buatSim(3, { lokasi, hari: 9, upgrade: SEMUA, bintang: 5 })
+      s.jadwalKejutan = []
+      const tetap = rintanganTetap(lokasi).filter((k) => k.tinggi > 3)
+      let pulang = 0
+      let ojek = 0
+      for (let i = 0; i < 90 / DT; i++) {
+        langkah(s, DT, diam)
+        for (const p of s.pelanggan) {
+          expect(tetap.some((k) => p.pos.x > k.x0 && p.pos.x < k.x1 && p.pos.z > k.z0 && p.pos.z < k.z1)).toBe(false)
+          if (p.status === 'pulang' && p.jalur.length === 1) pulang++
+        }
+        if (s.ojek?.fase === 'tunggu') ojek++
+      }
+      expect(s.catatan.dilayani).toBeGreaterThan(5)
+      expect(pulang).toBeGreaterThan(0)
+      expect(ojek).toBeGreaterThan(0)
+    }
+  })
+
+  it('pelayan membawa sebanyak nampan pemain dan tidak pernah mengurus pesanan yang sama', () => {
+    for (const nampan of [0, 1, 2]) {
+      let terbanyak = 0
+      for (let seed = 1; seed <= 6; seed++) {
+        const s = buatSim(seed, { hari: 9, tenang: true, bintang: 5, upgrade: { ...SEMUA, nampan } })
+        for (let i = 0; i < 100 / DT; i++) {
+          langkah(s, DT, diam)
+          const [a, b] = s.karyawan.filter((k) => k.peran === 'pelayan')
+          terbanyak = Math.max(terbanyak, a!.nampan.length, b!.nampan.length)
+          expect(a!.klaim.filter((k) => b!.klaim.includes(k))).toEqual([])
+          expect(new Set(a!.klaim).size).toBe(a!.klaim.length)
+          // Tidak rebutan porsi matang yang sama.
+          const [x, y] = [a!.tugas, b!.tugas]
+          if (x?.jenis === 'ambil' && y?.jenis === 'ambil' && x.menu === y.menu) {
+            const t = s.tungku.find((q) => q.menu === x.menu)
+            if (t) expect(t.siap).toBeGreaterThanOrEqual(2)
+          }
+        }
+      }
+      expect(terbanyak).toBe(3 + nampan)
+    }
+  })
+
+  it('hari baru selesai setelah semua meja dibereskan', () => {
+    const s = buatSim(1, { tenang: true })
+    s.waktu = HARI.durasi
+    s.kursi[0]!.kotor = true
+    for (let i = 0; i < 20 / DT; i++) langkah(s, DT, diam)
+    expect(s.fase).toBe('tutup')
+    expect(s.tujuan.teks).toContain('Bereskan Meja 1')
+    s.kursi[0]!.kotor = false
+    langkah(s, DT, diam)
+    expect(s.fase).toBe('selesai')
   })
 
   it('ruko dan cabang baru cuma terbuka kalau yang lain sudah mentok', () => {

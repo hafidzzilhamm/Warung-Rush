@@ -172,7 +172,7 @@ export function payungTangan(warna: string): Part[] {
 }
 
 /** Pohon kelapa, melengkung sedikit. */
-function kelapa(x: number, z: number, tinggi: number, miring: number, seed: number) {
+export function kelapa(x: number, z: number, tinggi: number, miring: number, seed: number) {
   const rng = createRng(SEED + seed)
   const puncak: V3 = [x + miring, tinggi, z]
   const batang = tube([[x, -0.1, z], [x + miring * 0.15, tinggi * 0.35, z], [x + miring * 0.5, tinggi * 0.7, z], puncak], 0.12, 34, 10)

@@ -1,10 +1,14 @@
 import { BoxGeometry, BufferAttribute, BufferGeometry, ConeGeometry, CylinderGeometry, SphereGeometry } from 'three'
 import { SEED } from '../../config'
-import { GANG, POJOK_GANG } from '../../game/peta'
+import { GANG, POJOK_GANG, X_UJUNG_TOKO, Z_RUKO_SEBELAH } from '../../game/peta'
 import { createRng } from '../../lib/rng'
-import { bidangGang, bidangMural, bidangPoster, bidangTulisan } from '../textures/poster'
+import { bidangPapan, bidangMural, bidangPoster, bidangTulisan } from '../textures/poster'
 import { ball, merge, paint, paintBy, place, satukan, tube, uv, type Part, type V3 } from './helpers'
 import { motor, RODA_MOTOR } from './tambahan'
+
+/** Semua ukuran di berkas ini ditulis seolah mulut gangnya di x 10.9, lalu hasilnya digeser ke tempat sebenarnya. */
+const GESER = GANG.x0 - 10.9
+const [X0, BELOK, X1] = [GANG.x0 - GESER, GANG.belok - GESER, GANG.x1 - GESER]
 
 /** Ujung lorong yang paling dalam. Orang tidak sampai ke sini, cuma kelihatan. */
 const DALAM = 19.8
@@ -24,9 +28,11 @@ const LAMPU: [number, number, number, number][] = [
 /**
  * Gang kampung di ujung jalan. `sisi` 1 untuk kanan, -1 untuk kiri, ukurannya selalu ditulis buat sisi kanan.
  * Lorong sempit di antara rumah bergenteng, dengan jemuran, bendera, kabel, motor parkir, dan lampu di tiap rumah.
+ * Di dekat stasiun rumah sebelah jauhnya lebih pendek supaya tidak menembus pagar rel.
  */
-export function gang(sisi: 1 | -1): Part[] {
-  const { x0, belok, x1, z0, z1, ujung } = GANG
+export function gang(sisi: 1 | -1, stasiun: boolean): Part[] {
+  const { z0, z1, ujung } = GANG
+  const [x0, belok, x1] = [X0, BELOK, X1]
   const kanan = sisi > 0
   const rng = createRng(SEED + 220 + sisi)
   const cat: BufferGeometry[] = []
@@ -132,8 +138,12 @@ export function gang(sisi: 1 | -1): Part[] {
   }
   rumah(0, x0, belok, z1, -1.7, 2.8, 1.15, '#a8472c')
   rumah(1, x1, DALAM - 0.2, z1, -2.2, 2.65, 1.05, '#8f3d2a')
-  rumah(2, x0, 15.1, -11.3, z0, 2.95, 1.1, '#94452f')
-  rumah(3, 15.2, DALAM + 1.5, -11.3, z0, 3.5, 1, '#a8472c')
+  // Di kota temboknya diteruskan sampai deretan toko seberang, jadi tokonya berhenti pas di tembok ini.
+  rumah(2, x0, 15.1, stasiun ? -10.75 : -14.7, z0, 2.95, stasiun ? 1 : 1.75, '#94452f')
+  rumah(3, 15.2, DALAM + 1.5, -10.75, z0, 3.5, 1, '#a8472c')
+  // Rumah di sela toko tetangga dan gang, jadi latar pos ronda dan toko kelontong.
+  balok([X_UJUNG_TOKO - GESER + 0.02, 0, Z_RUKO_SEBELAH], [x0 + 0.1, 3.3, -0.6], warna[0]!, cat, 1.8)
+  balok([X_UJUNG_TOKO - GESER + 0.02, 3.3, Z_RUKO_SEBELAH - 0.06], [x0 + 0.1, 3.42, -0.6], '#efe6d2', cat, 0.6)
   // Tembok di ujung cabang.
   balok([belok, 0, ujung], [x1, 2.5, ujung + 0.25], '#b9ad98')
   balok([belok, 2.5, ujung - 0.06], [x1, 2.6, ujung + 0.31], '#a8472c')
@@ -155,7 +165,7 @@ export function gang(sisi: 1 | -1): Part[] {
   balok([x0 - 0.35, 2.7, z0 - 0.4], [x0 + 0.02, 3.34, z1 + 0.4], '#b5402b', cat, 0.8)
   atap(x0 - 0.36, x0 + 0.03, z0 - 0.42, z1 + 0.42, 3.34, 0.42, '#a8472c', '#b5402b', 'x', 0.12)
   const keJalan = [0, -Math.PI / 2, 0] as const
-  kertas.push(taruh(bidangGang(kanan ? 0 : 1, 2.1), [x0 - 0.362, 3.02, (z0 + z1) / 2], keJalan))
+  kertas.push(taruh(bidangPapan(kanan ? 0 : 1, 2.1), [x0 - 0.362, 3.02, (z0 + z1) / 2], keJalan))
   kertas.push(taruh(bidangTulisan(0, 0.9), [x0 - 0.04, 1.62, z0 - 0.86], keJalan))
   kertas.push(taruh(bidangMural(2.05), [x0 - 0.03, 1.5, -10.32], keJalan))
   // Papan peringatan di tembok sebelah dalam, menghadap orang yang baru masuk.
@@ -264,7 +274,8 @@ export function gang(sisi: 1 | -1): Part[] {
   pojok()
   /** Pos ronda atau toko kelontong di samping mulut gang. Mukanya ke jalan. */
   function pojok() {
-    const { x0: a, x1: b, z0: c, z1: d } = POJOK_GANG
+    const { z0: c, z1: d } = POJOK_GANG
+    const [a, b] = [POJOK_GANG.x0 - GESER, POJOK_GANG.x1 - GESER]
     const zt = (c + d) / 2
     if (kanan) {
       balok([a, 0, c], [b, 0.42, d], '#8b8f9a')
@@ -313,8 +324,8 @@ export function gang(sisi: 1 | -1): Part[] {
       const g = new BoxGeometry(1.75, 0.03, d - c + 0.3, 1, 1, 34)
       paintBy(g, (_x, _y, z, out) => out.set('#7f9aa8').multiplyScalar(Math.round((z + 1.24) / 0.073) % 2 ? 1 : 0.62))
       benda.push(taruh(g, [(a + b) / 2 - 0.1, 2.42, zt], [0, 0, 0.16]))
-      balok([a - 0.61, 1.96, zt - 0.86], [a - 0.55, 2.64, zt + 0.46], '#efe6d2', benda)
-      kertas.push(taruh(bidangTulisan(3, 1.24), [a - 0.625, 2.3, zt - 0.2], keJalan))
+      balok([a - 0.42, 1.96, zt - 0.86], [a - 0.36, 2.64, zt + 0.46], '#efe6d2', benda)
+      kertas.push(taruh(bidangTulisan(3, 1.24), [a - 0.435, 2.3, zt - 0.2], keJalan))
       balok([a + 0.3, 2.16, zt - 0.5], [a + 0.35, 2.2, zt + 0.5], '#e8f3ff', nyala, 1, 2.4)
       // Galon dan tabung gas melon di depan.
       for (const [k, w] of ['#7fc4ef', '#7fc4ef', '#4fae3a'].entries()) benda.push(paint(taruh(new CylinderGeometry(0.13, 0.13, k < 2 ? 0.36 : 0.26, 12), [a - 0.1, k < 2 ? 0.18 : 0.13, d - 0.2 - k * 0.3]), w), paint(taruh(new CylinderGeometry(0.045, 0.1, 0.09, 10), [a - 0.1, k < 2 ? 0.4 : 0.3, d - 0.2 - k * 0.3]), w))
@@ -342,5 +353,5 @@ export function gang(sisi: 1 | -1): Part[] {
     { geo: merge(nyala), mat: 'nyala' },
     { geo: terangi(merge(kertas)), mat: 'poster' },
     ...parkir.filter((q) => q.mat !== 'nyala').map((q) => ({ geo: terangi(q.geo), mat: q.mat })),
-  ]
+  ].map((q) => ({ geo: q.geo.translate(sisi * GESER, 0, 0), mat: q.mat as Part['mat'] }))
 }

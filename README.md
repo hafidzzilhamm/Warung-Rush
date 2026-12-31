@@ -48,5 +48,6 @@ Buka alamat `Local` di laptop. Untuk HP, sambungkan ke Wi-Fi yang sama lalu buka
 - [x] Tambahan: rambut dan muka tiap orang dirapikan dan dibedakan, ekspresi mulut, batas kecepatan gambar supaya HP lebih adem
 - [x] Tambahan: gang di kedua ujung jalan, poster di rolling door, material ringan untuk grafis Rendah dan Sedang
 - [x] Tambahan: ruko dua lantai dengan perabot baru, gang kampung, layar bisa dibalik, karyawan urut kedatangan, batas 60 atau 90 FPS
+- [x] Tambahan: nampan pelayan ikut upgrade, hari selesai setelah meja bersih, gang dimundurkan ke belakang deretan toko, ujung jalan pantai jadi saung dan jalan setapak
 
 `three` ditahan di 0.187 karena `postprocessing` 6.39 baru mendukung three di bawah 0.188.

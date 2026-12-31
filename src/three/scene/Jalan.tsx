@@ -1,10 +1,11 @@
 import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import type { Group } from 'three'
-import { GANG, GEROBAK, X_RUKO_SEBELAH, Z_RUKO_SEBELAH, Z_RUKO_SEBERANG, Z_TEMBOK } from '../../game/peta'
+import { GANG, GEROBAK, X_RUKO_SEBELAH, X_UJUNG_TOKO, Z_RUKO_SEBELAH, Z_RUKO_SEBERANG, Z_TEMBOK } from '../../game/peta'
 import { sekaliPer } from '../../lib/sekali'
 import { satukan, type V3 } from '../geometry/helpers'
 import { gang } from '../geometry/gang'
+import { pesisir } from '../geometry/pesisir'
 import { dindingSamping, gerobak, ruko, tiangListrik } from '../geometry/jalan'
 import { tembokBelakang } from '../geometry/perabot'
 import { neonKotak, neonTeks, papanNeon } from '../geometry/warung'
@@ -24,16 +25,20 @@ interface Neon {
   kotak: [number, number]
 }
 
-/** Gang dipisah kiri dan kanan, supaya yang di luar layar tidak ikut digambar. */
-const modelGang = sekaliPer((sisi) => satukan([{ parts: gang(sisi === 'kanan' ? 1 : -1) }]))
+/** Ujung jalan: gang kampung, atau saung dan jalan setapak kalau di pantai. Dipisah kiri dan kanan, supaya yang di luar layar tidak ikut digambar. */
+const modelUjung = sekaliPer((kunci) => {
+  const [lokasi, arah] = kunci.split(' ')
+  const sisi = arah === 'kanan' ? 1 : -1
+  return satukan([{ parts: lokasi === 'pantai' ? pesisir(sisi) : gang(sisi, lokasi === 'stasiun') }])
+})
 
 /** Seluruh kota yang diam, sudah digabung. Di pantai dan stasiun seberang jalannya bukan ruko. Tembok samping tetangga ketutup kalau warungnya sudah jadi ruko. */
 const modelKota = sekaliPer((kunci) => {
   const [lokasi, sudahRuko] = kunci.split(' ')
   const kota = lokasi === 'tenda'
-  const sebelah = GANG.x0 + 0.02
+  const sebelah = X_UJUNG_TOKO
   return satukan([
-    ...(kota ? [{ parts: ruko(-GANG.x1, GANG.x1, 200, 2, true), pos: [0, 0, Z_RUKO_SEBERANG] as V3 }] : []),
+    ...(kota ? [{ parts: ruko(-GANG.x0, GANG.x0, 200, 2, true), pos: [0, 0, Z_RUKO_SEBERANG] as V3 }] : []),
     // Diputar menghadap jalan, jadi sumbu x-nya ikut terbalik.
     { parts: ruko(-sebelah, -X_RUKO_SEBELAH, 201, 9), pos: [0, 0, Z_RUKO_SEBELAH], putar: Math.PI },
     { parts: ruko(X_RUKO_SEBELAH, sebelah, 202, 9), pos: [0, 0, Z_RUKO_SEBELAH], putar: Math.PI },
@@ -84,8 +89,8 @@ export function Jalan() {
         <planeGeometry args={[60, 34]} />
       </mesh>
       <Model parts={modelKota(jadiRuko ? `${lokasi} ruko` : lokasi)} cast={false} urutan={2} />
-      <Model parts={modelGang('kanan')} cast={false} urutan={2} />
-      <Model parts={modelGang('kiri')} cast={false} urutan={2} />
+      <Model parts={modelUjung(`${lokasi} kanan`)} cast={false} urutan={2} />
+      <Model parts={modelUjung(`${lokasi} kiri`)} cast={false} urutan={2} />
       <MukaWarung>
         <Model parts={g.papanBuka} position={[BX, BY, BZ]} cast={false} />
         {[1, -1].map((sisi) => (

@@ -20,7 +20,10 @@ export function ruko(xMulai: number, xAkhir: number, seed: number, dalam = 2, tr
   let x = xMulai
   let i = 0
   while (x < xAkhir - 1) {
-    const w = Math.min(rng.range(2.7, 3.6), xAkhir - x)
+    const sisa = xAkhir - x
+    const pilihan = rng.range(2.7, 3.6)
+    // Toko terakhir pas sampai ujung: tidak menyisakan celah dan tidak ada toko yang kekecilan.
+    const w = sisa - pilihan >= 2.7 ? pilihan : sisa > 4.4 ? sisa / 2 : sisa
     const h = rng.range(4.6, 6.4)
     const cx = x + w / 2
     const z = -1 + rng.range(-0.12, 0.12)

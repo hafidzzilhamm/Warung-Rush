@@ -2,7 +2,7 @@ import { CanvasTexture, PlaneGeometry, SRGBColorSpace } from 'three'
 
 /** Semua poster di rolling door dan papan nama gang dilukis di satu tekstur, jadi cukup satu draw call. */
 const W = 1024
-const H = 1152
+const H = 1408
 const PW = 256
 const PH = 384
 
@@ -214,12 +214,14 @@ const POSTER: Lukis[] = [
   },
 ]
 
-/** Tulisan khas gang: [teks tiap baris, warna dasar, warna huruf]. Ukurannya setengah papan nama. */
+/** Tulisan khas gang dan pantai: [teks tiap baris, warna dasar, warna huruf]. Ukurannya setengah papan nama. */
 const TULISAN: [string[], string, string][] = [
   [['TAMU 1 x 24 JAM', 'WAJIB LAPOR', 'RT 03 / RW 05'], '#fff6df', '#1d4fa8'],
   [['NGEBUT', 'BENJOL!'], '#ffd23d', '#c3211a'],
   [['POS RONDA', 'RT 03'], '#1f6b4a', '#ffe9b0'],
   [['TOKO BU TINI', 'Sembako & pulsa'], '#c3211a', '#fff6df'],
+  [['KE PENGINAPAN', '50 meter'], '#fff1d6', '#7a3a1c'],
+  [['PONDOK OMBAK', 'Ada kamar kosong'], '#1f5f7a', '#ffe9b0'],
 ]
 
 /** Mural tembok kampung. */
@@ -258,7 +260,12 @@ const mural: Lukis = (c) => {
   c.fillText('KAMPUNG RUKUN', 256, 62, 470)
 }
 
-const PAPAN = ['GANG MELATI', 'GANG KENANGA']
+/** Papan nama panjang: [tulisan, warna dasar, warna huruf]. */
+const PAPAN = [['GANG MELATI', '#1f6b4a', '#ffe9b0'], ['GANG KENANGA', '#1f6b4a', '#ffe9b0'], ['SEWA PAPAN SELANCAR', '#c3422a', '#fff1d6'], ['ES KELAPA MUDA', '#2f7a4a', '#fff1d6']] as const
+
+/** Letak tiap papan dan tulisan di atlas. */
+const kotakPapan = (i: number) => [(i % 2) * 512, i < 2 ? 768 : 1152] as const
+const kotakTulisan = (i: number) => (i < 4 ? ([512 + (i % 2) * 256, 896 + (i >> 1) * 128] as const) : ([(i - 4) * 256, 1280] as const))
 
 let cache: CanvasTexture | undefined
 
@@ -279,23 +286,22 @@ export function getAtlasPoster() {
     lukis(c)
     c.restore()
   })
-  PAPAN.forEach((s, i) => {
-    c.fillStyle = '#1f6b4a'
-    c.fillRect(i * 512, 768, 512, 128)
-    c.strokeStyle = '#ffe9b0'
+  PAPAN.forEach(([s, dasar, huruf], i) => {
+    const [x, y] = kotakPapan(i)
+    c.fillStyle = dasar
+    c.fillRect(x, y, 512, 128)
+    c.strokeStyle = c.fillStyle = huruf
     c.lineWidth = 7
-    c.strokeRect(i * 512 + 11, 779, 490, 106)
-    c.fillStyle = '#ffe9b0'
+    c.strokeRect(x + 11, y + 11, 490, 106)
     c.font = '62px "Titan One", "Arial Black", sans-serif'
-    c.fillText(s, i * 512 + 256, 836, 450)
+    c.fillText(s, x + 256, y + 68, 450)
   })
   c.save()
   c.translate(0, 896)
   mural(c)
   c.restore()
   TULISAN.forEach(([baris, dasar, huruf], i) => {
-    const x = 512 + (i % 2) * 256
-    const y = 896 + (i >> 1) * 128
+    const [x, y] = kotakTulisan(i)
     c.fillStyle = dasar
     c.fillRect(x, y, 256, 128)
     c.strokeStyle = c.fillStyle = huruf
@@ -323,7 +329,8 @@ function bidang(lebar: number, tinggi: number, x: number, y: number, w: number, 
 
 export const JUMLAH_POSTER = POSTER.length
 export const bidangPoster = (i: number, tinggi: number) => bidang((tinggi * PW) / PH, tinggi, (i % 4) * PW, Math.floor(i / 4) * PH, PW, PH)
-export const bidangGang = (i: number, lebar: number) => bidang(lebar, lebar / 4, i * 512, 768, 512, 128)
+/** Urutannya: gang kanan, gang kiri, sewa selancar, kelapa muda. */
+export const bidangPapan = (i: number, lebar: number) => bidang(lebar, lebar / 4, ...kotakPapan(i), 512, 128)
 export const bidangMural = (lebar: number) => bidang(lebar, lebar / 2, 0, 896, 512, 256)
-/** Urutannya: wajib lapor, ngebut, pos ronda, toko. */
-export const bidangTulisan = (i: number, lebar: number) => bidang(lebar, lebar / 2, 512 + (i % 2) * 256, 896 + (i >> 1) * 128, 256, 128)
+/** Urutannya: wajib lapor, ngebut, pos ronda, toko, arah penginapan, nama penginapan. */
+export const bidangTulisan = (i: number, lebar: number) => bidang(lebar, lebar / 2, ...kotakTulisan(i), 256, 128)

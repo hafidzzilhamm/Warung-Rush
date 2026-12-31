@@ -1,10 +1,11 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
 import { MathUtils, PerspectiveCamera, Vector3 } from 'three'
-import { KAMERA, type Hiasan } from '../../config'
+import { KAMERA, type Hiasan, type LokasiId } from '../../config'
 import { arahJalan, kamera, masukan, pasangKeyboard } from '../../game/masukan'
-import { RINTANGAN_TETAP } from '../../game/peta'
+import { rintanganTetap } from '../../game/peta'
 import { langkah } from '../../game/sim'
+import { sekaliPer } from '../../lib/sekali'
 import { perbaruiSuara } from '../../audio/suara'
 import { useApp } from '../../store/app'
 import { dunia, siarkanKejadian, sinkron, tutupHari, permainanJalan, ulangiLatar, useGame } from '../../store/game'
@@ -15,7 +16,7 @@ import { perbaruiLapisan } from '../../ui/lapisan'
 type V3 = [number, number, number]
 
 const LANGKAH_MAKS = 1 / 30
-const PENGHALANG = RINTANGAN_TETAP.filter((k) => k.tinggi > 3)
+const penghalang = sekaliPer((lokasi) => rintanganTetap(lokasi as LokasiId).filter((k) => k.tinggi > 3))
 const lihat = new Vector3()
 /** Tempat berdiri kamera dan titik lihatnya untuk tiap jenis hiasan. */
 const SUDUT_HIAS: Record<Exclude<Hiasan['slot'], 'baju'>, [V3, V3]> = {
@@ -43,7 +44,7 @@ const DIAM = { x: 0, z: 0, aksi: false }
 /** Seberapa jauh kamera boleh mundur sebelum masuk ke dalam bangunan (0..1). */
 function ruangKamera(ax: number, az: number, bx: number, bz: number) {
   let t = 1
-  for (const k of PENGHALANG) {
+  for (const k of penghalang(dunia.sim.lokasi)) {
     const dx = bx - ax
     const dz = bz - az
     const M = 0.25

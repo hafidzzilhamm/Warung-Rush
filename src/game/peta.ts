@@ -1,4 +1,4 @@
-import type { MenuId } from '../config'
+import type { LokasiId, MenuId } from '../config'
 
 /** Denah warung. Sumbu -z ke arah jalan, +z ke arah dapur. Dipakai logika dan 3D sekaligus. */
 
@@ -19,7 +19,7 @@ export interface Kotak {
 const kotak = (x: number, z: number, w: number, d: number, tinggi: number): Kotak => ({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, tinggi })
 
 /** Batas jalan kaki. */
-export const BATAS = { x0: -14.5, x1: 14.5, z0: -9.7, z1: 5 }
+export const BATAS = { x0: -16.25, x1: 16.25, z0: -9.7, z1: 5 }
 
 export const TENDA = { x: 5.2, zJalan: -4, zDapur: 4.6, tinggi: 3.5 }
 
@@ -110,32 +110,54 @@ export const Z_TEMBOK = 5.45
 export const Z_RUKO_SEBERANG = -12.7
 export const Z_RUKO_SEBELAH = -3.4
 export const X_RUKO_SEBELAH = 8
+/** Ujung toko tetangga. Lewat dari sini sudah bukan bagian depan warung. */
+export const X_UJUNG_TOKO = 10.9
 
 /**
  * Gang di kedua ujung jalan, tempat pembeli datang dan pulang. Ukurannya untuk sisi kanan, yang kiri cerminannya.
  * Lorongnya lurus jauh ke dalam. Pembeli masuk lewat cabang di `belok`..`x1` ke arah +z, yang tidak kelihatan dari jalan.
  */
-export const GANG = { x0: 10.9, belok: 12.3, x1: 14, z0: -7.95, z1: -5.95, ujung: -1.9 }
-/** Pos ronda di kanan dan toko kelontong di kiri, mengisi pojok di samping mulut gang. Ukuran sisi kanan. */
-export const POJOK_GANG = { x0: 9.6, x1: 10.9, z0: -5.62, z1: -3.44 }
+export const GANG = { x0: 12.7, belok: 14.1, x1: 15.8, z0: -7.95, z1: -5.95, ujung: -1.9 }
+/** Pos ronda di kanan dan toko kelontong di kiri, di sela antara toko tetangga dan mulut gang. Ukuran sisi kanan. */
+export const POJOK_GANG = { x0: 11.4, x1: 12.7, z0: -5.62, z1: -3.44 }
 const cermin = (k: Kotak): Kotak[] => [k, { ...k, x0: -k.x1, x1: -k.x0 }]
 
-/** Pemain cuma boleh sampai mulut gangnya. */
-export const BATAS_PEMAIN: Kotak[] = cermin({ x0: GANG.x0 + 0.5, x1: 30, z0: GANG.z0, z1: GANG.z1, tinggi: 1 })
+/**
+ * Di pantai tidak ada gang: jalannya terus menyusuri pantai. Pembeli lewat jalan setapak di samping saung,
+ * lalu menghilang di belakangnya. Ukuran sisi kanan.
+ */
+export const SAUNG = { x0: 11, x1: 14, z0: -4, z1: -1.2, setapak: 15.9, belakang: 2.6 }
 
-export const RINTANGAN_TETAP: Kotak[] = [
-  // Bangunan di sekeliling gang.
+/** Pemain cuma boleh sampai mulut gang, atau sampai ujung saungnya di pantai. */
+export const batasPemain = (lokasi: LokasiId): Kotak[] => cermin(lokasi === 'pantai' ? { x0: SAUNG.x0 + 1.7, x1: 30, z0: -20, z1: 6, tinggi: 1 } : { x0: GANG.x0 + 0.5, x1: 30, z0: GANG.z0, z1: GANG.z1, tinggi: 1 })
+
+const RINTANGAN_GANG: Kotak[] = [
   ...[
+    // Rumah di samping pos ronda dan toko kelontong.
+    { x0: X_UJUNG_TOKO, x1: GANG.x0, z0: Z_RUKO_SEBELAH, z1: 6, tinggi: 6 },
     { x0: GANG.x0, x1: 30, z0: -20, z1: GANG.z0, tinggi: 6 },
     { x0: GANG.x0, x1: GANG.belok, z0: GANG.z1, z1: 6, tinggi: 6 },
     { x0: GANG.x1, x1: 30, z0: GANG.z0, z1: 6, tinggi: 6 },
     { x0: GANG.belok, x1: GANG.x1, z0: GANG.ujung, z1: 6, tinggi: 6 },
   ].flatMap(cermin),
   ...cermin({ ...POJOK_GANG, tinggi: 3.1 }),
+]
+
+const RINTANGAN_PANTAI: Kotak[] = [
+  ...[
+    { x0: X_UJUNG_TOKO, x1: SAUNG.x1, z0: SAUNG.z0, z1: SAUNG.z1, tinggi: 3.5 },
+    { x0: SAUNG.setapak, x1: 30, z0: SAUNG.z0, z1: 6, tinggi: 3.5 },
+    { x0: X_UJUNG_TOKO, x1: 30, z0: SAUNG.belakang, z1: 6, tinggi: 3.5 },
+  ].flatMap(cermin),
+  // Tembok rendah di pinggir pasir.
+  { x0: -30, x1: 30, z0: -8.3, z1: -8, tinggi: 0.4 },
+]
+
+const RINTANGAN_TETAP: Kotak[] = [
   kotak(KASIR.x, KASIR.z, KASIR.lebar, KASIR.dalam, KASIR.tinggi),
   kotak(DAPUR.x, DAPUR.z, DAPUR.lebar, DAPUR.dalam, DAPUR.tinggi),
   // Ruko tetangga kiri dan kanan.
-  ...cermin({ x0: X_RUKO_SEBELAH, x1: GANG.x0, z0: Z_RUKO_SEBELAH, z1: 6, tinggi: 6 }),
+  ...cermin({ x0: X_RUKO_SEBELAH, x1: X_UJUNG_TOKO, z0: Z_RUKO_SEBELAH, z1: 6, tinggi: 6 }),
   // Ruko di seberang jalan.
   { x0: -30, x1: 30, z0: -20, z1: -11, tinggi: 6 },
   kotak(GEROBAK.x, GEROBAK.z, 1.8, 1.1, 2),
@@ -144,13 +166,16 @@ export const RINTANGAN_TETAP: Kotak[] = [
   ...TIANG_LISTRIK.map((p) => kotak(p.x, p.z, 0.26, 0.26, 1)),
 ]
 
+/** Semua yang tidak bisa ditembus di satu lokasi, di luar isi warungnya. */
+export const rintanganTetap = (lokasi: LokasiId): Kotak[] => [...RINTANGAN_TETAP, ...(lokasi === 'pantai' ? RINTANGAN_PANTAI : RINTANGAN_GANG)]
+
 export const rintanganMeja = (i: number) => kotak(MEJA[i]!.x, MEJA[i]!.z, MEJA_MAKAN.lebar, MEJA_MAKAN.dalam, MEJA_MAKAN.tinggi)
 
-/** Di balik belokan gang, tempat pembeli muncul dan menghilang tanpa kelihatan. */
-export const PINTU_DUNIA: Titik2[] = [
-  { x: -13, z: -4.85 },
-  { x: 13, z: -4.85 },
-]
+/** Di balik belokan gang atau di belakang saung, tempat pembeli muncul dan menghilang tanpa kelihatan. Kiri dulu, lalu kanan. */
+export const pintuDunia = (lokasi: LokasiId): Titik2[] => {
+  const p = lokasi === 'pantai' ? { x: 12.8, z: -0.4 } : { x: 14.95, z: -4.85 }
+  return [{ x: -p.x, z: p.z }, p]
+}
 
 /** Perabot tambahan yang cuma ada di ruko. */
 export const KULKAS: Titik2 = { x: -4.62, z: 1.6 }

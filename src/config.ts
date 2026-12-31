@@ -81,7 +81,6 @@ export const KARYAWAN = {
   kecepatan: 1.75,
   /** Tambahan kecepatan di tingkat gesit. */
   gesit: 1.4,
-  muat: 2,
   terimaPesanan: 2,
 }
 
@@ -173,8 +172,8 @@ export const UPGRADE: Upgrade[] = [
     kelompok: 'Pelayanan',
     nama: 'Nampan besar',
     tingkat: [
-      { teks: 'Muat 4 makanan', harga: 100_000 },
-      { teks: 'Muat 5 makanan', harga: 200_000 },
+      { teks: 'Kamu dan pelayan muat 4 makanan', harga: 100_000 },
+      { teks: 'Kamu dan pelayan muat 5 makanan', harga: 200_000 },
     ],
   },
   {
