@@ -254,7 +254,7 @@ export function isiPanci(): Part[] {
 
 /** Teko es jeruk dan jeruk segar di piring. */
 export function tekoJeruk(): Part[] {
-  const isi = paintBy(place(lathe([[0, 0], [0.08, 0], [0.095, 0.1], [0.088, 0.19], [0, 0.19]], 30), [0, 0.012, 0]), (_x, y, _z, out) => out.set('#e86400').lerp(new Color('#ffab24'), smoothstep(0, 0.2, y)))
+  const isi = paintBy(place(lathe([[0, 0], [0.08, 0], [0.095, 0.1], [0.088, 0.19], [0, 0.19]], 30), [0, 0.012, 0]), (_x, y, _z, out) => out.set('#ff8a00').lerp(new Color('#ffcf2a'), smoothstep(0, 0.2, y)))
   const kaca = lathe([[0, 0], [0.09, 0], [0.106, 0.1], [0.094, 0.21], [0.088, 0.25], [0.1, 0.285]], 34)
   const gagang = paint(tube([[0.092, 0.24, 0], [0.16, 0.235, 0], [0.175, 0.14, 0], [0.105, 0.075, 0]], 0.012, 18, 8), '#2f9e4f')
   const alas = paint(place(lathe([[0, 0.004], [0.11, 0.004], [0.135, 0.02], [0.137, 0.024], [0.1, 0.012], [0, 0.011]], 32), [-0.27, 0, 0.06]), '#fbf6ea')

@@ -1,7 +1,7 @@
 import { BAWAAN, HARI, LOKASI, MENU, PELANGGAN, SEED, SETORAN, SUASANA, UPGRADE, type LokasiId, type MenuId, type SuasanaId } from '../config'
 import { createRng } from '../lib/rng'
 import { MEJA, mejaLuar } from './peta'
-import type { Stat, Tingkat } from './upgrade'
+import { bawaan, belumMentok, type Stat, type Tingkat } from './upgrade'
 
 /** Yang bikin tiap hari berbeda: suasana, target, dan setoran cabang. Hasilnya tetap untuk nomor hari yang sama. */
 
@@ -92,4 +92,14 @@ export function derasHujan(suasana: SuasanaId, waktu: number) {
   if (!SUASANA[suasana].hujan) return 0
   const t = waktu / HARI.durasi
   return Math.min(1, 0.45 + t * 3, Math.max(0.4, 1 - (t - 0.8) * 4))
+}
+
+/** Cabang baru baru bisa dibeli kalau semua warung yang sudah ada upgrade-nya mentok. Hasilnya yang belum. */
+export function warungBelumMentok(s: { lokasi: LokasiId; upgrade: Tingkat; cabang: Partial<Record<LokasiId, Tingkat>> }) {
+  const semua = { ...s.cabang, [s.lokasi]: s.upgrade }
+  return (Object.keys(LOKASI) as LokasiId[]).flatMap((lokasi) => {
+    const t = semua[lokasi]
+    const kurang = t ? belumMentok({ ...t, ...bawaan(s.upgrade) }) : []
+    return kurang.length ? [{ lokasi, kurang }] : []
+  })
 }

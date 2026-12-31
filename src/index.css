@@ -59,6 +59,28 @@ body,
   }
 }
 
+/* Dibalik setengah putaran, buat yang memegang HP dari sisi satunya. */
+@media (orientation: landscape) and (pointer: coarse) {
+  .panggung[data-balik] {
+    --aman-atas: env(safe-area-inset-bottom, 0px);
+    --aman-kanan: env(safe-area-inset-left, 0px);
+    --aman-bawah: env(safe-area-inset-top, 0px);
+    --aman-kiri: env(safe-area-inset-right, 0px);
+    transform: rotate(180deg);
+  }
+}
+
+@media (orientation: portrait) and (pointer: coarse) {
+  .panggung[data-balik] {
+    --aman-atas: env(safe-area-inset-left, 0px);
+    --aman-kanan: env(safe-area-inset-top, 0px);
+    --aman-bawah: env(safe-area-inset-right, 0px);
+    --aman-kiri: env(safe-area-inset-bottom, 0px);
+    transform: translateY(100vh) rotate(-90deg);
+    transform: translateY(100dvh) rotate(-90deg);
+  }
+}
+
 .gulir {
   touch-action: pan-y;
 }
@@ -67,6 +89,13 @@ body,
   /* Digeser lewat Gulir.tsx. */
   .gulir,
   .gulir * {
+    touch-action: none;
+  }
+}
+
+@media (pointer: coarse) {
+  [data-balik] .gulir,
+  [data-balik] .gulir * {
     touch-action: none;
   }
 }

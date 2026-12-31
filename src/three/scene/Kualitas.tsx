@@ -2,25 +2,21 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { GRAFIS } from '../../config'
 import { useApp } from '../../store/app'
-import { permainanJalan } from '../../store/game'
-import { tingkatGrafis, turunkanGrafis, useSetelan } from '../../store/setelan'
+import { useSetelan } from '../../store/setelan'
 import { tukarMaterial } from '../materials'
 import { bingkai } from '../efek/seragam'
 import { fpsLayar } from '../../ui/lapisan'
 
-/** Atur seberapa sering bayangan digambar, hitung FPS, dan turunkan preset otomatis kalau perangkatnya keberatan. */
+/** Atur seberapa sering bayangan digambar, dan hitung FPS. */
 export function Kualitas() {
   const gl = useThree((s) => s.gl)
-  const tingkat = useSetelan(tingkatGrafis)
+  const tingkat = useSetelan((s) => s.grafis)
   const siap = useApp((s) => s.siap)
   const preset = GRAFIS.tingkat[tingkat]
-  const hitung = useRef({ n: 0, waktu: 0, pelan: 0, tunggu: 0 })
+  const hitung = useRef({ n: 0, waktu: 0 })
 
   const scene = useThree((s) => s.scene)
   useLayoutEffect(() => tukarMaterial(scene), [scene, tingkat])
-  useEffect(() => {
-    hitung.current.tunggu = GRAFIS.otomatis.pemanasan
-  }, [tingkat, siap])
   useEffect(() => {
     gl.shadowMap.autoUpdate = false
     return () => {
@@ -41,14 +37,8 @@ export function Kualitas() {
     h.n++
     h.waktu += delta
     if (h.waktu < 0.5) return
-    const fps = h.n / h.waktu
-    if (fpsLayar.el) fpsLayar.el.textContent = `${Math.round(fps)} FPS`
-    if (h.tunggu > 0) h.tunggu -= h.waktu
-    else if (permainanJalan()) h.pelan = fps < GRAFIS.otomatis.batasFps[useSetelan.getState().laju] ? h.pelan + h.waktu : 0
+    if (fpsLayar.el) fpsLayar.el.textContent = `${Math.round(h.n / h.waktu)} FPS`
     h.n = h.waktu = 0
-    if (h.pelan < GRAFIS.otomatis.lama) return
-    h.pelan = 0
-    turunkanGrafis()
   }, -2)
   return null
 }

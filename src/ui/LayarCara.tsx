@@ -59,7 +59,7 @@ export function LayarCara() {
         <li>Pesanan di atas layar digabung per meja. Yang sedang kamu bawa ditandai oranye.</li>
         <li>Pembeli yang selesai makan masuk album. Pencapaian dan hiasan ada di menu utama dan di persiapan.</li>
       </ul>
-      <p className="mt-3 text-lg leading-6">Uangnya dipakai di toko buat karyawan, meja, dan menu baru, sampai jadi ruko dan buka cabang di pantai dan stasiun. Belanja di tengah hari baru aktif besok.</p>
+      <p className="mt-3 text-lg leading-6">Uangnya dipakai di toko buat karyawan, meja, dan menu baru. Kalau semuanya sudah penuh kamu bisa jadi ruko, lalu buka cabang di pantai dan stasiun. Belanja di tengah hari baru aktif besok.</p>
     </Lembar>
   )
 }

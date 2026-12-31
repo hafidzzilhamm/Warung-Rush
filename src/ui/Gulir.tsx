@@ -1,9 +1,9 @@
 import { useEffect, useRef, type PointerEvent, type ReactNode } from 'react'
-import { kePanggung, panggungDiputar } from './panggung'
+import { kePanggung, sudutPanggung } from './panggung'
 
 /**
  * Kotak yang bisa digulir. Biasanya memakai gulir bawaan browser.
- * Waktu panggungnya diputar 90 derajat, gulir bawaan tidak bisa diandalkan (mati total di layar penuh),
+ * Waktu panggungnya diputar, gulir bawaan tidak bisa diandalkan (mati total di layar penuh),
  * jadi geserannya dihitung sendiri, lengkap dengan luncurannya.
  */
 export function Gulir({ className = '', children }: { className?: string; children: ReactNode }) {
@@ -15,7 +15,7 @@ export function Gulir({ className = '', children }: { className?: string; childr
     const s = g.current
     cancelAnimationFrame(s.raf)
     s.geser = false
-    if (e.pointerType !== 'touch' || !panggungDiputar()) return
+    if (e.pointerType !== 'touch' || sudutPanggung() === 0) return
     s.id = e.pointerId
     s.awal = s.y = kePanggung(e.clientX, e.clientY).y
     s.waktu = e.timeStamp

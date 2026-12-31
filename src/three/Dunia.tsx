@@ -3,7 +3,7 @@ import { ACESFilmicToneMapping, PCFShadowMap } from 'three'
 import * as bunyi from '../audio/bunyi'
 import { GRAFIS, SUASANA } from '../config'
 import { useApp } from '../store/app'
-import { tingkatGrafis, useSetelan } from '../store/setelan'
+import { useSetelan } from '../store/setelan'
 import { dunia, useGame } from '../store/game'
 import { kamera } from '../game/masukan'
 import { langkah } from '../game/sim'
@@ -24,12 +24,12 @@ import { Pemain, SemuaKaryawan, SemuaPelanggan } from './scene/Orang'
 import { Penunjuk } from './scene/Penunjuk'
 import { PotretLingkungan } from './scene/PotretLingkungan'
 import { SemuaTamu } from './scene/Tamu'
-import { LAMPU, Warung } from './scene/Warung'
+import { LAMPU, LAMPU_RUKO, Warung } from './scene/Warung'
 import { studioAlbum } from './potret'
 
 export function Dunia() {
   const siap = useApp((s) => s.setSiap)
-  const tingkat = useSetelan(tingkatGrafis)
+  const tingkat = useSetelan((s) => s.grafis)
   // Di balik layar rekap, toko, dan setting gambarnya diam, jadi HP tidak usah kerja terus.
   const sudahSiap = useApp((s) => s.siap)
   const jeda = useSetelan((s) => s.terbuka)
@@ -38,6 +38,8 @@ export function Dunia() {
   const buku = useGame((s) => s.buku)
   const hujan = useGame((s) => SUASANA[s.suasana].hujan)
   const lokasi = useGame((s) => s.lokasi)
+  const ruko = useGame((s) => s.ruko)
+  const lampu = ruko ? LAMPU_RUKO : LAMPU
   const g = GRAFIS.tingkat[tingkat]
   return (
     <Canvas
@@ -64,8 +66,8 @@ export function Dunia() {
       <TanpaPantulan>
         <Dapur />
         <Asap gumpal={g.asap} />
-        {g.kerucut && <KerucutCahaya lampu={LAMPU} />}
-        {g.debu > 0 && <Debu jumlah={g.debu} lampu={LAMPU} />}
+        {g.kerucut && <KerucutCahaya key={lampu.length} lampu={lampu} />}
+        {g.debu > 0 && <Debu key={lampu.length} jumlah={g.debu} lampu={lampu} />}
         {!diMenu && buku !== 'hias' && <Penunjuk />}
         <MakananTerbang />
         <Partikel />
@@ -76,7 +78,7 @@ export function Dunia() {
       <SemuaPelanggan />
       <SemuaTamu />
       {/* Cahaya sekitarnya beda di tiap lokasi, jadi dipotret ulang. */}
-      <PotretLingkungan key={lokasi} onSelesai={siap} />
+      <PotretLingkungan key={`${lokasi} ${ruko}`} onSelesai={siap} />
       {buku === 'album' && <FotoAlbum />}
       {/* Paling akhir, setelah semua benda bergerak. */}
       {g.pantulan && <Pantulan {...g.pantulan} />}

@@ -1,6 +1,7 @@
 import { LOKASI, SUASANA } from '../config'
 import { suasanaHari } from '../game/hari'
 import { bukaBuku, bukaCara, bukaSetelan, mulaiMain, useGame } from '../store/game'
+import { layarSentuh, useSetelan } from '../store/setelan'
 import { bukaLayarPenuh } from './panggung'
 import { rupiah } from './rupiah'
 import { TombolSuara } from './TombolSuara'
@@ -30,7 +31,16 @@ export function LayarMenu() {
           <br />
           <span className="text-jingga">Rush</span>
         </h1>
-        <TombolSuara />
+        <div className="flex gap-2">
+          {layarSentuh && (
+            <button type="button" onClick={() => useSetelan.getState().ubah({ balik: !useSetelan.getState().balik })} aria-label="Balik layar" className="grid size-11 shrink-0 place-items-center rounded-full bg-malam/75 active:bg-malam">
+              <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M6 9.5h12v5H6zM4.5 6.5a9.2 9.2 0 0 1 14.6-.6m.4-3v3.4h-3.4M19.5 17.5a9.2 9.2 0 0 1-14.6.6m-.4 3v-3.4h3.4" />
+              </svg>
+            </button>
+          )}
+          <TombolSuara />
+        </div>
       </div>
       <div className="w-72">
         <p className="mb-3 text-lg leading-6 font-semibold text-balance">{lanjut ? `${LOKASI[lokasi].nama}, bintang ${bintang.toFixed(1)}, uang ${rupiah(uang)}. Hari ini: ${SUASANA[suasanaHari(hari)].nama}.` : 'Bangun warung pinggir jalanmu sampai ramai.'}</p>

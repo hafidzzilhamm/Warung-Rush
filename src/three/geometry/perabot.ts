@@ -74,7 +74,7 @@ export function mesinKasir(): Part[] {
 
 /** Dispenser es teh: tabung kaca besar berisi teh, keran di sisi pemain (-z). */
 export function dispenserTeh(): Part[] {
-  const teh = paintBy(place(lathe([[0, 0], [0.135, 0], [0.135, 0.25], [0, 0.25]], 28), [0, 0.2, 0]), (_x, y, _z, out) => out.set('#6b1c02').lerp(new Color('#c94f06'), smoothstep(0.2, 0.45, y)))
+  const teh = paintBy(place(lathe([[0, 0], [0.135, 0], [0.135, 0.25], [0, 0.25]], 28), [0, 0.2, 0]), (_x, y, _z, out) => out.set('#4a1402').lerp(new Color('#a8420a'), smoothstep(0.2, 0.45, y)))
   const kaca = place(lathe([[0, 0], [0.15, 0], [0.152, 0.34], [0.14, 0.36]], 32), [0, 0.185, 0])
   const plastik = [
     paint(place(lathe([[0, 0], [0.17, 0], [0.17, 0.02], [0.15, 0.03], [0.15, 0.15], [0.17, 0.17], [0.17, 0.185], [0, 0.185]], 32), [0, 0, 0]), '#2f7fe0'),
@@ -146,19 +146,19 @@ export function tembokBelakang(lebar: number): Part[] {
   ]
 }
 
-/** Lantai tegel di bawah tenda, tepinya agak bergerigi. */
-export function lantai(lebar: number, dalam: number, warna = '#d8cabb'): Part[] {
+/** Lantai tegel. Di bawah tenda tepinya bergerigi dan makin kusam, di ruko rata sampai tembok. */
+export function lantai(lebar: number, dalam: number, warna = '#d8cabb', rata = false): Part[] {
   const NX = 28
   const NZ = 24
   const g = new PlaneGeometry(lebar, dalam, NX, NZ).rotateX(-Math.PI / 2)
   const rng = createRng(SEED + 170)
   const p = g.getAttribute('position') as BufferAttribute
   for (let i = 0; i < p.count; i++) {
-    const tepi = Math.abs(p.getX(i)) > lebar / 2 - 0.01 || Math.abs(p.getZ(i)) > dalam / 2 - 0.01
+    const tepi = !rata && Math.abs(p.getX(i)) > lebar / 2 - 0.01 || !rata && Math.abs(p.getZ(i)) > dalam / 2 - 0.01
     if (tepi) p.setXYZ(i, p.getX(i) * rng.range(0.985, 1), -0.03, p.getZ(i) * rng.range(0.985, 1))
   }
   g.computeVertexNormals()
-  return [{ geo: paintBy(uv(g, lebar / 2, dalam / 2), (x, _y, z, out) => out.set(warna).multiplyScalar(lerp(1, 0.6, smoothstep(0.75, 1, Math.max(Math.abs(x) / (lebar / 2), Math.abs(z) / (dalam / 2)))))), mat: 'tegel' }]
+  return [{ geo: paintBy(uv(g, lebar / 2, dalam / 2), (x, _y, z, out) => out.set(warna).multiplyScalar(lerp(1, rata ? 0.9 : 0.6, smoothstep(0.75, 1, Math.max(Math.abs(x) / (lebar / 2), Math.abs(z) / (dalam / 2)))))), mat: 'tegel' }]
 }
 
 /** Panah penunjuk tujuan dan cincin di lantai. */

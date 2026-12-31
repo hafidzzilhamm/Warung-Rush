@@ -249,8 +249,10 @@ function gorengan(): Part[] {
 
 const T_GELAS = 0.205
 
-/** Gelas es dengan sedotan. Warna isinya dari bawah (pekat) ke atas. */
-function gelasEs(bawah: string, atas: string, sedot: string, hiasan: BufferGeometry[] = []): Part[] {
+const sedotan = (titik: V3[], warna: string) => paintBy(tube(titik, 0.0055, 48, 10), (_x, y, _z, out) => out.set((y * 46) % 1 > 0.5 ? '#ffffff' : warna))
+
+/** Es teh: gelas tinggi, tehnya cokelat tua. */
+function esTeh(): Part[] {
   const rng = createRng(SEED + 104)
   const T = T_GELAS
   // Gelas bertebal: dinding luar, bibir, lalu dinding dalam.
@@ -282,15 +284,12 @@ function gelasEs(bawah: string, atas: string, sedot: string, hiasan: BufferGeome
     36,
   )
   // Endapan teh di bawah lebih pekat.
-  paintBy(teh, (_x, y, _z, out) => campur(out, bawah, atas, smoothstep(0.02, 0.165, y)))
+  paintBy(teh, (_x, y, _z, out) => campur(out, '#4a1402', '#a8420a', smoothstep(0.03, 0.17, y)))
   const es = [
     place(box(0.036, 0.034, 0.034, 0.007), [0.012, 0.168, 0.014], [0.4, 0.5, 0.3]),
     place(box(0.034, 0.034, 0.036, 0.007), [-0.019, 0.172, 0.006], [-0.3, 1.1, 0.5]),
     place(box(0.034, 0.032, 0.034, 0.007), [0.006, 0.17, -0.022], [0.7, 0.2, -0.4]),
   ]
-  const sedotan = paintBy(tube([[-0.016, 0.03, 0.012], [0.012, 0.15, -0.006], [0.028, 0.226, -0.016], [0.046, 0.252, -0.022], [0.078, 0.262, -0.03]], 0.0052, 48, 10), (_x, y, _z, out) =>
-    out.set((y * 46) % 1 > 0.5 ? '#ffffff' : sedot),
-  )
   // Embun di luar gelas.
   const embun = []
   for (let i = 0; i < 16; i++) {
@@ -302,14 +301,34 @@ function gelasEs(bawah: string, atas: string, sedot: string, hiasan: BufferGeome
   return [
     { geo: teh, mat: 'cairan' },
     { geo: merge([...es, ...embun]), mat: 'es' },
-    { geo: sedotan, mat: 'plastik' },
+    { geo: sedotan([[-0.016, 0.03, 0.012], [0.012, 0.15, -0.006], [0.028, 0.226, -0.016], [0.046, 0.252, -0.022], [0.078, 0.262, -0.03]], '#e5322b'), mat: 'plastik' },
     { geo: gelas, mat: 'kaca' },
-    ...(hiasan.length ? [{ geo: merge(hiasan), mat: 'makanan' as const }] : []),
   ]
 }
 
-const esTeh = () => gelasEs('#6b1c02', '#c94f06', '#e5322b')
-const esJeruk = () => gelasEs('#e05a00', '#ffa81f', '#2f9e4f', irisan([-0.052, T_GELAS + 0.004, 0.004], [0.1, 0, 1.35], '#ff8a14', '#ffc04a', 0.03))
+/** Es jeruk: gelas bulat pendek bergagang, isinya kuning terang, dengan irisan jeruk besar di bibirnya. */
+function esJeruk(): Part[] {
+  const rng = createRng(SEED + 108)
+  const dinding: [number, number][] = [[0.046, 0.004], [0.064, 0.03], [0.074, 0.07], [0.072, 0.112], [0.064, 0.142]]
+  const gelas = lathe([[0, 0], [0.044, 0], ...dinding, [0.067, 0.15], [0.062, 0.151], ...dinding.toReversed().map(([r, y]): [number, number] => [r - 0.005, y + 0.003]), [0, 0.012]], 40)
+  const gagang = tube([[0.066, 0.125, 0], [0.104, 0.122, 0], [0.118, 0.085, 0], [0.104, 0.045, 0], [0.068, 0.038, 0]], 0.0085, 26, 10)
+  const air = lathe([[0, 0.012], [0.04, 0.013], [0.0585, 0.034], [0.0685, 0.07], [0.0665, 0.11], [0.0635, 0.124], [0, 0.124]], 36)
+  paintBy(air, (_x, y, _z, out) => campur(out, '#ff8a00', '#ffc814', smoothstep(0.02, 0.11, y)))
+  const es: BufferGeometry[] = []
+  for (let i = 0; i < 5; i++) {
+    const a = i * 1.26
+    es.push(place(box(0.032, 0.03, 0.032, 0.007), [Math.cos(a) * 0.034, 0.127 + (i % 2) * 0.006, Math.sin(a) * 0.034], [rng.range(-0.6, 0.6), a, rng.range(-0.5, 0.5)]))
+  }
+  // Daun mint di tengah.
+  const daun = [0, 1, 2].map((k) => paint(place(ball(0.02, 10, 7), [0.006 + Math.cos(k * 2.1) * 0.014, 0.15, 0.03 + Math.sin(k * 2.1) * 0.014], [0.2, k * 2.1, 0.3], [1, 0.16, 0.6]), k % 2 ? '#3fa34a' : '#5cc257'))
+  return [
+    { geo: air, mat: 'cairan' },
+    { geo: merge(es), mat: 'es' },
+    { geo: merge([sedotan([[0.012, 0.03, -0.014], [0.022, 0.13, -0.026], [0.03, 0.2, -0.034], [0.05, 0.226, -0.04]], '#1f9e4f')]), mat: 'plastik' },
+    { geo: merge([gelas, gagang]), mat: 'kaca' },
+    { geo: merge([...irisan([-0.05, 0.168, 0.034], [1.3, 0, 0.35], '#ff7a00', '#ffb52a', 0.046), ...daun]), mat: 'makanan' },
+  ]
+}
 
 /** Bakso kuah di mangkuk jago: kuah bening, bakso, mie kuning, dan sawi. */
 function bakso(): Part[] {

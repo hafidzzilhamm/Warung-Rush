@@ -4,9 +4,9 @@ import { AdditiveBlending, Color, InstancedBufferAttribute, InstancedBufferGeome
 import { bunyikan } from '../../audio/suara'
 import { SEED } from '../../config'
 import { derasHujan } from '../../game/hari'
-import { TENDA } from '../../game/peta'
+import { atapWarung } from '../../game/peta'
 import { createRng } from '../../lib/rng'
-import { dunia, permainanJalan } from '../../store/game'
+import { dunia, permainanJalan, useGame } from '../../store/game'
 import { getMaterials } from '../materials'
 import { cuaca } from './seragam'
 
@@ -57,6 +57,8 @@ const KOTAK = new Vector3(24, 9, 24)
 
 /** Rintik, percikan di tanah, dan tetesan dari pinggir atap. Semuanya dihitung di GPU, dua draw call. */
 export function Hujan({ jumlah }: { jumlah: number }) {
+  const ruko = useGame((s) => s.ruko)
+  const tepi = useMemo(() => atapWarung(ruko), [ruko])
   const alat = useMemo(() => {
     const rng = createRng(SEED + 420)
     const kepingan = (n: number, tetes: number) => {
@@ -76,7 +78,7 @@ export function Hujan({ jumlah }: { jumlah: number }) {
       return g
     }
     const atap = `
-      bool terlindung( vec3 p ) { return abs( p.x ) < ${(TENDA.x + 0.12).toFixed(2)} && p.z > ${(TENDA.zJalan - 0.12).toFixed(2)} && p.z < 5.3; }`
+      bool terlindung( vec3 p ) { return abs( p.x ) < ${(tepi.x + 0.12).toFixed(2)} && p.z > ${(tepi.zJalan - 0.12).toFixed(2)} && p.z < 5.3; }`
     const uniforms = { ...cuaca, uPusat: { value: new Vector3() }, uKotak: { value: KOTAK } }
     const opsi = { uniforms, transparent: true, depthWrite: false, blending: AdditiveBlending }
     const rintik = new ShaderMaterial({
@@ -91,7 +93,7 @@ export function Hujan({ jumlah }: { jumlah: number }) {
           if ( tetes > 0.5 ) {
             // Menetes dari bibir atap, makin lama makin cepat.
             float t = fract( uWaktu * ( 0.75 + acak.w * 0.3 ) + acak.y );
-            p = vec3( ( acak.x - 0.5 ) * ${(TENDA.x * 2 + 0.2).toFixed(2)}, 3.32 * ( 1.0 - t * t ), ${(TENDA.zJalan - 0.2).toFixed(2)} + ( acak.z - 0.5 ) * 0.1 );
+            p = vec3( ( acak.x - 0.5 ) * ${(tepi.x * 2 + 0.2).toFixed(2)}, 3.32 * ( 1.0 - t * t ), ${(tepi.zJalan - 0.2).toFixed(2)} + ( acak.z - 0.5 ) * 0.1 );
             panjang = 0.05 + t * 0.2; lebar = 0.011;
           } else {
             vec3 a = acak.xyz * uKotak;
@@ -150,7 +152,7 @@ export function Hujan({ jumlah }: { jumlah: number }) {
     })
     const tetes = Math.round(jumlah * 0.07)
     return { rintik, percik, geoRintik: kepingan(jumlah, tetes), geoPercik: kepingan(Math.round(jumlah * 0.22), 0), pusat: uniforms.uPusat.value }
-  }, [jumlah])
+  }, [jumlah, tepi])
   useEffect(
     () => () => {
       for (const x of [alat.rintik, alat.percik, alat.geoRintik, alat.geoPercik]) x.dispose()

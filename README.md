@@ -14,7 +14,7 @@ npm run preview  # coba hasil build
 npm test         # tes logika permainan
 ```
 
-Permainan selalu landscape: kalau HP dipegang tegak, layarnya otomatis tampil miring. Kontrol HP: jempol kiri untuk jalan, geser layar untuk memutar kamera, tombol oranye untuk aksi. Di laptop: WASD atau panah, geser mouse, lalu E atau spasi.
+Permainan selalu landscape: kalau HP dipegang tegak, layarnya otomatis tampil miring. Bisa dipegang dari dua sisi, ada juga tombol Balik layar di menu dan Setting. Kontrol HP: jempol kiri untuk jalan, geser layar untuk memutar kamera, tombol oranye untuk aksi. Di laptop: WASD atau panah, geser mouse, lalu E atau spasi.
 
 Buka alamat `Local` di laptop. Untuk HP, sambungkan ke Wi-Fi yang sama lalu buka alamat `Network` yang muncul di terminal.
 
@@ -47,5 +47,6 @@ Buka alamat `Local` di laptop. Untuk HP, sambungkan ke Wi-Fi yang sama lalu buka
 - [x] Tambahan: layar ramai dirapikan, koleksi pencapaian, album pelanggan, hias warung
 - [x] Tambahan: rambut dan muka tiap orang dirapikan dan dibedakan, ekspresi mulut, batas kecepatan gambar supaya HP lebih adem
 - [x] Tambahan: gang di kedua ujung jalan, poster di rolling door, material ringan untuk grafis Rendah dan Sedang
+- [x] Tambahan: ruko dua lantai dengan perabot baru, gang kampung, layar bisa dibalik, karyawan urut kedatangan, batas 60 atau 90 FPS
 
 `three` ditahan di 0.187 karena `postprocessing` 6.39 baru mendukung three di bawah 0.188.

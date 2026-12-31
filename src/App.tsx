@@ -14,7 +14,7 @@ import { LayarMenu } from './ui/LayarMenu'
 import { LayarRekap } from './ui/LayarRekap'
 import { LayarSetelan } from './ui/LayarSetelan'
 import { LayarToko } from './ui/LayarToko'
-import { pasangPanggung } from './ui/panggung'
+import { pasangPanggung, pasangPembalik } from './ui/panggung'
 import { useSetelan } from './store/setelan'
 
 const muatDunia = () => import('./three/Dunia')
@@ -42,8 +42,10 @@ export function App() {
   const buku = useGame((s) => s.buku)
   useEffect(() => void siapkan(), [])
   useEffect(pasangSuara, [])
+  useEffect(pasangPembalik, [])
+  const balik = useSetelan((s) => s.balik)
   return (
-    <main ref={pasangPanggung} className="panggung overflow-hidden bg-malam text-krem select-none">
+    <main ref={pasangPanggung} data-balik={balik || undefined} className="panggung overflow-hidden bg-malam text-krem select-none">
       {teksturSiap && (
         <Suspense fallback={null}>
           <Dunia />

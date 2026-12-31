@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import type { Group } from 'three'
 import { useShallow } from 'zustand/react/shallow'
 import { SUASANA, type MenuId } from '../../config'
-import { TENDA } from '../../game/peta'
+import { atapWarung } from '../../game/peta'
 import { cuaca } from '../efek/seragam'
 import { payungTangan } from '../geometry/tambahan'
 import { dunia, permainanJalan, useGame } from '../../store/game'
@@ -27,7 +27,10 @@ export function useOrang(id: IdOrang) {
 const WARNA_PAYUNG = ['#e2382b', '#2f7fe0', '#ffcb3d', '#27a567', '#d35a94', '#7d59c4']
 
 /** Di luar atap, jadi kehujanan. */
-const kehujanan = (p: { x: number; z: number }) => cuaca.uHujan.value > 0.1 && (p.z < TENDA.zJalan || Math.abs(p.x) > TENDA.x)
+const kehujanan = (p: { x: number; z: number }) => {
+  const atap = atapWarung(dunia.sim.stat.ruko)
+  return cuaca.uHujan.value > 0.1 && (p.z < atap.zJalan || Math.abs(p.x) > atap.x)
+}
 
 function Pelanggan({ id, tampang }: { id: number; tampang: IdOrang }) {
   const orang = useOrang(tampang)

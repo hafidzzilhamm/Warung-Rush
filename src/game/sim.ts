@@ -2,7 +2,7 @@ import { BINTANG, DURASI, HARI, KARYAWAN, KEJUTAN, KENALAN, LANGGANAN, LOKASI, M
 import { createRng, type Rng } from '../lib/rng'
 import { buatPeta, cariJalan, tabrakan, type Peta } from './navigasi'
 import { bobotMenu, buatTarget, mejaDipakai, suasanaHari, type Target } from './hari'
-import { ANTREAN, BATAS_PEMAIN, GANG, GAS, KASIR, KURSI, MEJA, MEJA_MAKAN, PARKIR_OJEK, PINTU_DUNIA, POS_KOKI, POS_PELAYAN, POSISI_GAS, POSISI_KASIR, POSISI_KUCING, POSISI_OJEK, POSISI_PENGAMEN, POSISI_SEKRING, RINTANGAN_TETAP, rintanganMeja, SEKRING, STASIUN, Z_MASAK, DAPUR, type Kotak, type Titik2 } from './peta'
+import { ANTREAN, BATAS_PEMAIN, GANG, GAS, KASIR, KURSI, MEJA, MEJA_MAKAN, PARKIR_OJEK, PINTU_DUNIA, POS_KOKI, POS_PELAYAN, POSISI_GAS, POSISI_KASIR, POSISI_KUCING, POSISI_OJEK, POSISI_PENGAMEN, POSISI_SEKRING, RINTANGAN_RUKO, RINTANGAN_TETAP, rintanganMeja, SEKRING, STASIUN, Z_MASAK, DAPUR, type Kotak, type Titik2 } from './peta'
 
 import { hitungStat, type Stat, type Tingkat } from './upgrade'
 
@@ -71,6 +71,8 @@ export interface Karyawan {
   /** Pesanan yang sedang diurus pelayan ini, supaya tidak dobel. */
   klaim: string[]
   proses: number
+  /** Pembeli yang sedang dilayani kasir. */
+  melayani?: number
   rumah: Titik2
 }
 
@@ -242,7 +244,7 @@ export function buatSim(seed: number, awal: Awal = {}): Sim {
   if (stat.kasir) karyawan.push(orang('kasir', 'kasir', POSISI_KASIR, 0))
   if (stat.koki) karyawan.push(orang('koki', 'koki', POS_KOKI, stat.lajuKoki))
   const meja = MEJA.slice(0, stat.jumlahMeja)
-  const rintangan = [...RINTANGAN_TETAP, ...(awal.pajangan ?? []), ...meja.map((_, i) => rintanganMeja(i))]
+  const rintangan = [...RINTANGAN_TETAP, ...(stat.ruko ? RINTANGAN_RUKO : []), ...(awal.pajangan ?? []), ...meja.map((_, i) => rintanganMeja(i))]
   const kursi = meja.flatMap((m, i) => KURSI.map((k, j): Kursi => ({ id: i * 2 + j, meja: i, pos: { x: m.x + k.dx, z: m.z }, arah: k.arah, pelanggan: null, kotor: false, tutup: !dipakai[i] })))
   const sim: Sim = {
     rng: createRng(seed),
@@ -283,8 +285,10 @@ export function buatSim(seed: number, awal: Awal = {}): Sim {
 
 const jarak = (a: Titik2, b: Titik2) => Math.hypot(a.x - b.x, a.z - b.z)
 const antrean = (s: Sim) => s.pelanggan.filter((p) => p.status === 'antre')
+
+/** Urutan melayani: yang buru-buru dulu, lalu yang datang duluan. Nomor pembeli selalu naik, jadi sekalian urutan datangnya. */
+export const duluan = (a: Pick<Pelanggan, 'id' | 'sifat'>, b: Pick<Pelanggan, 'id' | 'sifat'>) => Number(b.sifat === 'buruBuru') - Number(a.sifat === 'buruBuru') || a.id - b.id
 const kursiKosong = (s: Sim) => s.kursi.find((k) => k.pelanggan === null && !k.kotor && !k.tutup)
-const pelangganKursi = (s: Sim, k: Kursi) => (k.pelanggan === null ? undefined : s.pelanggan.find((p) => p.id === k.pelanggan))
 const posStasiun = (menu: MenuId): Titik2 => ({ x: STASIUN.find((s) => s.menu === menu)!.x, z: Z_MASAK })
 
 function putarKe(arah: number, tuju: number, maks: number) {
@@ -539,10 +543,7 @@ function cariAksi(s: Sim): Aksi | null {
 function cocok(s: Sim, meja: number, nampan: readonly MenuId[]) {
   const sisa = [...nampan]
   const hasil: { p: Pelanggan; item: number; menu: MenuId }[] = []
-  for (const k of s.kursi) {
-    if (k.meja !== meja) continue
-    const p = pelangganKursi(s, k)
-    if (p?.status !== 'menunggu') continue
+  for (const p of s.pelanggan.filter((x) => x.status === 'menunggu' && s.kursi[x.kursi]!.meja === meja).sort(duluan)) {
     p.pesanan.forEach((o, item) => {
       const n = o.diantar ? -1 : sisa.indexOf(o.menu)
       if (n < 0) return
@@ -566,8 +567,7 @@ function cocokOjek(s: Sim) {
 
 const gasHabis = (s: Sim) => s.kejutan?.jenis === 'gas' && s.kejutan.fase === 'aktif'
 
-function terimaPesanan(s: Sim) {
-  const p = antrean(s)[0]
+function terimaPesanan(s: Sim, p = antrean(s)[0]) {
   const k = kursiKosong(s)
   if (!p || !k) return
   p.status = 'keMeja'
@@ -810,12 +810,12 @@ function kerjakan(s: Sim, a: Aksi) {
   s.versi++
 }
 
-/** Pesanan yang belum diantar, belum dibawa pemain, dan belum diurus pelayan lain. Paling gelisah duluan. */
+/** Pesanan yang belum diantar, belum dibawa pemain, dan belum diurus pelayan lain. Buat karyawan urut kedatangan, buat petunjuk pemain urut yang paling gelisah. */
 function pesananTerbuka(s: Sim, selain?: Karyawan) {
   const dibawa = [...s.pemain.nampan]
   const klaim = new Set(s.karyawan.filter((k) => k !== selain).flatMap((k) => k.klaim))
   const hasil: { kunci: string; menu: MenuId; p: Pelanggan }[] = []
-  for (const p of s.pelanggan.filter((x) => x.status === 'menunggu').sort((a, b) => a.sabar - b.sabar)) {
+  for (const p of s.pelanggan.filter((x) => x.status === 'menunggu').sort(selain ? duluan : (a, b) => a.sabar - b.sabar)) {
     p.pesanan.forEach((o, i) => {
       const kunci = `${p.id}-${i}`
       if (o.diantar || klaim.has(kunci)) return
@@ -834,13 +834,19 @@ function pesananOjek(s: Sim) {
   return s.ojek.pesanan.filter((o, i) => !o.diantar && !cocoknya.has(i))
 }
 
-/** Berapa porsi lagi yang perlu dimasak supaya semua pesanan tertutup. */
-function perluMasak(s: Sim, t: Tungku) {
-  let butuh = 0
-  for (const p of s.pelanggan) if (p.status === 'menunggu' || p.status === 'keMeja') for (const o of p.pesanan) if (o.menu === t.menu && !o.diantar) butuh++
-  if (s.ojek?.fase === 'tunggu') for (const o of s.ojek.pesanan) if (o.menu === t.menu && !o.diantar) butuh++
-  const dibawa = [s.pemain.nampan, ...s.karyawan.map((k) => k.nampan)].flat().filter((m) => m === t.menu).length
-  return butuh - dibawa - t.siap - (t.masak ? 1 : 0)
+/** Masakan yang belum ada porsinya, urut dari yang harus dimasak duluan. Ojek paling akhir karena sabarnya paling panjang. */
+function perluDimasak(s: Sim) {
+  const ada = [s.pemain.nampan, ...s.karyawan.map((k) => k.nampan)].flat()
+  for (const t of s.tungku) for (let i = t.siap + (t.masak ? 1 : 0); i > 0; i--) ada.push(t.menu)
+  const butuh = s.pelanggan.filter((p) => p.status === 'menunggu' || p.status === 'keMeja').sort(duluan).flatMap((p) => p.pesanan)
+  if (s.ojek?.fase === 'tunggu') butuh.push(...s.ojek.pesanan)
+  return butuh.flatMap((o) => {
+    if (o.diantar || infoMenu[o.menu].cara !== 'masak') return []
+    const n = ada.indexOf(o.menu)
+    if (n < 0) return [o.menu]
+    ada.splice(n, 1)
+    return []
+  })
 }
 
 function pilihTugas(s: Sim, k: Karyawan) {
@@ -853,8 +859,11 @@ function pilihTugas(s: Sim, k: Karyawan) {
 
   if (k.peran === 'koki') {
     if (gasHabis(s)) return
-    const t = s.tungku.filter((x) => !x.masak && x.siap < MAKS_SIAP && perluMasak(s, x) > 0).sort((a, b) => jarak(k.pos, posStasiun(a.menu)) - jarak(k.pos, posStasiun(b.menu)))[0]
-    if (t) ke({ jenis: 'masak', menu: t.menu }, posStasiun(t.menu))
+    const menu = perluDimasak(s).find((m) => {
+      const t = tungkuUntuk(s, m)!
+      return !t.masak && t.siap < MAKS_SIAP
+    })
+    if (menu) ke({ jenis: 'masak', menu }, posStasiun(menu))
     return
   }
 
@@ -872,9 +881,10 @@ function pilihTugas(s: Sim, k: Karyawan) {
     }
   }
   if (k.nampan.length) {
-    for (let i = 0; i < s.stat.jumlahMeja; i++) {
-      if (!cocok(s, i, k.nampan).length) continue
-      ke({ jenis: 'antar', meja: i }, sampingMeja(i))
+    const dituju = s.kursi.flatMap(({ meja }) => cocok(s, meja, k.nampan)).sort((a, b) => duluan(a.p, b.p))[0]
+    if (dituju) {
+      const { meja } = s.kursi[dituju.p.kursi]!
+      ke({ jenis: 'antar', meja }, sampingMeja(meja))
       return
     }
     // Pembelinya keburu pergi atau sudah dilayani pemain.
@@ -890,7 +900,10 @@ const KAPASITAS_PELAYAN = KARYAWAN.muat
 
 function majukanKaryawan(s: Sim, k: Karyawan, dt: number) {
   if (k.peran === 'kasir') {
-    const depan = antrean(s)[0]
+    const antre = antrean(s)
+    // Yang sedang dilayani diselesaikan dulu. Setelah itu yang buru-buru dipanggil maju, walau bukan paling depan.
+    const depan = antre.find((p) => k.proses > 0 && p.id === k.melayani) ?? antre.find((p) => p.sifat === 'buruBuru' && !p.jalur.length) ?? antre[0]
+    k.melayani = depan?.id
     if (!depan || depan.jalur.length || !kursiKosong(s)) {
       k.proses = 0
       return
@@ -898,7 +911,7 @@ function majukanKaryawan(s: Sim, k: Karyawan, dt: number) {
     k.proses += dt / s.stat.lamaKasir
     if (k.proses >= 1) {
       k.proses = 0
-      terimaPesanan(s)
+      terimaPesanan(s, depan)
       s.versi++
     }
     return

@@ -1,17 +1,19 @@
 import { useState } from 'react'
 import { LOKASI, type LokasiId } from '../config'
-import { bisaDitinggal, setoranCabang } from '../game/hari'
+import { bisaDitinggal, setoranCabang, warungBelumMentok } from '../game/hari'
 import { pindahLokasi, useGame } from '../store/game'
+import { Syarat } from './LayarToko'
 import { rupiah } from './rupiah'
 
 /** Pilih mau jualan di mana hari ini, atau beli cabang baru. */
 export function DaftarCabang() {
   const s = useGame((g) => g.simpanan)
+  const belum = warungBelumMentok(s)
   const [yakin, setYakin] = useState<LokasiId | null>(null)
   return (
     <section className="mb-5">
       <h2 className="font-judul text-xl">Cabang</h2>
-      <p className="mt-0.5 mb-2 text-base leading-5">Cabang yang kamu tinggal tetap setor uang tiap hari, asal punya pelayan, kasir, dan koki.</p>
+      <p className="mt-0.5 mb-2 text-base leading-5">Cabang yang kamu tinggal tetap setor uang tiap hari, asal punya pelayan, kasir, dan koki. Cabang baru bisa dibeli kalau semua upgrade di warung yang sudah ada penuh, termasuk ruko.</p>
       <ul className="grid gap-2 @3xl:grid-cols-3">
         {(Object.keys(LOKASI) as LokasiId[]).map((id) => {
           const l = LOKASI[id]
@@ -35,6 +37,13 @@ export function DaftarCabang() {
                   <button type="button" onClick={() => pindahLokasi(id)} className={`${tombol} bg-malam text-krem`}>
                     Jualan di sini hari ini
                   </button>
+                ) : belum.length ? (
+                  <>
+                    <Syarat awal={`Penuhi dulu ${LOKASI[belum[0]!.lokasi].nama}:`} daftar={belum[0]!.kurang} />
+                    <button type="button" disabled className={`${tombol} mt-1.5 bg-malam/12 tabular-nums text-malam/60`}>
+                      {rupiah(l.harga)}
+                    </button>
+                  </>
                 ) : yakin === id && kurang <= 0 ? (
                   <button
                     type="button"
@@ -51,7 +60,7 @@ export function DaftarCabang() {
                     {kurang > 0 ? `${rupiah(l.harga)}, kurang ${rupiah(kurang)}` : `Beli ${rupiah(l.harga)}`}
                   </button>
                 )}
-                {yakin === id && kurang <= 0 && <p className="mt-1.5 text-base leading-5">Warungnya mulai kecil lagi. Nampan, sandal, dan resep ikut pindah.</p>}
+                {yakin === id && !belum.length && kurang <= 0 && <p className="mt-1.5 text-base leading-5">Warungnya mulai kecil lagi. Nampan, sandal, dan resep ikut pindah.</p>}
               </div>
             </li>
           )

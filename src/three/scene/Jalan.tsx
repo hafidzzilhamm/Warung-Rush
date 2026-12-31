@@ -4,13 +4,15 @@ import type { Group } from 'three'
 import { GANG, GEROBAK, X_RUKO_SEBELAH, Z_RUKO_SEBELAH, Z_RUKO_SEBERANG, Z_TEMBOK } from '../../game/peta'
 import { sekaliPer } from '../../lib/sekali'
 import { satukan, type V3 } from '../geometry/helpers'
-import { dindingSamping, gang, gerobak, ruko, tiangListrik } from '../geometry/jalan'
+import { gang } from '../geometry/gang'
+import { dindingSamping, gerobak, ruko, tiangListrik } from '../geometry/jalan'
 import { tembokBelakang } from '../geometry/perabot'
 import { neonKotak, neonTeks, papanNeon } from '../geometry/warung'
 import { getMaterials } from '../materials'
 import { useGame } from '../../store/game'
 import { Pantai, Stasiun } from './Seberang'
 import { Sekring, TvNobar, Umbul } from './Tamu'
+import { BelakangRuko } from './Warung'
 import { MukaWarung } from './JauhLensa'
 import { Model } from './Model'
 
@@ -22,8 +24,12 @@ interface Neon {
   kotak: [number, number]
 }
 
-/** Seluruh kota yang diam, sudah digabung. Di pantai dan stasiun seberang jalannya bukan ruko. */
-const modelKota = sekaliPer((lokasi) => {
+/** Gang dipisah kiri dan kanan, supaya yang di luar layar tidak ikut digambar. */
+const modelGang = sekaliPer((sisi) => satukan([{ parts: gang(sisi === 'kanan' ? 1 : -1) }]))
+
+/** Seluruh kota yang diam, sudah digabung. Di pantai dan stasiun seberang jalannya bukan ruko. Tembok samping tetangga ketutup kalau warungnya sudah jadi ruko. */
+const modelKota = sekaliPer((kunci) => {
+  const [lokasi, sudahRuko] = kunci.split(' ')
   const kota = lokasi === 'tenda'
   const sebelah = GANG.x0 + 0.02
   return satukan([
@@ -32,11 +38,13 @@ const modelKota = sekaliPer((lokasi) => {
     { parts: ruko(-sebelah, -X_RUKO_SEBELAH, 201, 9), pos: [0, 0, Z_RUKO_SEBELAH], putar: Math.PI },
     { parts: ruko(X_RUKO_SEBELAH, sebelah, 202, 9), pos: [0, 0, Z_RUKO_SEBELAH], putar: Math.PI },
     { parts: ruko(-15, 15, 203, 2), pos: [0, 0, 11], putar: Math.PI },
-    { parts: dindingSamping(8.6, 205), pos: [-X_RUKO_SEBELAH, 0, Z_RUKO_SEBELAH + 0.2] },
-    // Dicerminkan dengan putaran, jadi pangkalnya di ujung belakang.
-    { parts: dindingSamping(8.6, 206), pos: [X_RUKO_SEBELAH, 0, Z_RUKO_SEBELAH + 8.8], putar: Math.PI },
-    { parts: gang(1, kota) },
-    { parts: gang(-1, kota) },
+    ...(sudahRuko
+      ? []
+      : [
+          { parts: dindingSamping(8.6, 205), pos: [-X_RUKO_SEBELAH, 0, Z_RUKO_SEBELAH + 0.2] as V3 },
+          // Dicerminkan dengan putaran, jadi pangkalnya di ujung belakang.
+          { parts: dindingSamping(8.6, 206), pos: [X_RUKO_SEBELAH, 0, Z_RUKO_SEBELAH + 8.8] as V3, putar: Math.PI },
+        ]),
     { parts: tiangListrik() },
     { parts: gerobak(), pos: [GEROBAK.x, 0, GEROBAK.z], putar: -0.2 },
   ])
@@ -56,6 +64,7 @@ const rakitNeonWarung = (n: Neon) => rakitNeon(n).map((p) => ({ ...p, mat: 'lamp
 export function Jalan() {
   const lokasi = useGame((s) => s.lokasi)
   const suasana = useGame((s) => s.suasana)
+  const jadiRuko = useGame((s) => s.ruko)
   const g = useMemo(
     () => ({
       tembok: tembokBelakang(16.4),
@@ -74,16 +83,16 @@ export function Jalan() {
       <mesh rotation-x={-Math.PI / 2} position={[0, 0, -3]} material={getMaterials().aspal} renderOrder={3} receiveShadow dispose={null}>
         <planeGeometry args={[60, 34]} />
       </mesh>
-      <Model parts={modelKota(lokasi)} cast={false} urutan={2} />
+      <Model parts={modelKota(jadiRuko ? `${lokasi} ruko` : lokasi)} cast={false} urutan={2} />
+      <Model parts={modelGang('kanan')} cast={false} urutan={2} />
+      <Model parts={modelGang('kiri')} cast={false} urutan={2} />
       <MukaWarung>
         <Model parts={g.papanBuka} position={[BX, BY, BZ]} cast={false} />
         {[1, -1].map((sisi) => (
           <Model key={sisi} parts={g.neonBuka} position={[BX, BY, BZ + sisi * 0.04]} rotation={[0, sisi > 0 ? 0 : Math.PI, 0]} cast={false} />
         ))}
       </MukaWarung>
-      <group ref={tembok}>
-        <Model parts={g.tembok} position={[0, 0, Z_TEMBOK]} cast={false} />
-      </group>
+      <group ref={tembok}>{jadiRuko ? <BelakangRuko /> : <Model parts={g.tembok} position={[0, 0, Z_TEMBOK]} cast={false} />}</group>
       {lokasi === 'pantai' && <Pantai />}
       {lokasi === 'stasiun' && <Stasiun />}
       <Sekring />

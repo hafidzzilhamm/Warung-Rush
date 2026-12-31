@@ -1,5 +1,5 @@
 import { LOKASI, UPGRADE, type Upgrade } from '../config'
-import { berikutnya } from '../game/upgrade'
+import { berikutnya, syaratRuko } from '../game/upgrade'
 import { beli, bukaBuku, bukaTokoHariIni, bukaWarung, useGame } from '../store/game'
 import { DaftarCabang } from './DaftarCabang'
 import { Persiapan } from './DaftarTarget'
@@ -9,6 +9,17 @@ import { rupiah } from './rupiah'
 
 const KELOMPOK = [...new Set(UPGRADE.map((u) => u.kelompok))]
 
+/** Yang masih harus dilengkapi. Kalau kebanyakan, sisanya cukup jumlahnya. */
+export function Syarat({ awal, daftar }: { awal: string; daftar: Upgrade[] }) {
+  const sebut = daftar.length > 4 ? daftar.slice(0, 3) : daftar
+  return (
+    <p className="text-base leading-5 font-bold text-[#a8261a]">
+      {awal} {sebut.map((u) => u.nama).join(', ')}
+      {daftar.length > sebut.length && `, dan ${daftar.length - sebut.length} lagi`}
+    </p>
+  )
+}
+
 function Barang({ u }: { u: Upgrade }) {
   const uang = useGame((s) => s.uang)
   const upgrade = useGame((s) => s.upgrade)
@@ -17,6 +28,8 @@ function Barang({ u }: { u: Upgrade }) {
   const punya = upgrade[u.id] ?? 0
   const t = berikutnya(u.id, upgrade)
   const kurang = t ? t.harga - uang : 0
+  // Ruko baru terbuka setelah semua upgrade lain mentok.
+  const syarat = t && u.id === 'ruko' ? syaratRuko(upgrade) : []
   return (
     <li className="flex items-center gap-3 rounded-2xl bg-krem p-3 text-malam">
       <div className="min-w-0 flex-1">
@@ -30,12 +43,13 @@ function Barang({ u }: { u: Upgrade }) {
         </div>
         <p className="text-base leading-5">{t ? t.teks : u.tingkat.length > 1 ? 'Semua tingkat sudah kamu beli' : 'Sudah ada di menu'}</p>
         {besok && <p className="text-base leading-5 font-bold text-[#14693a]">Sudah dibeli, aktif mulai besok</p>}
-        {t && kurang > 0 && <p className="text-base leading-5 font-bold text-[#a8261a]">Kurang {rupiah(kurang)}</p>}
+        {syarat.length > 0 && <Syarat awal="Penuhi dulu:" daftar={syarat} />}
+        {t && kurang > 0 && !syarat.length && <p className="text-base leading-5 font-bold text-[#a8261a]">Kurang {rupiah(kurang)}</p>}
       </div>
       {t ? (
         <button
           type="button"
-          disabled={kurang > 0}
+          disabled={kurang > 0 || syarat.length > 0}
           onClick={() => beli(u.id)}
           aria-label={`Beli ${u.nama} ${rupiah(t.harga)}`}
           className="font-judul h-13 min-w-28 shrink-0 rounded-xl bg-jingga px-3 text-base tabular-nums shadow-[0_4px_0_#9c3c06] transition-[box-shadow,translate] active:translate-y-1 active:shadow-none disabled:bg-malam/12 disabled:text-malam/60 disabled:shadow-none"

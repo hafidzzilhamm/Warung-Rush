@@ -1,8 +1,9 @@
 import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
 import type { Group } from 'three'
-import { AKUARIUM, DAPUR, KASIR, POT_TANAMAN } from '../../game/peta'
+import { AKUARIUM, DAPUR, KASIR, potTanaman } from '../../game/peta'
 import { sekali } from '../../lib/sekali'
+import { useGame } from '../../store/game'
 import * as P from '../geometry/pajangan'
 import { usePajangan } from '../hias'
 import { MukaWarung } from './JauhLensa'
@@ -58,13 +59,14 @@ function Maneki() {
 
 export function Pajangan() {
   const tanaman = usePajangan('tanaman')
+  const ruko = useGame((s) => s.ruko)
   const lampion = usePajangan('lampion')
   const akuarium = usePajangan('akuarium')
   const maneki = usePajangan('maneki')
   const piala = usePajangan('piala')
   return (
     <>
-      {tanaman && POT_TANAMAN.map((p) => <Model key={p.x} parts={MODEL.pot()} position={[p.x, 0.02, p.z]} />)}
+      {tanaman && potTanaman(ruko).map((p) => <Model key={p.x} parts={MODEL.pot()} position={[p.x, 0.02, p.z]} />)}
       {lampion && (
         <MukaWarung>
           {P.TITIK_LAMPION.map((p) => (

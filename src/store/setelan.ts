@@ -1,16 +1,17 @@
 import { create } from 'zustand'
-import { GRAFIS, type TingkatGrafis } from '../config'
+import type { GRAFIS, TingkatGrafis } from '../config'
 
-export const PILIHAN_GRAFIS = ['otomatis', 'rendah', 'sedang', 'tinggi'] as const
-export type PilihanGrafis = (typeof PILIHAN_GRAFIS)[number]
+export const PILIHAN_GRAFIS: readonly TingkatGrafis[] = ['rendah', 'sedang', 'tinggi']
 
-export const PILIHAN_LAJU = ['hemat', 'normal', 'penuh'] as const
-export type PilihanLaju = (typeof PILIHAN_LAJU)[number]
+export type PilihanLaju = keyof typeof GRAFIS.laju
+export const PILIHAN_LAJU: readonly PilihanLaju[] = ['normal', 'maks']
+
+export const layarSentuh = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches
 
 /** Yang diingat browser. */
 export interface Setelan {
-  grafis: PilihanGrafis
-  /** Batas gambar per detik. Makin rendah makin adem. */
+  grafis: TingkatGrafis
+  /** Batas gambar per detik. */
   laju: PilihanLaju
   /** Pengali geseran kamera. */
   kepekaan: number
@@ -19,6 +20,8 @@ export interface Setelan {
   /** Joystick di kanan dan tombol aksi di kiri. */
   kidal: boolean
   tampilFps: boolean
+  /** Layar dibalik 180 derajat, buat yang memegang HP dari sisi satunya. */
+  balik: boolean
   /** Semua suara. */
   suara: boolean
   musik: boolean
@@ -28,7 +31,7 @@ export interface Setelan {
 
 export const KEPEKAAN = { min: 0.4, maks: 2, langkah: 0.2 }
 const KUNCI = 'warung-rush-setelan-1'
-export const SETELAN_BAWAAN: Setelan = { grafis: 'otomatis', laju: 'normal', kepekaan: 1, kameraIkut: true, kidal: false, tampilFps: false, suara: true, musik: true, tahuCara: false }
+export const SETELAN_BAWAAN: Setelan = { grafis: layarSentuh ? 'sedang' : 'tinggi', laju: 'normal', kepekaan: 1, kameraIkut: true, kidal: false, tampilFps: false, balik: false, suara: true, musik: true, tahuCara: false }
 
 export function rapikanSetelan(mentah: unknown): Setelan {
   const d = (typeof mentah === 'object' && mentah !== null ? mentah : {}) as Record<string, unknown>
@@ -36,11 +39,13 @@ export function rapikanSetelan(mentah: unknown): Setelan {
   const ya = (v: unknown, c: boolean) => (typeof v === 'boolean' ? v : c)
   return {
     grafis: PILIHAN_GRAFIS.find((p) => p === d.grafis) ?? b.grafis,
-    laju: PILIHAN_LAJU.find((p) => p === d.laju) ?? b.laju,
+    // 'penuh' itu nama lamanya.
+    laju: PILIHAN_LAJU.find((p) => p === d.laju) ?? (d.laju === 'penuh' ? 'maks' : b.laju),
     kepekaan: typeof d.kepekaan === 'number' && Number.isFinite(d.kepekaan) ? Math.min(KEPEKAAN.maks, Math.max(KEPEKAAN.min, d.kepekaan)) : b.kepekaan,
     kameraIkut: ya(d.kameraIkut, b.kameraIkut),
     kidal: ya(d.kidal, b.kidal),
     tampilFps: ya(d.tampilFps, b.tampilFps),
+    balik: ya(d.balik, b.balik),
     suara: ya(d.suara, b.suara),
     musik: ya(d.musik, b.musik),
     tahuCara: ya(d.tahuCara, b.tahuCara),
@@ -55,20 +60,15 @@ function muat() {
   }
 }
 
-const layarSentuh = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches
-
 interface SetelanState extends Setelan {
   /** Menu setting sedang dibuka. Permainan berhenti sebentar. */
   terbuka: boolean
-  /** Tingkat yang dipakai mode otomatis saat ini. Turun sendiri kalau berat. */
-  otomatis: TingkatGrafis
   ubah(s: Partial<Setelan>): void
 }
 
 export const useSetelan = create<SetelanState>((set, get) => ({
   ...muat(),
   terbuka: false,
-  otomatis: layarSentuh ? 'sedang' : 'tinggi',
   ubah: (s) => {
     set(s)
     const kini = get()
@@ -80,14 +80,3 @@ export const useSetelan = create<SetelanState>((set, get) => ({
     }
   },
 }))
-
-export const tingkatGrafis = (s: SetelanState) => (s.grafis === 'otomatis' ? s.otomatis : s.grafis)
-
-/** Dipanggil waktu FPS rendah. Hanya berpengaruh di mode otomatis. */
-export function turunkanGrafis() {
-  const s = useSetelan.getState()
-  if (s.grafis !== 'otomatis') return
-  const urutan = Object.keys(GRAFIS.tingkat) as TingkatGrafis[]
-  const i = urutan.indexOf(s.otomatis)
-  if (i > 0) useSetelan.setState({ otomatis: urutan[i - 1]! })
-}

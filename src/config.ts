@@ -96,7 +96,7 @@ export interface Upgrade {
 }
 
 export const UPGRADE: Upgrade[] = [
-  { id: 'ruko', kelompok: 'Naik kelas', nama: 'Jadi ruko', tingkat: [{ teks: 'Atap beton. Harga jual naik 20%, pembeli lebih betah, dan meja luar tetap kepakai waktu hujan', harga: 1_200_000 }] },
+  { id: 'ruko', kelompok: 'Naik kelas', nama: 'Jadi ruko', tingkat: [{ teks: 'Bangunan dua lantai berdinding, meja dan kursi baru. Harga jual naik 25%, pembeli lebih betah, dan semua meja aman dari hujan', harga: 2_000_000 }] },
   {
     id: 'promosi',
     kelompok: 'Keramaian',
@@ -249,9 +249,7 @@ export const GRAFIS = {
     tinggi: { pixelRatio: 2, shadowMap: 2048, bayanganTiap: 1, msaa: 4, pantulan: { lebar: 1024, tiap: 1 }, bloom: { level: 7, kuat: 0.8 }, kerucut: true, debu: 140, asap: 12, hujan: 2400 },
   } satisfies Record<TingkatGrafis, Preset>,
   /** Gambar per detik paling banyak. */
-  laju: { hemat: 30, normal: 60, penuh: 1000 },
-  /** Mode otomatis turun satu tingkat kalau FPS di bawah batas selama `lama` detik. */
-  otomatis: { batasFps: { hemat: 22, normal: 38, penuh: 38 }, lama: 4, pemanasan: 5 },
+  laju: { normal: 60, maks: 90 },
   ukuranTekstur: 512,
   /** Resolusi environment map yang dipotret dari scene. */
   envMap: 256,

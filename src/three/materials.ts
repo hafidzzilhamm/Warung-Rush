@@ -2,7 +2,7 @@ import { Color, DoubleSide, MeshLambertMaterial, ShaderLib, type WebGLProgramPar
 import { GRAFIS } from '../config'
 import { cuaca, pantul } from './efek/seragam'
 import { getTexture, type TextureName } from './textures'
-import { tingkatGrafis, useSetelan } from '../store/setelan'
+import { useSetelan } from '../store/setelan'
 import { getAtlasPapan } from './textures/papanTeks'
 import { getAtlasPoster } from './textures/poster'
 
@@ -253,7 +253,7 @@ export const getMaterialLengkap = () => (lengkap ??= buat())
 
 /** Material untuk seluruh scene, menurut kualitas grafis yang dipakai sekarang. */
 export function getMaterials(): Materials {
-  return tingkatGrafis(useSetelan.getState()) === 'tinggi' ? getMaterialLengkap() : (hemat ??= buatRingan(getMaterialLengkap()))
+  return useSetelan.getState().grafis === 'tinggi' ? getMaterialLengkap() : (hemat ??= buatRingan(getMaterialLengkap()))
 }
 
 /** Tukar material semua benda yang sudah telanjur terpasang, waktu kualitas grafisnya diganti. */

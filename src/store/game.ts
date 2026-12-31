@@ -1,11 +1,11 @@
 import { create } from 'zustand'
-import { BAWAAN, LOKASI, UPGRADE, type Hiasan, type KejutanId, type LokasiId, type MenuId, type SifatId, type SuasanaId, type UpgradeId } from '../config'
+import { LOKASI, UPGRADE, type Hiasan, type KejutanId, type LokasiId, type MenuId, type SifatId, type SuasanaId, type UpgradeId } from '../config'
 import { lepasSemua } from '../game/masukan'
 import { KURSI, MEJA, MEJA_MAKAN, rintanganPajangan } from '../game/peta'
-import { setoranCabang } from '../game/hari'
+import { setoranCabang, warungBelumMentok } from '../game/hari'
 import { buatSim, capaian, ID_OJEK, kosongkanNampan, type Kejadian, type Karyawan, type Pelanggan, type Sim, type StatusPelanggan } from '../game/sim'
 import { hasilSim, infoHiasan, pasangHiasan, periksaPencapaian, punyaHiasan, tercapai } from '../game/koleksi'
-import { berikutnya, type Tingkat } from '../game/upgrade'
+import { bawaan, berikutnya, syaratRuko, type Tingkat } from '../game/upgrade'
 import { useSetelan } from './setelan'
 import { muat, simpan, SIMPANAN_BARU, type Rekap, type Simpanan } from './simpan'
 
@@ -91,7 +91,7 @@ interface GameState {
 
 // Simpanan lama langsung dapat pencapaian yang syaratnya sudah lewat.
 const awal = periksaPencapaian(muat())
-const simBaru = (s: Simpanan) => buatSim(Date.now() % 100000, { ...s, pajangan: rintanganPajangan(s.hias.pajangan) })
+const simBaru = (s: Simpanan) => buatSim(Date.now() % 100000, { ...s, pajangan: rintanganPajangan(s.hias.pajangan, Boolean(s.upgrade.ruko)) })
 /** Warung lengkap yang dijalankan karyawan, dipakai sebagai latar layar judul. */
 const simLatar = ({ hari, lokasi, upgrade }: Simpanan) =>
   buatSim(Date.now() % 100000, { hari, lokasi, bintang: 5, tenang: true, upgrade: { ...Object.fromEntries(UPGRADE.map((u) => [u.id, u.id === 'promosi' ? 2 : u.tingkat.length])), ruko: upgrade.ruko ?? 0 } })
@@ -188,7 +188,7 @@ export function beli(id: UpgradeId) {
   const { sim } = dunia
   const uang = s.layar === 'main' ? sim.uang : s.uang
   const t = berikutnya(id, s.upgrade)
-  if (s.layar === 'rekap' || !t || uang < t.harga) return
+  if (s.layar === 'rekap' || !t || uang < t.harga || (id === 'ruko' && syaratRuko(s.upgrade).length)) return
   const belanja = s.belanja + t.harga
   const upgrade = { ...s.upgrade, [id]: (s.upgrade[id] ?? 0) + 1 }
   if (s.layar === 'toko') return catat({ ...s.simpanan, uang: uang - t.harga, belanja, upgrade })
@@ -197,13 +197,13 @@ export function beli(id: UpgradeId) {
 }
 
 /** Upgrade di cabang lain, termasuk barang pribadi yang selalu dibawa. */
-const upgradeCabang = (s: Simpanan, id: LokasiId): Tingkat => ({ ...s.cabang[id], ...Object.fromEntries(BAWAAN.filter((b) => s.upgrade[b]).map((b) => [b, s.upgrade[b]!])) })
+const upgradeCabang = (s: Simpanan, id: LokasiId): Tingkat => ({ ...s.cabang[id], ...bawaan(s.upgrade) })
 
-/** Pindah jualan ke cabang lain sebelum buka. Kalau belum punya, dibeli dulu. */
+/** Pindah jualan ke cabang lain sebelum buka. Kalau belum punya, dibeli dulu, asal semua warung yang ada sudah mentok. */
 export function pindahLokasi(id: LokasiId) {
   const { layar, simpanan: s } = useGame.getState()
   const harga = s.cabang[id] ? 0 : LOKASI[id].harga
-  if (layar !== 'toko' || id === s.lokasi || s.uang < harga) return
+  if (layar !== 'toko' || id === s.lokasi || s.uang < harga || (!s.cabang[id] && warungBelumMentok(s).length)) return
   const cabang = { ...s.cabang, [s.lokasi]: s.upgrade }
   delete cabang[id]
   catat({ ...s, uang: s.uang - harga, belanja: s.belanja + harga, lokasi: id, upgrade: upgradeCabang(s, id), cabang })

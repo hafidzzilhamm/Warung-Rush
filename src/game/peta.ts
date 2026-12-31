@@ -23,6 +23,12 @@ export const BATAS = { x0: -14.5, x1: 14.5, z0: -9.7, z1: 5 }
 
 export const TENDA = { x: 5.2, zJalan: -4, zDapur: 4.6, tinggi: 3.5 }
 
+/** Bangunan ruko: melebar sampai tembok tetangga, jadi meja samping ikut masuk ke dalam. */
+export const RUKO = { x: 7.86, zJalan: -4.2, zBelakang: 5.36, plafon: 3.6 }
+
+/** Setengah lebar dan tepi depan atapnya. Di luar ini kehujanan. */
+export const atapWarung = (ruko: boolean) => (ruko ? { x: 8, zJalan: RUKO.zJalan } : { x: TENDA.x, zJalan: TENDA.zJalan })
+
 export const KASIR = { x: 3.7, z: -1.5, lebar: 1.6, dalam: 0.62, tinggi: 0.95 }
 export const POSISI_KASIR: Titik2 = { x: 3.7, z: -0.75 }
 export const ANTREAN: Titik2[] = [
@@ -107,9 +113,11 @@ export const X_RUKO_SEBELAH = 8
 
 /**
  * Gang di kedua ujung jalan, tempat pembeli datang dan pulang. Ukurannya untuk sisi kanan, yang kiri cerminannya.
- * Lorongnya masuk dari `x0`, lalu berbelok ke arah +z. Yang di balik belokan tidak kelihatan dari jalan.
+ * Lorongnya lurus jauh ke dalam. Pembeli masuk lewat cabang di `belok`..`x1` ke arah +z, yang tidak kelihatan dari jalan.
  */
-export const GANG = { x0: 10.9, belok: 12.3, x1: 14, z0: -8.2, z1: -5.8, ujung: -1.9 }
+export const GANG = { x0: 10.9, belok: 12.3, x1: 14, z0: -7.95, z1: -5.95, ujung: -1.9 }
+/** Pos ronda di kanan dan toko kelontong di kiri, mengisi pojok di samping mulut gang. Ukuran sisi kanan. */
+export const POJOK_GANG = { x0: 9.6, x1: 10.9, z0: -5.62, z1: -3.44 }
 const cermin = (k: Kotak): Kotak[] => [k, { ...k, x0: -k.x1, x1: -k.x0 }]
 
 /** Pemain cuma boleh sampai mulut gangnya. */
@@ -123,6 +131,7 @@ export const RINTANGAN_TETAP: Kotak[] = [
     { x0: GANG.x1, x1: 30, z0: GANG.z0, z1: 6, tinggi: 6 },
     { x0: GANG.belok, x1: GANG.x1, z0: GANG.ujung, z1: 6, tinggi: 6 },
   ].flatMap(cermin),
+  ...cermin({ ...POJOK_GANG, tinggi: 3.1 }),
   kotak(KASIR.x, KASIR.z, KASIR.lebar, KASIR.dalam, KASIR.tinggi),
   kotak(DAPUR.x, DAPUR.z, DAPUR.lebar, DAPUR.dalam, DAPUR.tinggi),
   // Ruko tetangga kiri dan kanan.
@@ -143,14 +152,21 @@ export const PINTU_DUNIA: Titik2[] = [
   { x: 13, z: -4.85 },
 ]
 
-/** Pajangan yang berdiri di lantai. */
-export const POT_TANAMAN: Titik2[] = [
-  { x: -5.4, z: -4.05 },
-  { x: 5.4, z: -4.05 },
+/** Perabot tambahan yang cuma ada di ruko. */
+export const KULKAS: Titik2 = { x: -4.62, z: 1.6 }
+export const PALEM_RUKO: Titik2[] = [-7.3, 7.3].map((x) => ({ x, z: -3.55 }))
+export const RINTANGAN_RUKO: Kotak[] = [
+  // Etalase kaca di sayap kiri dan kanan.
+  ...cermin({ x0: 5.1, x1: X_RUKO_SEBELAH, z0: RUKO.zJalan - 0.12, z1: RUKO.zJalan + 0.12, tinggi: 1 }),
+  ...PALEM_RUKO.map((p) => kotak(p.x, p.z, 0.4, 0.4, 0.5)),
+  kotak(KULKAS.x, KULKAS.z, 0.6, 0.92, 1.8),
 ]
+
+/** Pajangan yang berdiri di lantai. Di ruko potnya di teras, di depan etalase. */
+export const potTanaman = (ruko: boolean): Titik2[] => [-5.4, 5.4].map((x) => ({ x, z: ruko ? -4.62 : -4.05 }))
 export const AKUARIUM: Titik2 = { x: -4.88, z: -1.35 }
 
-export const rintanganPajangan = (dipasang: readonly string[]) => [
-  ...(dipasang.includes('tanaman') ? POT_TANAMAN.map((p) => kotak(p.x, p.z, 0.36, 0.36, 0.5)) : []),
+export const rintanganPajangan = (dipasang: readonly string[], ruko = false) => [
+  ...(dipasang.includes('tanaman') ? potTanaman(ruko).map((p) => kotak(p.x, p.z, 0.36, 0.36, 0.5)) : []),
   ...(dipasang.includes('akuarium') ? [kotak(AKUARIUM.x, AKUARIUM.z, 0.4, 0.95, 0.9)] : []),
 ]

@@ -3,12 +3,14 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
 import type { DirectionalLight, HemisphereLight, PointLight, SpotLight } from 'three'
 import { GRAFIS } from '../../config'
 import { cuaca } from '../efek/seragam'
-import { tingkatGrafis, useSetelan } from '../../store/setelan'
+import { useGame } from '../../store/game'
+import { useSetelan } from '../../store/setelan'
 
 /** Satu lampu berbayangan dari atas tenda, sisanya cahaya isian tanpa bayangan. */
 export function Cahaya() {
   const utama = useRef<SpotLight>(null)
   const langit = useRef<HemisphereLight>(null)
+  const ruko = useGame((s) => s.ruko)
   const bulan = useRef<DirectionalLight>(null)
   const lampu = useRef<(PointLight | null)[]>([])
   useFrame(() => {
@@ -16,7 +18,7 @@ export function Cahaya() {
     // Listrik mati tidak dibuat gelap total, supaya jalan ke sekringnya masih kelihatan.
     const nyala = 0.12 + 0.88 * listrik
     utama.current!.intensity = 150 * nyala
-    for (const l of lampu.current) if (l) l.intensity = 15 * nyala
+    for (const l of lampu.current) if (l) l.intensity = (ruko ? 27 : 15) * nyala
     langit.current!.intensity = 0.9 - hujan * 0.12 + kilat * 1.6
     bulan.current!.intensity = 0.85 - hujan * 0.35 + kilat * 4
   })
@@ -25,7 +27,7 @@ export function Cahaya() {
     l.target.position.set(0, 0, 0.5)
     l.target.updateMatrixWorld()
   }, [])
-  const { shadowMap: peta } = GRAFIS.tingkat[useSetelan(tingkatGrafis)]
+  const { shadowMap: peta } = GRAFIS.tingkat[useSetelan((s) => s.grafis)]
   useEffect(() => {
     const { shadow } = utama.current!
     if (shadow.mapSize.x === peta) return
@@ -54,9 +56,9 @@ export function Cahaya() {
         shadow-camera-near={2}
         shadow-camera-far={11}
       />
-      {/* Lampu gantung di bawah terpal: menerangi wajah dan sisi samping benda. */}
-      <pointLight ref={(l) => void (lampu.current[0] = l)} position={[-2.5, 2.7, 1.7]} color="#ffc48a" intensity={15} distance={8} decay={1.7} />
-      <pointLight ref={(l) => void (lampu.current[1] = l)} position={[2.6, 2.7, 1.5]} color="#ffc48a" intensity={15} distance={8} decay={1.7} />
+      {/* Lampu gantung: menerangi wajah dan sisi samping benda. Di ruko letaknya melebar sampai ke sayap. */}
+      <pointLight ref={(l) => void (lampu.current[0] = l)} position={[ruko ? -4.7 : -2.5, 2.7, ruko ? 0.4 : 1.7]} color="#ffc48a" intensity={15} distance={ruko ? 10 : 8} decay={1.7} />
+      <pointLight ref={(l) => void (lampu.current[1] = l)} position={[ruko ? 4.7 : 2.6, 2.7, ruko ? 0.4 : 1.5]} color="#ffc48a" intensity={15} distance={ruko ? 10 : 8} decay={1.7} />
     </>
   )
 }

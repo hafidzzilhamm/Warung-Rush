@@ -1,10 +1,9 @@
 import { BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, PlaneGeometry, TorusGeometry, type BufferGeometry as Geo } from 'three'
 import { SEED } from '../../config'
-import { POS_TENDA, TENDA } from '../../game/peta'
+import { TENDA } from '../../game/peta'
 import { createNoise, lerp, smoothstep } from '../../lib/noise'
 import { createRng } from '../../lib/rng'
 import { ball, box, deform, lathe, merge, paint, paintBy, place, tube, uv, type Part, type V3 } from './helpers'
-import { neonKotak, neonTeks } from './warung'
 
 /** Tamu dan tempat baru: kucing, motor ojek, gitar, sekring, TV nobar, ruko, pantai, dan stasiun. Mukanya ke +z. */
 
@@ -44,20 +43,23 @@ export const KAKI_KUCING: V3[] = [[-0.052, 0.17, 0.095], [0.052, 0.17, 0.095], [
 const HIJAU = '#12a14b'
 
 /** Motor bebek pakai kotak antar di belakang. */
-export function motor() {
+export function motor(warna = HIJAU, kotak = true) {
   const plastik: Geo[] = [
     paint(place(box(0.24, 0.14, 0.62, 0.05, 3), [0, 0.42, 0.05]), '#20242e'),
-    paint(place(box(0.3, 0.26, 0.72, 0.1, 4), [0, 0.52, -0.42]), HIJAU),
+    paint(place(box(0.3, 0.26, 0.72, 0.1, 4), [0, 0.52, -0.42]), warna),
     paint(place(box(0.26, 0.09, 0.72, 0.04, 3), [0, 0.68, -0.36]), '#15171d'),
     // Tameng depan.
-    paint(place(box(0.4, 0.62, 0.08, 0.035, 3), [0, 0.68, 0.42], [-0.3, 0, 0]), HIJAU),
-    paint(place(box(0.24, 0.2, 0.2, 0.07, 4), [0, 1.02, 0.36]), HIJAU),
-    paint(place(box(0.17, 0.05, 0.42, 0.025, 2), [0, 0.6, 0.72], [0.12, 0, 0]), HIJAU),
-    // Kotak antar.
-    paint(place(box(0.52, 0.46, 0.46, 0.04, 3), [0, 1.0, -0.78]), HIJAU),
-    paint(place(box(0.54, 0.05, 0.48, 0.02, 2), [0, 1.24, -0.78]), '#0c7a38'),
-    paint(place(box(0.34, 0.12, 0.02, 0.008, 1), [0, 1.03, -1.015]), '#fff6df'),
+    paint(place(box(0.4, 0.62, 0.08, 0.035, 3), [0, 0.68, 0.42], [-0.3, 0, 0]), warna),
+    paint(place(box(0.24, 0.2, 0.2, 0.07, 4), [0, 1.02, 0.36]), warna),
+    paint(place(box(0.17, 0.05, 0.42, 0.025, 2), [0, 0.6, 0.72], [0.12, 0, 0]), warna),
   ]
+  // Kotak antar.
+  if (kotak)
+    plastik.push(
+      paint(place(box(0.52, 0.46, 0.46, 0.04, 3), [0, 1.0, -0.78]), warna),
+      paint(place(box(0.54, 0.05, 0.48, 0.02, 2), [0, 1.24, -0.78]), '#0c7a38'),
+      paint(place(box(0.34, 0.12, 0.02, 0.008, 1), [0, 1.03, -1.015]), '#fff6df'),
+    )
   const besi: Geo[] = [
     paint(tube([[-0.34, 1.12, 0.22], [-0.16, 1.13, 0.33], [0.16, 1.13, 0.33], [0.34, 1.12, 0.22]], 0.014, 18, 8), '#c4c8d0'),
     paint(tube([[0.13, 0.27, -0.2], [0.17, 0.27, -0.5], [0.18, 0.36, -0.9]], 0.042, 16, 12), '#9aa0ab'),
@@ -167,43 +169,6 @@ export function payungTangan(warna: string): Part[] {
     { geo: paintBy(uv(kain, 2), (x, _y, z, out) => out.set(warna).multiplyScalar(0.78 + 0.22 * Math.abs(Math.cos(Math.atan2(z, x) * 4)))), mat: 'terpal' },
     { geo: merge([paint(tube([[0, -0.06, 0], [0, 1.03, 0]], 0.011, 4, 8), '#c4c8d0'), paint(tube([[0, 0.02, 0], [0, -0.1, 0], [0.03, -0.135, 0], [0.06, -0.1, 0]], 0.017, 12, 8), '#3a1c0c')]), mat: 'plastik' },
   ]
-}
-
-/** Bangunan ruko pengganti tenda: tiang beton, plafon, papan nama neon, dan lantai dua. */
-export function bangunanRuko([papanNama, lis]: string[]): { dalam: Part[]; muka: Part[] } {
-  const lebar = TENDA.x * 2 + 0.5
-  const z0 = TENDA.zJalan - 0.25
-  const z1 = TENDA.zDapur + 0.45
-  const zt = (z0 + z1) / 2
-  const beton: Geo[] = [paint(uv(place(new BoxGeometry(lebar, 0.2, z1 - z0), [0, 3.72, zt]), 5, 4), '#efe2c8')]
-  for (const x of [-5, -1.65, 1.85, 5]) beton.push(paint(uv(place(new BoxGeometry(0.2, 0.16, z1 - z0 - 0.1), [x, 3.56, zt]), 0.4, 4), '#d9c49c'))
-  for (const p of POS_TENDA) {
-    beton.push(paint(uv(place(box(0.26, 3.62, 0.26, 0.02, 1), [p.x, 1.81, p.z]), 0.3, 3), '#f1e6cf'))
-    beton.push(paint(uv(place(box(0.32, 0.95, 0.32, 0.02, 1), [p.x, 0.475, p.z]), 0.3, 1), lis!))
-  }
-  const muka: Geo[] = [
-    // Papan nama, balkon, lalu tembok lantai dua.
-    paint(uv(place(box(lebar + 0.1, 0.98, 0.14, 0.03, 2), [0, 3.92, z0 - 0.06]), 4, 0.5), papanNama!),
-    paint(uv(place(new BoxGeometry(lebar, 3.1, 0.3), [0, 5.85, z0 + 0.6]), 5, 1.5), '#e9d3a4'),
-    paint(uv(place(new BoxGeometry(lebar + 0.3, 0.18, 1.1), [0, 7.45, z0 + 0.4]), 5, 0.5), lis!),
-  ]
-  const nyala: Geo[] = []
-  for (const x of [-3.6, -1.2, 1.2, 3.6]) {
-    muka.push(paint(place(box(1.36, 1.56, 0.1, 0.02, 1), [x, 5.9, z0 + 0.44]), '#fff6df'))
-    nyala.push(paint(place(new BoxGeometry(1.16, 1.36, 0.04), [x, 5.9, z0 + 0.39]), '#ffb765', x < 0 ? 0.85 : 0.6))
-    for (const d of [-0.2, 0.2]) muka.push(paint(place(new BoxGeometry(0.04, 1.36, 0.05), [x + d, 5.9, z0 + 0.37]), '#fff6df'))
-    // Pot di balkon.
-    for (const d of [-0.35, 0.05, 0.4]) muka.push(paint(place(ball(0.15, 12, 8), [x + d, 4.62, z0 + 0.12], [0, d, 0], [1.1, 0.9, 0.8]), d > 0.2 ? '#3f8f45' : '#2f7a3b'))
-  }
-  const teks = merge([neonTeks('WARUNG RUSH', 0.52, '#ffb400', 3.2, 0.028), neonKotak(6.2, 0.84, '#ff2f6d', 2.6, 0.02).translate(0, 0.26, 0)])
-  nyala.push(place(teks.clone(), [0, 3.66, z0 - 0.16], [0, Math.PI, 0]))
-  return {
-    dalam: [{ geo: merge(beton), mat: 'plester' }],
-    muka: [
-      { geo: merge(muka), mat: 'plester' },
-      { geo: merge(nyala), mat: 'lampu' },
-    ],
-  }
 }
 
 /** Pohon kelapa, melengkung sedikit. */
