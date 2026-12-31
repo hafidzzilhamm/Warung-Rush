@@ -1,11 +1,9 @@
 import { CanvasTexture, SRGBColorSpace } from 'three'
 import { MENU } from '../../config'
+import { sekaliPer } from '../../lib/sekali'
 
-let cache: CanvasTexture | undefined
-
-/** Spanduk ala tenda pecel lele: huruf gemuk warna-warni, dilukis di canvas 2D. */
-export function getTeksturSpanduk(): CanvasTexture {
-  if (cache) return cache
+/** Spanduk ala tenda pecel lele: huruf gemuk warna-warni, dilukis di canvas 2D. Menu khasnya ikut lokasi. */
+export const getTeksturSpanduk = sekaliPer((lokasi): CanvasTexture => {
   const W = 1536
   const H = 288
   const cv = document.createElement('canvas')
@@ -46,7 +44,7 @@ export function getTeksturSpanduk(): CanvasTexture {
   teks('WARUNG RUSH', W / 2, 122, 142, g, '#14265c', 20)
   c.font = '40px "Titan One", "Arial Black", sans-serif'
   c.fillStyle = '#157a45'
-  c.fillText(MENU.map((m) => m.nama).join('  •  '), W / 2, 226, W - 80)
+  c.fillText(MENU.filter((m) => !m.lokasi || m.lokasi === lokasi).map((m) => m.nama).join('  •  '), W / 2, 226, W - 80)
   // Cabai kiri-kanan.
   for (const s of [-1, 1]) {
     c.save()
@@ -72,8 +70,8 @@ export function getTeksturSpanduk(): CanvasTexture {
     c.stroke()
     c.restore()
   }
-  cache = new CanvasTexture(cv)
-  cache.colorSpace = SRGBColorSpace
-  cache.anisotropy = 8
-  return cache
-}
+  const t = new CanvasTexture(cv)
+  t.colorSpace = SRGBColorSpace
+  t.anisotropy = 8
+  return t
+})

@@ -2,10 +2,13 @@ import { Vector3, type Camera } from 'three'
 import { HARI } from '../config'
 import { ID_OJEK } from '../game/sim'
 import { dunia } from '../store/game'
-import { susunBalon, type Balon } from './susun'
+import { posisiPenceloteh, type Ocehan } from '../game/celoteh'
+import { susunBalon, tempatOcehan, type Balon, type Kotak } from './susun'
 
 /** Elemen HTML yang ditempel ke dunia 3D. Diperbarui langsung tiap frame tanpa render React. */
 export const gelembung = new Map<number, { el: HTMLElement; lebar: number; tinggi: number }>()
+/** Balon ocehan, menurut nomor urutnya. */
+export const balonOcehan = new Map<number, { el: HTMLElement; siapa: Ocehan['siapa']; lebar: number; tinggi: number }>()
 /** Satu garis bisa mewakili semeja. Yang ditampilkan yang paling tidak sabar. */
 export const barSabar = new Set<{ ids: readonly number[]; el: HTMLElement }>()
 /** Tepi bawah kartu di bagian atas layar. Balon tidak boleh masuk ke situ. */
@@ -67,7 +70,8 @@ export function perbaruiLapisan(camera: Camera, w: number, h: number) {
     // Mengecil sedikit kalau jauh, tapi tidak pernah sampai susah dibaca.
     daftar.push({ id, x: t.x, y: t.y, jauh, skala: Math.max(0.78, Math.min(1, 6.5 / jauh)), lebar: g.lebar, tinggi: g.tinggi, penting, tadiPenuh: g.el.dataset.bentuk === 'penuh' })
   }
-  const letak = susunBalon(daftar, batasLayar.atas, 4, w - 4, ramai <= 3)
+  const terisi: Kotak[] = []
+  const letak = susunBalon(daftar, batasLayar.atas, 4, w - 4, ramai <= 3, terisi)
   for (const [id, { el }] of gelembung) {
     const l = letak.get(id)
     if (!l) {
@@ -79,6 +83,14 @@ export function perbaruiLapisan(camera: Camera, w: number, h: number) {
     el.style.visibility = 'visible'
     el.style.zIndex = String(100 - Math.round(b.jauh * 4))
     el.style.transform = `translate(${l.x.toFixed(1)}px, ${l.y.toFixed(1)}px) translate(-50%, -100%) scale(${b.skala.toFixed(3)})`
+  }
+  for (const { el, siapa, lebar, tinggi } of balonOcehan.values()) {
+    const pos = posisiPenceloteh(sim, siapa)
+    const t = pos && proyeksi(camera, pos.x, TINGGI_KEPALA + (siapa === ID_OJEK ? 0.13 : 0), pos.z, w, h)
+    // Yang tidak kebagian tempat tetap kedengaran, cuma balonnya tidak ditampilkan.
+    const l = t && t.y < h ? tempatOcehan(t.x, t.y, lebar, tinggi, terisi, batasLayar.atas, 4, w - 4) : null
+    el.style.visibility = l ? 'visible' : 'hidden'
+    if (l) el.style.transform = `translate(${l.x.toFixed(1)}px, ${l.y.toFixed(1)}px) translate(-50%, -100%)`
   }
   for (const { ids, el } of barSabar) {
     let s = 1

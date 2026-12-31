@@ -65,8 +65,8 @@ export function potretMenu(gl: WebGLRenderer, environment: Texture | null) {
   const hasil: Partial<Record<MenuId, string>> = {}
   for (const { id } of MENU) {
     const gelas = id === 'esTeh' || id === 'esJeruk'
-    cam.position.set(0, gelas ? 0.38 : 0.42, gelas ? 0.62 : id === 'kopi' ? 0.42 : id === 'bakso' ? 0.5 : 0.62)
-    cam.lookAt(gelas ? 0.012 : 0, gelas ? 0.125 : 0.035, 0)
+    cam.position.set(0, gelas ? 0.38 : 0.42, gelas ? 0.62 : id === 'kopi' || id === 'wedangJahe' ? 0.44 : id === 'bakso' ? 0.5 : 0.62)
+    cam.lookAt(gelas ? 0.012 : 0, gelas ? 0.125 : id === 'wedangJahe' ? 0.075 : 0.035, 0)
     hasil[id] = jepret(rakit(getMakanan(id)))
   }
   tutup()

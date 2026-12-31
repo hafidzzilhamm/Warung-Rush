@@ -6,7 +6,7 @@ import { rintanganPajangan } from './peta'
 import { buatSim, JUMLAH_TAMPANG, langkah, type Sim } from './sim'
 
 const DIAM = { x: 0, z: 0, aksi: false }
-const LENGKAP = { pelayan: 3, kasir: 2, koki: 2, meja: 4, promosi: 3, bakso: 1, esJeruk: 1 }
+const LENGKAP = { pelayan: 3, kasir: 2, koki: 2, meja: 4, promosi: 3, bakso: 1, esJeruk: 1, wedangJahe: 1 }
 const jalankan = (s: Sim, detik = 400) => {
   for (let i = 0; i < detik * 20 && s.fase !== 'selesai'; i++) langkah(s, 1 / 20, DIAM)
   return s
@@ -26,7 +26,7 @@ describe('pencapaian', () => {
     const isi = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'number' ? banyak : v])) as T
     const s = periksaPencapaian({
       ...SIMPANAN_BARU,
-      statistik: { ...isi(STATISTIK_KOSONG), terjual: { nasiGoreng: banyak, mieGoreng: banyak, gorengan: banyak, esTeh: banyak, kopi: banyak, bakso: banyak, esJeruk: banyak }, kejutan: { gas: banyak, listrik: banyak, kucing: banyak, pengamen: banyak } },
+      statistik: { ...isi(STATISTIK_KOSONG), terjual: { nasiGoreng: banyak, mieGoreng: banyak, gorengan: banyak, esTeh: banyak, kopi: banyak, bakso: banyak, esJeruk: banyak, wedangJahe: banyak, sateAyam: banyak, ikanBakar: banyak, rotiBakar: banyak }, kejutan: { gas: banyak, listrik: banyak, kucing: banyak, pengamen: banyak } },
       album: Object.fromEntries(KENALAN.map((k) => [k.id, AKRAB])),
       upgrade: { pelayan: 1, kasir: 1, koki: 1, ruko: 1 },
       cabang: { pantai: {}, stasiun: {} },
@@ -75,7 +75,7 @@ describe('album', () => {
         }
       }
     }
-    // Tanpa kesukaan, satu dari tujuh menu cuma muncul di sekitar 29% pesanan.
+    // Tanpa kesukaan, satu dari delapan menu cuma muncul di sekitar 25% pesanan.
     expect(suka / semua).toBeGreaterThan(0.4)
   })
 })

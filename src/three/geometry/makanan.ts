@@ -3,6 +3,7 @@ import type { MenuId } from '../../config'
 import { SEED } from '../../config'
 import { createNoise, lerp, smoothstep } from '../../lib/noise'
 import { createRng, type Rng } from '../../lib/rng'
+import * as Khas from './khas'
 import { ball, box, curve, deform, lathe, limb, merge, paint, paintBy, place, tube, uv, type Part, type V3 } from './helpers'
 
 const noise = createNoise(SEED + 50)
@@ -11,7 +12,7 @@ const warna = new Color()
 /** Campur dua warna berdasarkan t. */
 const campur = (out: Color, a: string, b: string, t: number) => out.set(a).lerp(warna.set(b), t)
 
-function piring(warnaBibir: string, r = 0.165) {
+export function piring(warnaBibir: string, r = 0.165) {
   const geo = lathe(
     [
       [0, 0.004],
@@ -79,7 +80,7 @@ function telurCeplok(pos: V3, rot: V3) {
   return [putih, kuning].map((g) => place(g, pos, rot))
 }
 
-function irisan(pos: V3, rot: V3, kulit: string, daging: string, r = 0.026) {
+export function irisan(pos: V3, rot: V3, kulit: string, daging: string, r = 0.026) {
   const g = new CylinderGeometry(r, r, 0.005, 22, 1)
   paintBy(g, (x, _y, z, out) => campur(out, daging, kulit, smoothstep(r * 0.7, r * 0.99, Math.hypot(x, z))))
   const biji = []
@@ -90,7 +91,7 @@ function irisan(pos: V3, rot: V3, kulit: string, daging: string, r = 0.026) {
   return [g, ...biji].map((x) => place(x, pos, rot))
 }
 
-function cabai(pos: V3, rot: V3, color: string, panjang = 0.06) {
+export function cabai(pos: V3, rot: V3, color: string, panjang = 0.06) {
   const c = curve([0, 0, 0], [panjang * 0.35, 0.006, 0], [panjang * 0.75, 0.003, 0.004], [panjang, -0.006, 0.01])
   const badan = paint(limb(c, (t) => 0.0068 * Math.sqrt(1.02 - t) * smoothstep(-0.12, 0.1, t), 10, 8), color)
   const tangkai = paint(tube([[0.002, 0, 0], [-0.008, 0.003, 0], [-0.015, 0.008, 0]], 0.0018, 6, 5), '#3f7a26')
@@ -419,7 +420,7 @@ function kopi(): Part[] {
   ]
 }
 
-const RESEP: Record<MenuId, () => Part[]> = { nasiGoreng, mieGoreng, gorengan, esTeh, kopi, bakso, esJeruk }
+const RESEP: Record<MenuId, () => Part[]> = { nasiGoreng, mieGoreng, gorengan, esTeh, kopi, bakso, esJeruk, wedangJahe: () => Khas.wedangJahe(), sateAyam: () => Khas.sateAyam(), ikanBakar: () => Khas.ikanBakar(), rotiBakar: () => Khas.rotiBakar() }
 const cache = new Map<MenuId, Part[]>()
 
 /** Model makanan dibuat sekali, lalu dipakai di meja, nampan, dan tangan pembeli. */

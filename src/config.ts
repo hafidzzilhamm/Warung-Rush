@@ -1,6 +1,6 @@
 /** Semua angka yang gampang diutak-atik kumpul di sini. Jarak dalam meter, waktu dalam detik. */
 
-export type MenuId = 'nasiGoreng' | 'mieGoreng' | 'esTeh' | 'kopi' | 'gorengan' | 'bakso' | 'esJeruk'
+export type MenuId = 'nasiGoreng' | 'mieGoreng' | 'esTeh' | 'kopi' | 'gorengan' | 'bakso' | 'esJeruk' | 'wedangJahe' | 'sateAyam' | 'ikanBakar' | 'rotiBakar'
 
 export interface MenuItem {
   id: MenuId
@@ -15,6 +15,8 @@ export interface MenuItem {
   durasi: number
   /** Sudah ada sejak hari pertama. Yang lain dibuka lewat upgrade. */
   awal?: boolean
+  /** Menu khas yang cuma dijual di satu tempat. */
+  lokasi?: LokasiId
 }
 
 export const MENU: MenuItem[] = [
@@ -25,6 +27,10 @@ export const MENU: MenuItem[] = [
   { id: 'kopi', nama: 'Kopi', harga: 6000, cara: 'racik', durasi: 1, awal: true },
   { id: 'bakso', nama: 'Bakso', harga: 17000, cara: 'masak', durasi: 4.5 },
   { id: 'esJeruk', nama: 'Es Jeruk', harga: 7000, cara: 'racik', durasi: 0.8 },
+  { id: 'wedangJahe', nama: 'Wedang Jahe', harga: 8000, cara: 'racik', durasi: 1 },
+  { id: 'sateAyam', nama: 'Sate Ayam', harga: 18000, cara: 'masak', durasi: 5, lokasi: 'tenda' },
+  { id: 'ikanBakar', nama: 'Ikan Bakar', harga: 24000, cara: 'masak', durasi: 6, lokasi: 'pantai' },
+  { id: 'rotiBakar', nama: 'Roti Bakar', harga: 16000, cara: 'masak', durasi: 3.5, lokasi: 'stasiun' },
 ]
 
 export const PEMAIN = {
@@ -82,9 +88,11 @@ export const KARYAWAN = {
   /** Tambahan kecepatan di tingkat gesit. */
   gesit: 1.4,
   terimaPesanan: 2,
+  /** Porsi yang selalu disiapkan koki tingkat 3, walau belum ada yang pesan. */
+  stokKoki: 2,
 }
 
-export type UpgradeId = 'promosi' | 'pelayan' | 'kasir' | 'koki' | 'meja' | 'kompor' | 'nampan' | 'sepatu' | 'nyaman' | 'toples' | 'bakso' | 'esJeruk' | 'ojek' | 'ruko'
+export type UpgradeId = 'promosi' | 'pelayan' | 'kasir' | 'koki' | 'meja' | 'kompor' | 'nampan' | 'sepatu' | 'nyaman' | 'toples' | 'bakso' | 'esJeruk' | 'wedangJahe' | 'sateAyam' | 'ikanBakar' | 'rotiBakar' | 'ojek' | 'ruko'
 
 export interface Upgrade {
   id: UpgradeId
@@ -92,10 +100,13 @@ export interface Upgrade {
   nama: string
   /** Satu entri per tingkat: keterangan dan harganya. */
   tingkat: { teks: string; harga: number }[]
+  /** Cuma bisa dibeli di satu tempat. */
+  lokasi?: LokasiId
 }
 
+/** Harga ruko beda di tiap tempat, lihat `hargaRuko` di LOKASI. Pakai `upgradeDi` supaya harganya pas. */
 export const UPGRADE: Upgrade[] = [
-  { id: 'ruko', kelompok: 'Naik kelas', nama: 'Jadi ruko', tingkat: [{ teks: 'Bangunan dua lantai berdinding, meja dan kursi baru. Harga jual naik 25%, pembeli lebih betah, dan semua meja aman dari hujan', harga: 2_000_000 }] },
+  { id: 'ruko', kelompok: 'Naik kelas', nama: 'Jadi ruko', tingkat: [{ teks: 'Bangunan dua lantai berdinding, dapurnya jadi ruangan sendiri dengan loket di depan. Harga jual naik 25%, pembeli lebih betah, dan semua meja aman dari hujan', harga: 2_000_000 }] },
   {
     id: 'promosi',
     kelompok: 'Keramaian',
@@ -143,6 +154,7 @@ export const UPGRADE: Upgrade[] = [
     tingkat: [
       { teks: 'Masak pesanan yang masuk', harga: 350_000 },
       { teks: 'Koki jadi lebih gesit', harga: 400_000 },
+      { teks: 'Koki selalu menyiapkan 2 porsi tiap masakan sebelum dipesan', harga: 500_000 },
     ],
   },
   {
@@ -167,6 +179,10 @@ export const UPGRADE: Upgrade[] = [
   },
   { id: 'bakso', kelompok: 'Menu baru', nama: 'Bakso', tingkat: [{ teks: 'Jual bakso kuah Rp17.000', harga: 220_000 }] },
   { id: 'esJeruk', kelompok: 'Menu baru', nama: 'Es Jeruk', tingkat: [{ teks: 'Jual es jeruk Rp7.000', harga: 100_000 }] },
+  { id: 'wedangJahe', kelompok: 'Menu baru', nama: 'Wedang Jahe', tingkat: [{ teks: 'Minuman panas Rp8.000, paling laris waktu hujan', harga: 120_000 }] },
+  { id: 'sateAyam', kelompok: 'Menu baru', nama: 'Sate Ayam', lokasi: 'tenda', tingkat: [{ teks: 'Menu khas pinggir jalan, jual Rp18.000', harga: 250_000 }] },
+  { id: 'ikanBakar', kelompok: 'Menu baru', nama: 'Ikan Bakar', lokasi: 'pantai', tingkat: [{ teks: 'Menu khas tepi pantai, jual Rp24.000', harga: 350_000 }] },
+  { id: 'rotiBakar', kelompok: 'Menu baru', nama: 'Roti Bakar', lokasi: 'stasiun', tingkat: [{ teks: 'Menu khas depan stasiun, jual Rp16.000', harga: 300_000 }] },
   {
     id: 'nampan',
     kelompok: 'Pelayanan',
@@ -247,8 +263,8 @@ export const GRAFIS = {
     sedang: { pixelRatio: 1.3, shadowMap: 2048, bayanganTiap: 2, msaa: 2, pantulan: { lebar: 512, tiap: 4 }, bloom: { level: 6, kuat: 0.75 }, kerucut: true, debu: 60, asap: 8, hujan: 1300 },
     tinggi: { pixelRatio: 2, shadowMap: 2048, bayanganTiap: 1, msaa: 4, pantulan: { lebar: 1024, tiap: 1 }, bloom: { level: 7, kuat: 0.8 }, kerucut: true, debu: 140, asap: 12, hujan: 2400 },
   } satisfies Record<TingkatGrafis, Preset>,
-  /** Gambar per detik paling banyak. */
-  laju: { normal: 60, maks: 90 },
+  /** Gambar per detik paling banyak, sama di semua HP dan laptop. */
+  laju: 60,
   ukuranTekstur: 512,
   /** Resolusi environment map yang dipotret dari scene. */
   envMap: 256,
@@ -273,7 +289,7 @@ export interface Suasana extends Pengaruh {
   kabar: string
   /** Ramalan di layar persiapan. */
   ramalan: string
-  /** Pengali hadiah target. */
+  /** Seberapa berat harinya buat hadiah target, 0 sampai 1. */
   hadiah: number
   hujan?: boolean
   /** Pembeli datang berkelompok sebanyak ini. */
@@ -284,36 +300,39 @@ export interface Suasana extends Pengaruh {
 }
 
 export const SUASANA: Record<SuasanaId, Suasana> = {
-  biasa: { nama: 'Malam cerah', kabar: 'Warung buka!', ramalan: 'Cerah dan santai. Cocok buat ngejar target.', ramai: 1, sabar: 1, tip: 1, hadiah: 1, bobot: {} },
+  biasa: { nama: 'Malam cerah', kabar: 'Warung buka!', ramalan: 'Cerah dan santai. Cocok buat ngejar target.', ramai: 1, sabar: 1, tip: 1, hadiah: 0, bobot: {} },
   hujan: {
     nama: 'Hujan',
-    kabar: 'Bakso dan kopi bakal laris',
-    ramalan: 'Yang lewat lebih sedikit dan meja luar nggak kepakai. Bakso, mie, dan kopi laris, es sepi. Tipnya lebih besar.',
-    ramai: 0.85, sabar: 1.1, tip: 1.6, hadiah: 1.2, hujan: true,
-    bobot: { bakso: 3.5, kopi: 3, mieGoreng: 1.6, esTeh: 0.25, esJeruk: 0.25 },
+    kabar: 'Yang hangat-hangat bakal laris',
+    ramalan: 'Yang lewat lebih sedikit dan meja luar nggak kepakai. Bakso, mie, dan minuman hangat laris, es sepi. Ojek online libur, tapi tipnya lebih besar.',
+    ramai: 0.85, sabar: 1.1, tip: 1.6, hadiah: 0.4, hujan: true,
+    bobot: { bakso: 3.5, kopi: 3, wedangJahe: 3.5, mieGoreng: 1.6, esTeh: 0.25, esJeruk: 0.25 },
   },
   tanggalTua: {
     nama: 'Tanggal tua',
     kabar: 'Dompet orang lagi tipis',
     ramalan: 'Pembeli banyak tapi pesannya yang murah, dan jarang kasih tip.',
-    ramai: 1.25, sabar: 1.15, tip: 0.5, hadiah: 1.2, itemMaks: 2,
-    bobot: { gorengan: 3, esTeh: 3, kopi: 2, esJeruk: 1.5, nasiGoreng: 0.6, mieGoreng: 0.8, bakso: 0.5 },
+    ramai: 1.25, sabar: 1.15, tip: 0.5, hadiah: 0.4, itemMaks: 2,
+    bobot: { gorengan: 3, esTeh: 3, kopi: 2, esJeruk: 1.5, nasiGoreng: 0.6, mieGoreng: 0.8, bakso: 0.5, sateAyam: 0.5, ikanBakar: 0.4 },
   },
-  malamMinggu: { nama: 'Malam Minggu', kabar: 'Pembeli ramai, tipnya besar', ramalan: 'Banyak yang keluar malam. Pembeli lebih ramai dan tipnya besar.', ramai: 1.3, sabar: 1, tip: 1.6, hadiah: 1.2, bobot: { esJeruk: 1.5 } },
+  malamMinggu: { nama: 'Malam Minggu', kabar: 'Pembeli ramai, tipnya besar', ramalan: 'Banyak yang keluar malam. Pembeli lebih ramai dan tipnya besar.', ramai: 1.3, sabar: 1, tip: 1.6, hadiah: 0.3, bobot: { esJeruk: 1.5 } },
   nobar: {
     nama: 'Nobar bola',
     kabar: 'Pembeli datang rombongan',
     ramalan: 'Pembeli datang berombongan sekaligus. Gorengan dan minuman paling dicari.',
-    ramai: 1.15, sabar: 1.2, tip: 1, hadiah: 1.3, rombongan: [2, 3],
+    ramai: 1.15, sabar: 1.2, tip: 1, hadiah: 0.5, rombongan: [2, 3],
     bobot: { gorengan: 3.5, kopi: 2, esTeh: 2 },
   },
   festival: {
     nama: 'Festival kuliner',
-    kabar: 'Hari berat, hadiah target 3 kali lipat!',
-    ramalan: 'Hari berat. Pembeli membludak dan lebih cepat kesal, tapi hadiah targetnya 3 kali lipat.',
-    ramai: 1.5, sabar: 0.85, tip: 1.4, hadiah: 3, berat: true, bobot: {},
+    kabar: 'Hari berat, tapi hadiah targetnya paling besar!',
+    ramalan: 'Hari berat. Pembeli membludak dan lebih cepat kesal, tapi hadiah targetnya paling besar.',
+    ramai: 1.5, sabar: 0.85, tip: 1.4, hadiah: 1, berat: true, bobot: {},
   },
 }
+
+/** Jumlah hadiah ketiga target dalam sehari. Makin besar warungnya dan makin berat harinya, makin dekat ke `maks`. */
+export const HADIAH_TARGET = { min: 90_000, maks: 160_000 }
 
 export type SifatId = 'biasa' | 'buruBuru' | 'anakKos' | 'vlogger' | 'langganan'
 
@@ -376,21 +395,22 @@ export interface Lokasi extends Pengaruh {
   nama: string
   teks: string
   harga: number
+  hargaRuko: number
   /** Kereta berhenti di detik-detik ini, dan pembeli turun berbarengan. */
   kereta?: number[]
 }
 
 export const LOKASI: Record<LokasiId, Lokasi> = {
-  tenda: { nama: 'Pinggir jalan', teks: 'Tempat semuanya dimulai.', harga: 0, ramai: 1, sabar: 1, tip: 1, bobot: {} },
-  pantai: { nama: 'Tepi pantai', teks: 'Es laris manis dan turisnya royal soal tip.', harga: 1_500_000, ramai: 1.15, sabar: 1.05, tip: 1.5, bobot: { esTeh: 2, esJeruk: 2.5, kopi: 0.6, bakso: 0.8 } },
-  stasiun: { nama: 'Depan stasiun', teks: 'Tiap kereta berhenti, pembeli turun berbarengan.', harga: 3_000_000, ramai: 1.35, sabar: 0.9, tip: 1.2, bobot: { nasiGoreng: 1.4, kopi: 1.5 }, kereta: [10, 45, 80, 115] },
+  tenda: { nama: 'Pinggir jalan', teks: 'Tempat semuanya dimulai. Menu khasnya sate ayam.', harga: 0, hargaRuko: 2_000_000, ramai: 1, sabar: 1, tip: 1, bobot: {} },
+  pantai: { nama: 'Tepi pantai', teks: 'Es laris manis dan turisnya royal soal tip. Menu khasnya ikan bakar.', harga: 5_000_000, hargaRuko: 2_500_000, ramai: 1.15, sabar: 1.05, tip: 1.5, bobot: { esTeh: 2, esJeruk: 2.5, kopi: 0.6, wedangJahe: 0.5, bakso: 0.8, ikanBakar: 1.8 } },
+  stasiun: { nama: 'Depan stasiun', teks: 'Tiap kereta berhenti, pembeli turun berbarengan. Menu khasnya roti bakar.', harga: 6_000_000, hargaRuko: 3_000_000, ramai: 1.35, sabar: 0.9, tip: 1.2, bobot: { nasiGoreng: 1.4, kopi: 1.5, wedangJahe: 1.2, rotiBakar: 1.6 }, kereta: [10, 45, 80, 115] },
 }
 
 /** Setoran harian cabang yang ditinggal: sekian persen dari nilai upgrade-nya. */
 export const SETORAN = { dasar: 40_000, persen: 0.045 }
 
-/** Upgrade yang melekat ke kamu, jadi ikut ke semua cabang. */
-export const BAWAAN: UpgradeId[] = ['nampan', 'sepatu', 'bakso', 'esJeruk']
+/** Resep yang sudah kamu hafal, jadi ikut ke semua cabang. */
+export const BAWAAN: UpgradeId[] = ['bakso', 'esJeruk', 'wedangJahe']
 
 /** Isi album: orang yang bisa jadi kenalan. Nomor 0-13 mengikuti urutan wajah dari SEED, jadi kalau SEED diganti namanya ikut perlu disesuaikan. */
 export interface Kenalan {
@@ -419,7 +439,7 @@ export const KENALAN: Kenalan[] = [
   { id: '10', nama: 'Mbak Tika', favorit: 'bakso', teks: 'Perawat jaga malam di puskesmas.', cerita: 'Kalau dia pesan dobel, berarti malamnya bakal panjang.' },
   { id: '11', nama: 'Om Gembul', favorit: 'nasiGoreng', teks: 'Katanya lagi diet.', cerita: 'Dietnya mulai besok. Selalu besok.' },
   { id: '12', nama: 'Pak Joko', favorit: 'gorengan', teks: 'Sopir angkot jurusan pasar.', cerita: 'Klaksonnya bisa bunyi lagu dangdut. Tiap ulang tahun ganti lagu.' },
-  { id: '13', nama: 'Bu Ningsih', favorit: 'kopi', teks: 'Penjahit. Matanya langsung ke jahitan bajumu.', cerita: 'Celemekmu pernah dia tambal diam-diam waktu kamu sibuk.' },
+  { id: '13', nama: 'Bu Ningsih', favorit: 'wedangJahe', teks: 'Penjahit. Matanya langsung ke jahitan bajumu.', cerita: 'Celemekmu pernah dia tambal diam-diam waktu kamu sibuk.' },
   { id: 'pakBudi', nama: 'Pak Budi', teks: 'Langganan. Selalu nasi goreng dan kopi.', cerita: 'Duduk di sini sejak istrinya sering dinas malam. Katanya biar nggak makan sendirian.' },
   { id: 'buSri', nama: 'Bu Sri', teks: 'Langganan. Selalu gorengan dan es teh.', cerita: 'Dulu punya warung juga. Dia yang pertama bilang warungmu bakal ramai.' },
   { id: 'buruBuru', nama: 'Mas Kantoran', teks: 'Selalu telat rapat. Tipnya besar kalau cepat dilayani.', cerita: 'Jam tangannya sengaja dimajukan sepuluh menit. Tetap telat.' },
@@ -433,13 +453,13 @@ export const KENALAN: Kenalan[] = [
 export type PencapaianId =
   | 'pertama' | 'dikenal' | 'ramai' | 'legenda' | 'kilat' | 'utuh' | 'betah' | 'bintangLima' | 'review'
   | 'sejuta' | 'juragan' | 'sultan' | 'panen' | 'toples'
-  | 'nasi' | 'mie' | 'bakso' | 'es' | 'kopi' | 'lengkap'
+  | 'nasi' | 'mie' | 'bakso' | 'es' | 'kopi' | 'hangat' | 'khas' | 'lengkap'
   | 'kucing' | 'tukang' | 'musik' | 'ojol' | 'hujan' | 'festival' | 'bintangFestival'
   | 'sapuBersih' | 'pemburu' | 'bos' | 'ruko' | 'cabang' | 'tigaCabang' | 'akrab' | 'hafal' | 'estetik'
 
 /** Yang dihitung untuk satu pencapaian. Cara menghitungnya ada di `game/koleksi.ts`. */
 export type Ukuran =
-  | 'dilayani' | 'cepat' | 'hariUtuh' | 'bintang' | 'vlogger' | 'jualan' | 'tip' | 'hariTerbaik' | 'menuLengkap' | 'minumanEs'
+  | 'dilayani' | 'cepat' | 'hariUtuh' | 'bintang' | 'vlogger' | 'jualan' | 'tip' | 'hariTerbaik' | 'menuLengkap' | 'menuKhas' | 'minumanEs'
   | 'kucing' | 'perbaikan' | 'sawer' | 'ojek' | 'hujan' | 'festival' | 'festivalSapu' | 'sapuBersih' | 'target'
   | 'karyawan' | 'ruko' | 'cabang' | 'akrab' | 'album' | 'hiasan' | MenuId
 
@@ -476,7 +496,9 @@ export const PENCAPAIAN: Pencapaian[] = [
   { id: 'bakso', kelompok: 'Masakan', judul: 'Spesialis bakso', teks: 'Jual 75 bakso', ukur: 'bakso', n: 75, hadiah: 75_000 },
   { id: 'es', kelompok: 'Masakan', judul: 'Penyejuk kampung', teks: 'Jual 150 es teh atau es jeruk', ukur: 'minumanEs', n: 150, hadiah: 60_000 },
   { id: 'kopi', kelompok: 'Masakan', judul: 'Teman begadang', teks: 'Jual 100 kopi', ukur: 'kopi', n: 100, hadiah: 60_000 },
-  { id: 'lengkap', kelompok: 'Masakan', judul: 'Serba ada', teks: 'Jual semua menu, masing-masing 10 porsi', ukur: 'menuLengkap', n: 7, hadiah: 50_000 },
+  { id: 'hangat', kelompok: 'Masakan', judul: 'Penghangat malam', teks: 'Jual 75 wedang jahe', ukur: 'wedangJahe', n: 75, hadiah: 60_000 },
+  { id: 'lengkap', kelompok: 'Masakan', judul: 'Serba ada', teks: 'Jual 9 macam menu, masing-masing 10 porsi', ukur: 'menuLengkap', n: 9, hadiah: 75_000 },
+  { id: 'khas', kelompok: 'Masakan', judul: 'Khas tiap daerah', teks: 'Jual menu khas di 3 cabang, masing-masing 25 porsi', ukur: 'menuKhas', n: 3, hadiah: 200_000 },
 
   { id: 'kucing', kelompok: 'Kejadian', judul: 'Satpam gorengan', teks: 'Usir Si Oren 5 kali', ukur: 'kucing', n: 5, hadiah: 40_000 },
   { id: 'tukang', kelompok: 'Kejadian', judul: 'Serba bisa', teks: 'Bereskan gas habis atau listrik mati 8 kali', ukur: 'perbaikan', n: 8, hadiah: 60_000 },

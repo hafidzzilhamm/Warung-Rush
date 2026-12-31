@@ -2,7 +2,6 @@ import { advance, useThree } from '@react-three/fiber'
 import { useEffect } from 'react'
 import { GRAFIS } from '../../config'
 import { jadwalGambar } from '../../lib/laju'
-import { useSetelan } from '../../store/setelan'
 
 /**
  * Pengatur kecepatan gambar. Tanpa ini, layar 120 atau 144 Hz bikin GPU menggambar dua kali lipat yang perlu
@@ -17,7 +16,7 @@ export function Laju({ jalan }: { jalan: boolean }) {
     let jadwal = 0
     const detak = (t: number) => {
       raf = requestAnimationFrame(detak)
-      const berikutnya = jadwalGambar(t, jadwal, GRAFIS.laju[useSetelan.getState().laju])
+      const berikutnya = jadwalGambar(t, jadwal, GRAFIS.laju)
       if (berikutnya === null) return
       jadwal = berikutnya
       const dt = lalu ? (t - lalu) / 1000 : 0

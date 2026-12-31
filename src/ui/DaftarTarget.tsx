@@ -84,7 +84,7 @@ export function Persiapan() {
   const ikon = useGame((s) => s.ikon)
   const id = suasanaHari(hari)
   const suasana = SUASANA[id]
-  const stat = useMemo(() => hitungStat(upgrade), [upgrade])
+  const stat = useMemo(() => hitungStat(upgrade, lokasi), [upgrade, lokasi])
   const target = buatTarget(hari, stat, bintang, id, lokasi)
   const laris = stat.menu.filter((m) => bobotMenu(m, id, lokasi) >= 1.5)
   return (

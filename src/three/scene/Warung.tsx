@@ -1,6 +1,8 @@
-import { useMemo } from 'react'
-import { MeshStandardMaterial } from 'three'
-import { GAS, KASIR, KURSI, MEJA, MEJA_MAKAN, mejaLuar, TENDA, TUMPUKAN_KURSI } from '../../game/peta'
+import { useFrame } from '@react-three/fiber'
+import { useMemo, useRef } from 'react'
+import { type Group, MeshStandardMaterial } from 'three'
+import type { LokasiId } from '../../config'
+import { DINDING_DAPUR, GAS, KASIR, KURSI, MEJA, MEJA_MAKAN, mejaLuar, TENDA, TUMPUKAN_KURSI } from '../../game/peta'
 import { useGame } from '../../store/game'
 import * as P from '../geometry/perabot'
 import * as W from '../geometry/warung'
@@ -44,12 +46,13 @@ const titikMeja = (jumlah: number, warna: string[]) => {
 }
 
 function Spanduk() {
+  const lokasi = useGame((s) => s.lokasi)
   const geo = useMemo(() => W.kainSpanduk(5.4, 0.86), [])
   const mat = useMemo(() => {
     // Cahaya lampu menembus kain sedikit, jadi tulisannya tetap kebaca dari jalan.
-    const map = getTeksturSpanduk()
+    const map = getTeksturSpanduk(lokasi)
     return new MeshStandardMaterial({ map, normalMap: getTexture('kain').normalMap, roughness: 0.8, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.3 })
-  }, [])
+  }, [lokasi])
   const y = TENDA.tinggi - 0.36
   return (
     <MukaWarung>
@@ -60,16 +63,29 @@ function Spanduk() {
 }
 
 // Ruko bawaannya merah bata, bukan warna terpalnya.
-const modelRuko = sekaliPer((id) => R.bangunanRuko(id === 'atap-klasik' ? ['#8f2318', '#b5402b'] : warnaHias(id)))
+const modelRuko = sekaliPer((kunci) => {
+  const [lokasi, atap] = kunci.split(' ') as [LokasiId, string]
+  return R.bangunanRuko(atap === 'atap-klasik' ? ['#8f2318', '#b5402b'] : warnaHias(atap), lokasi)
+})
+const useModelRuko = () => {
+  const lokasi = useGame((s) => s.lokasi)
+  return modelRuko(`${lokasi} ${useHias('atap')}`)
+}
 const modelTerpal = sekaliPer((id) => W.terpal(warnaHias(id)))
 const modelLantaiRuko = sekaliPer((id) => P.lantai(16, 10.2, warnaHias(id)[0], true))
 const modelLantai = sekaliPer((id) => ({ dalam: P.lantai(10.9, 9.4, warnaHias(id)[0]), luar: P.lantai(2.5, 2.6, warnaHias(id)[0]) }))
 
-function Ruko({ atap }: { atap: string }) {
-  const g = modelRuko(atap)
+function Ruko() {
+  const g = useModelRuko()
+  const loket = useRef<Group>(null)
+  // Waktu kameranya ada di dalam dapur, dindingnya disembunyikan supaya pemain tetap kelihatan.
+  useFrame(({ camera }) => void (loket.current!.visible = camera.position.z < DINDING_DAPUR.z0 - 0.15))
   return (
     <>
       <Model parts={g.dalam} cast={false} />
+      <group ref={loket}>
+        <Model parts={g.loket} cast={false} />
+      </group>
       <MukaWarung>
         <Model parts={g.muka} cast={false} />
       </MukaWarung>
@@ -78,7 +94,7 @@ function Ruko({ atap }: { atap: string }) {
 }
 
 /** Tembok dapur ruko. Disembunyikan bareng tembok belakang tenda waktu kameranya ada di baliknya. */
-export const BelakangRuko = () => <Model parts={modelRuko(useHias('atap')).belakang} cast={false} />
+export const BelakangRuko = () => <Model parts={useModelRuko().belakang} cast={false} />
 
 const perabotRuko = sekali(() => ({ meja: R.mejaRuko(), kursi: R.kursiRuko(), sofa: R.sofaRuko(), lampu: R.lampuRotan() }))
 
@@ -141,7 +157,7 @@ export function Warung() {
       {ruko ? (
         <>
           <Model parts={modelLantaiRuko(idLantai)} position={[0, 0.022, 0.25]} cast={false} urutan={1} />
-          <Ruko atap={atap} />
+          <Ruko />
         </>
       ) : (
         <>

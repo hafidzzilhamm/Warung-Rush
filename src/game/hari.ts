@@ -1,7 +1,7 @@
-import { BAWAAN, HARI, LOKASI, MENU, PELANGGAN, SEED, SETORAN, SUASANA, UPGRADE, type LokasiId, type MenuId, type SuasanaId } from '../config'
+import { BAWAAN, HADIAH_TARGET, HARI, LOKASI, MENU, PELANGGAN, SEED, SETORAN, SUASANA, type LokasiId, type MenuId, type SuasanaId } from '../config'
 import { createRng } from '../lib/rng'
 import { MEJA, mejaLuar } from './peta'
-import { bawaan, belumMentok, type Stat, type Tingkat } from './upgrade'
+import { bawaan, belumMentok, upgradeDi, type Stat, type Tingkat } from './upgrade'
 
 /** Yang bikin tiap hari berbeda: suasana, target, dan setoran cabang. Hasilnya tetap untuk nomor hari yang sama. */
 
@@ -24,6 +24,9 @@ export function suasanaHari(hari: number): SuasanaId {
 export const bobotMenu = (m: MenuId, suasana: SuasanaId, lokasi: LokasiId) => (SUASANA[suasana].bobot[m] ?? 1) * (LOKASI[lokasi].bobot[m] ?? 1)
 
 export const mejaDipakai = (stat: Stat, suasana: SuasanaId) => MEJA.slice(0, stat.jumlahMeja).map((_, i) => !(SUASANA[suasana].hujan && !stat.ruko && mejaLuar(i)))
+
+/** Ojek online libur waktu hujan. */
+export const adaOjek = (stat: Stat, suasana: SuasanaId) => stat.ojek > 0 && !SUASANA[suasana].hujan
 
 export type JenisTarget = 'jual' | 'layani' | 'cepat' | 'jualan' | 'tip' | 'utuh' | 'ojek'
 
@@ -50,11 +53,25 @@ function perkiraan(stat: Stat, bintang: number, suasana: SuasanaId, lokasi: Loka
   return Math.min(datang, (kursi * HARI.durasi) / 36, tenaga)
 }
 
+/** Bagi hadiah sehari ke semua target menurut beratnya. Jumlahnya selalu pas. */
+function bagiHadiah(target: (Target & { berat: number })[], jumlah: number): Target[] {
+  let sisa = jumlah
+  let bobot = target.reduce((a, t) => a + t.berat, 0)
+  return target.map(({ berat, ...t }) => {
+    const hadiah = bulat((sisa * berat) / bobot, 5000)
+    sisa -= hadiah
+    bobot -= berat
+    return { ...t, hadiah }
+  })
+}
+
 /** Tiga target buat satu hari. Angkanya mengikuti ukuran warungmu. */
 export function buatTarget(hari: number, stat: Stat, bintang: number, suasana: SuasanaId, lokasi: LokasiId): Target[] {
   const rng = createRng(SEED + hari * 97 + 7)
   const E = perkiraan(stat, bintang, suasana, lokasi)
-  const hadiah = (kali: number) => bulat(E * 15_000 * 0.07 * kali * SUASANA[suasana].hadiah * stat.faktorHarga, 5000)
+  const { min, maks } = HADIAH_TARGET
+  const besar = Math.min(1, Math.max(0, (E - 10) / 31) * 0.55 + SUASANA[suasana].hadiah * 0.45)
+  const jumlah = bulat(min + (maks - min) * besar, 5000)
   const nama = (m: MenuId) => MENU.find((x) => x.id === m)!.nama
 
   // Menu yang sedang laris lebih sering jadi target.
@@ -62,30 +79,31 @@ export function buatTarget(hari: number, stat: Stat, bintang: number, suasana: S
   let r = rng.next() * total
   const menu = stat.menu.find((m) => (r -= bobotMenu(m, suasana, lokasi)) <= 0) ?? stat.menu[0]!
   const n = Math.max(2, Math.round(E * 1.5 * (bobotMenu(menu, suasana, lokasi) / total) * 0.7))
-  const hasil: Target[] = [{ jenis: 'jual', menu, n, hadiah: hadiah(1), teks: `Jual ${nama(menu)}` }]
+  type Calon = Target & { berat: number }
+  const hasil: Calon[] = [{ jenis: 'jual', menu, n, hadiah: 0, berat: 1, teks: `Jual ${nama(menu)}` }]
 
   const layani = Math.max(3, Math.round(E * 0.72))
   const cepat = Math.max(2, Math.round(E * 0.42))
   const tip = bulat(E * 0.45 * 3500 * stat.faktorTip * SUASANA[suasana].tip * LOKASI[lokasi].tip, 5000)
-  const lain: Target[] = [
-    { jenis: 'layani', n: layani, hadiah: hadiah(1), teks: 'Layani pembeli' },
-    { jenis: 'cepat', n: cepat, hadiah: hadiah(1.2), teks: 'Sajikan cepat' },
-    { jenis: 'jualan', n: bulat(E * 0.7 * 15_000 * stat.faktorHarga * (suasana === 'tanggalTua' ? 0.65 : 1), 10_000), hadiah: hadiah(1), teks: 'Jualan', uang: true },
-    { jenis: 'tip', n: tip, hadiah: hadiah(1.1), teks: 'Kumpulkan tip', uang: true },
-    { jenis: 'utuh', n: 1, hadiah: hadiah(1.3), teks: 'Nggak ada yang kabur' },
+  const lain: Calon[] = [
+    { jenis: 'layani', n: layani, hadiah: 0, berat: 1, teks: 'Layani pembeli' },
+    { jenis: 'cepat', n: cepat, hadiah: 0, berat: 1.2, teks: 'Sajikan cepat' },
+    { jenis: 'jualan', n: bulat(E * 0.7 * 15_000 * stat.faktorHarga * (suasana === 'tanggalTua' ? 0.65 : 1), 10_000), hadiah: 0, berat: 1, teks: 'Jualan', uang: true },
+    { jenis: 'tip', n: tip, hadiah: 0, berat: 1.1, teks: 'Kumpulkan tip', uang: true },
+    { jenis: 'utuh', n: 1, hadiah: 0, berat: 1.3, teks: 'Nggak ada yang kabur' },
   ]
   // Kalau sudah langganan ojek, target ojek ikut muncul.
-  if (stat.ojek && rng.chance(0.6)) hasil.push({ jenis: 'ojek', n: stat.ojek > 1 ? 3 : 2, hadiah: hadiah(1.2), teks: 'Antar ke ojek' })
+  if (adaOjek(stat, suasana) && rng.chance(0.6)) hasil.push({ jenis: 'ojek', n: stat.ojek > 1 ? 3 : 2, hadiah: 0, berat: 1.2, teks: 'Antar ke ojek' })
   while (hasil.length < 3) hasil.push(lain.splice(rng.int(0, lain.length - 1), 1)[0]!)
-  return hasil
+  return bagiHadiah(hasil, jumlah)
 }
 
-const nilaiUpgrade = (t: Tingkat) => UPGRADE.reduce((a, u) => (BAWAAN.includes(u.id) ? a : a + u.tingkat.slice(0, t[u.id] ?? 0).reduce((b, x) => b + x.harga, 0)), 0)
+const nilaiUpgrade = (t: Tingkat, lokasi: LokasiId) => upgradeDi(lokasi).reduce((a, u) => (BAWAAN.includes(u.id) ? a : a + u.tingkat.slice(0, t[u.id] ?? 0).reduce((b, x) => b + x.harga, 0)), 0)
 
 /** Cabang yang ditinggal cuma bisa jalan kalau pelayan, kasir, dan kokinya ada. */
 export const bisaDitinggal = (t: Tingkat) => Boolean(t.pelayan && t.kasir && t.koki)
 
-export const setoranCabang = (t: Tingkat) => (bisaDitinggal(t) ? bulat(SETORAN.dasar + nilaiUpgrade(t) * SETORAN.persen, 5000) : 0)
+export const setoranCabang = (t: Tingkat, lokasi: LokasiId = 'tenda') => (bisaDitinggal(t) ? bulat(SETORAN.dasar + nilaiUpgrade(t, lokasi) * SETORAN.persen, 5000) : 0)
 
 /** Hujan mulai gerimis, menderas, lalu reda menjelang tutup. Hasilnya 0..1. */
 export function derasHujan(suasana: SuasanaId, waktu: number) {
@@ -99,7 +117,7 @@ export function warungBelumMentok(s: { lokasi: LokasiId; upgrade: Tingkat; caban
   const semua = { ...s.cabang, [s.lokasi]: s.upgrade }
   return (Object.keys(LOKASI) as LokasiId[]).flatMap((lokasi) => {
     const t = semua[lokasi]
-    const kurang = t ? belumMentok({ ...t, ...bawaan(s.upgrade) }) : []
+    const kurang = t ? belumMentok({ ...t, ...bawaan(s.upgrade) }, lokasi) : []
     return kurang.length ? [{ lokasi, kurang }] : []
   })
 }

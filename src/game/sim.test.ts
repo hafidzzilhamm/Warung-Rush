@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { BINTANG, HARI, KEJUTAN, LANGGANAN, MENU, PELANGGAN, UPGRADE, type KejutanId, type SuasanaId } from '../config'
+import { BINTANG, HADIAH_TARGET, HARI, KEJUTAN, LANGGANAN, LOKASI, MENU, PELANGGAN, SUASANA, UPGRADE, type KejutanId, type LokasiId, type SuasanaId } from '../config'
 import { rapikanSetelan, SETELAN_BAWAAN } from '../store/setelan'
 import { rapikan, SIMPANAN_BARU } from '../store/simpan'
 import { cariJalan } from './navigasi'
 import { bisaDitinggal, buatTarget, setoranCabang, suasanaHari, warungBelumMentok } from './hari'
-import { ANTREAN, KASIR, MEJA, mejaLuar, pintuDunia, POSISI_GAS, POSISI_KASIR, POSISI_SEKRING, RINTANGAN_RUKO, rintanganPajangan, rintanganTetap } from './peta'
+import { ANTREAN, KASIR, MEJA, mejaLuar, pintuDunia, POSISI_GAS, POSISI_KASIR, POSISI_SEKRING, RINTANGAN_RUKO, rintanganPajangan, rintanganTetap, STASIUN, Z_KOKI, Z_MASAK } from './peta'
 import { buatSim, duluan, keramaian, kosongkanNampan, langkah, type Kejadian, type Sim } from './sim'
-import { berikutnya, hitungStat, syaratRuko, type Tingkat } from './upgrade'
+import { bawaan, berikutnya, hitungStat, syaratRuko, upgradeDi, type Tingkat } from './upgrade'
 
 const DT = 1 / 30
 const diam = { x: 0, z: 0, aksi: false }
@@ -103,7 +103,7 @@ describe('permainan inti', () => {
 
   it('menahan tombol tidak mengambil barang berkali-kali', () => {
     const s = buatSim(10)
-    s.pemain.pos = { x: 0, z: 2.95 }
+    s.pemain.pos = { x: STASIUN.find((q) => q.menu === 'gorengan')!.x, z: Z_MASAK }
     main(s, 3, () => ({ x: 0, z: 0, aksi: true }))
     expect(s.pemain.nampan).toEqual(['gorengan'])
   })
@@ -199,11 +199,13 @@ describe('karyawan', () => {
   })
 
   it('pelayan sendirian membantu pemain, tidak mengganggu', () => {
-    const tanpa = buatSim(11, { bintang: 4, upgrade: { promosi: 2 } })
-    const dengan = buatSim(11, { bintang: 4, upgrade: { promosi: 2, pelayan: 1 } })
-    main(tanpa, 400, bot)
-    main(dengan, 400, bot)
-    expect(dengan.catatan.dilayani).toBeGreaterThan(tanpa.catatan.dilayani)
+    const dilayani = (pelayan: number) =>
+      [11, 12, 13].reduce((a, seed) => {
+        const s = buatSim(seed, { bintang: 4, upgrade: { promosi: 2, pelayan } })
+        main(s, 400, bot)
+        return a + s.catatan.dilayani
+      }, 0)
+    expect(dilayani(1)).toBeGreaterThan(dilayani(0))
   })
 
   it('menu yang belum dibeli tidak pernah dipesan', () => {
@@ -219,13 +221,14 @@ describe('upgrade dan simpanan', () => {
   it('tiap upgrade benar-benar mengubah kemampuan warung', () => {
     for (const u of UPGRADE) {
       let t: Tingkat = {}
+      const di = u.lokasi ?? 'tenda'
       for (const langkahnya of u.tingkat) {
-        const lama = JSON.stringify(hitungStat(t))
-        expect(berikutnya(u.id, t)).toBe(langkahnya)
+        const lama = JSON.stringify(hitungStat(t, di))
+        expect(berikutnya(u.id, t, di)).toEqual(langkahnya)
         t = { [u.id]: (t[u.id] ?? 0) + 1 }
-        expect(JSON.stringify(hitungStat(t))).not.toBe(lama)
+        expect(JSON.stringify(hitungStat(t, di))).not.toBe(lama)
       }
-      expect(berikutnya(u.id, t)).toBeNull()
+      expect(berikutnya(u.id, t, di)).toBeNull()
     }
   })
 
@@ -238,16 +241,15 @@ describe('upgrade dan simpanan', () => {
       expect(() => buatSim(1, s)).not.toThrow()
     }
     expect(rapikanSetelan({ grafis: 'ultra', kepekaan: 99, kidal: 'ya', suara: 0 })).toEqual({ ...SETELAN_BAWAAN, kepekaan: 2 })
-    // Pilihan lama yang sudah tidak ada: "Otomatis" balik ke bawaan, "Hemat" jadi 60, "Penuh" jadi 90.
+    // Pilihan lama yang sudah tidak ada: "Otomatis" balik ke bawaan, dan pilihan FPS dibuang karena sekarang semua 60.
     expect(rapikanSetelan({ grafis: 'otomatis', laju: 'hemat' })).toEqual(SETELAN_BAWAAN)
-    expect(rapikanSetelan({ grafis: 'rendah', laju: 'penuh' })).toMatchObject({ grafis: 'rendah', laju: 'maks' })
-    expect(rapikanSetelan({ laju: 'ngebut' }).laju).toBe('normal')
+    expect(rapikanSetelan({ grafis: 'rendah', laju: 'maks' })).toEqual({ ...SETELAN_BAWAAN, grafis: 'rendah' })
     expect(rapikanSetelan({ suara: false, musik: false, tahuCara: true })).toEqual({ ...SETELAN_BAWAAN, suara: false, musik: false, tahuCara: true })
     // Uang minus itu sah: sudah dibelanjakan di tengah hari, lalu ada yang minta uangnya balik.
     expect(rapikan({ uang: -9000 }).uang).toBe(-9000)
     const lama = { hari: 4, uang: 5000, bintang: 4, upgrade: { pelayan: 1 }, belanja: 0, riwayat: [{ hari: 3, jualan: 1, tip: 1, kembalian: 0, penghasilan: 2, belanja: 0, dilayani: 1, kabur: 0, bintang: 4 }] }
     expect(rapikan(lama)).toMatchObject({ lokasi: 'tenda', cabang: {}, upgrade: { pelayan: 1 }, riwayat: [{ ojek: 0, bonus: 0, setoran: 0, suasana: 'tanggalTua', target: [] }] })
-    expect(rapikan({ lokasi: 'bulan', cabang: { pantai: { koki: 9 }, mars: {} } })).toMatchObject({ lokasi: 'tenda', cabang: { pantai: { koki: 2 } } })
+    expect(rapikan({ lokasi: 'bulan', cabang: { pantai: { koki: 9 }, mars: {} } })).toMatchObject({ lokasi: 'tenda', cabang: { pantai: { koki: 3 } } })
     expect(rapikan({ lokasi: 'pantai' }).cabang).toEqual({ tenda: {} })
     expect(rapikan({ upgrade: { pelayan: 99 } }).upgrade).toEqual({ pelayan: 3 })
     expect(rapikan(JSON.parse(JSON.stringify(SIMPANAN_BARU)))).toEqual(SIMPANAN_BARU)
@@ -340,8 +342,31 @@ describe('target, kejadian dadakan, dan ojek', () => {
     // Tidak mustahil, tapi juga tidak otomatis dapat.
     expect(beres / semua).toBeGreaterThan(0.35)
     expect(beres / semua).toBeLessThan(0.95)
-    const stat = hitungStat({ promosi: 5, meja: 4, pelayan: 3 })
-    expect(buatTarget(6, stat, 5, 'festival', 'tenda')[0]!.hadiah).toBeGreaterThan(buatTarget(6, stat, 5, 'biasa', 'tenda')[0]!.hadiah * 2)
+  })
+
+  it('hadiah ketiga target selalu Rp90-160 ribu sehari, paling besar waktu festival', () => {
+    const jumlah = (hari: number, t: Tingkat, bintang: number, suasana: SuasanaId, lokasi: LokasiId) => {
+      const target = buatTarget(hari, hitungStat(t, lokasi), bintang, suasana, lokasi)
+      for (const x of target) expect(x.hadiah).toBeGreaterThanOrEqual(20_000)
+      return target.reduce((a, x) => a + x.hadiah, 0)
+    }
+    for (let hari = 1; hari <= 60; hari++)
+      for (const t of [{}, { pelayan: 1, promosi: 2, ojek: 1 }, SEMUA])
+        for (const suasana of Object.keys(SUASANA) as SuasanaId[])
+          for (const lokasi of Object.keys(LOKASI) as LokasiId[]) {
+            const n = jumlah(hari, t, 1 + (hari % 5), suasana, lokasi)
+            expect(n).toBeGreaterThanOrEqual(HADIAH_TARGET.min)
+            expect(n).toBeLessThanOrEqual(HADIAH_TARGET.maks)
+          }
+    expect(jumlah(1, {}, 3, 'biasa', 'tenda')).toBe(HADIAH_TARGET.min)
+    expect(jumlah(6, SEMUA, 5, 'festival', 'tenda')).toBe(HADIAH_TARGET.maks)
+  })
+
+  it('waktu hujan tidak ada ojek dan tidak ada target ojek', () => {
+    for (let hari = 1; hari <= 40; hari++) expect(buatTarget(hari, hitungStat(SEMUA), 5, 'hujan', 'tenda').some((t) => t.jenis === 'ojek')).toBe(false)
+    const s = buatSim(3, { suasana: 'hujan', hari: 9, bintang: 5, upgrade: SEMUA })
+    const log = main(s, 400, () => diam)
+    expect(log.some((k) => k.jenis === 'ojekDatang')).toBe(false)
   })
 
   const kejutan = (jenis: KejutanId, seed = 4) => {
@@ -376,13 +401,13 @@ describe('target, kejadian dadakan, dan ojek', () => {
 
   it('ojek online dilayani pemain, dan batal kalau kelamaan', () => {
     let beres = 0
-    for (let seed = 1; seed < 5; seed++) {
+    for (let seed = 1; seed < 9; seed++) {
       const s = buatSim(seed, { hari: 2, suasana: 'biasa', upgrade: { ojek: 2, pelayan: 1, kasir: 1, koki: 1 } })
       s.jadwalKejutan = []
       main(s, 400, bot)
       beres += s.catatan.ojekBeres
     }
-    expect(beres).toBeGreaterThanOrEqual(3)
+    expect(beres).toBeGreaterThanOrEqual(5)
     const s = buatSim(1, { hari: 2, suasana: 'biasa', upgrade: { ojek: 1 } })
     const log = main(s, 400, () => diam)
     expect(log.some((k) => k.jenis === 'ojekBatal')).toBe(true)
@@ -489,17 +514,85 @@ describe('cabang', () => {
   it('ruko dan cabang baru cuma terbuka kalau yang lain sudah mentok', () => {
     const tanpaRuko = { ...SEMUA }
     delete tanpaRuko.ruko
-    expect(syaratRuko({}).length).toBe(UPGRADE.length - 1)
+    expect(syaratRuko({}).length).toBe(upgradeDi('tenda').length - 1)
     expect(syaratRuko({ ...tanpaRuko, promosi: 4 }).map((u) => u.id)).toEqual(['promosi'])
     expect(syaratRuko(tanpaRuko)).toEqual([])
     const s = { lokasi: 'tenda' as const, cabang: {} }
     expect(warungBelumMentok({ ...s, upgrade: tanpaRuko })[0]!.kurang.map((u) => u.id)).toEqual(['ruko'])
     expect(warungBelumMentok({ ...s, upgrade: SEMUA })).toEqual([])
-    // Warung lain yang sudah dibeli juga harus mentok, tapi barang bawaan cukup dibeli sekali.
+    // Warung lain yang sudah dibeli juga harus mentok, tapi resep cukup dibeli sekali.
     expect(warungBelumMentok({ ...s, upgrade: SEMUA, cabang: { pantai: {} } }).map((x) => x.lokasi)).toEqual(['pantai'])
-    const { nampan, sepatu, bakso, esJeruk, ...sisanya } = SEMUA
-    expect([nampan, sepatu, bakso, esJeruk].every(Boolean)).toBe(true)
+    const { bakso, esJeruk, wedangJahe, ...sisanya } = SEMUA
+    expect([bakso, esJeruk, wedangJahe].every(Boolean)).toBe(true)
     expect(warungBelumMentok({ ...s, upgrade: SEMUA, cabang: { pantai: sisanya } })).toEqual([])
+  })
+
+  it('harga cabang dan ruko sesuai tempatnya, dan tiap cabang punya satu menu khas', () => {
+    expect([LOKASI.pantai.harga, LOKASI.stasiun.harga]).toEqual([5_000_000, 6_000_000])
+    const ruko = (l: LokasiId) => berikutnya('ruko', {}, l)!.harga
+    expect([ruko('tenda'), ruko('pantai'), ruko('stasiun')]).toEqual([2_000_000, 2_500_000, 3_000_000])
+    const khas = (l: LokasiId) => hitungStat(SEMUA, l).menu.filter((m) => MENU.find((x) => x.id === m)!.lokasi)
+    expect([khas('tenda'), khas('pantai'), khas('stasiun')]).toEqual([['sateAyam'], ['ikanBakar'], ['rotiBakar']])
+    // Menu khas tempat lain tidak ada di tokonya.
+    expect(upgradeDi('pantai').some((u) => u.id === 'sateAyam')).toBe(false)
+    expect(berikutnya('sateAyam', {}, 'pantai')).toBeNull()
+  })
+
+  it('nampan besar dan sandal baru mulai lagi dari nol di cabang lain, resep ikut', () => {
+    expect(bawaan(SEMUA)).toEqual({ bakso: 1, esJeruk: 1, wedangJahe: 1 })
+  })
+
+  it('koki masak di balik konter menghadap pembeli, juga di dapur ruko yang tertutup', () => {
+    for (const ruko of [0, 1]) {
+      const s = buatSim(4, { hari: 9, tenang: true, bintang: 5, upgrade: { ...SEMUA, ruko } })
+      const koki = s.karyawan.find((k) => k.peran === 'koki')!
+      let masak = 0
+      for (let i = 0; i < 120 / DT; i++) {
+        langkah(s, DT, diam)
+        expect(koki.pos.z).toBeCloseTo(Z_KOKI, 1)
+        if (!koki.tugas || koki.jalur.length || koki.proses < 0.7) continue
+        masak++
+        expect(Math.cos(koki.arah)).toBeLessThan(-0.9)
+      }
+      expect(masak).toBeGreaterThan(20)
+      expect(s.catatan.dilayani).toBeGreaterThan(10)
+    }
+  })
+
+  it('koki tingkat 3 selalu menyiapkan 2 porsi tiap masakan', () => {
+    const siap = (koki: number) => {
+      const s = buatSim(4, { tenang: true, upgrade: { ...SEMUA, koki } })
+      s.jedaDatang = Infinity
+      main(s, 60, () => diam)
+      return s.tungku.map((t) => t.siap)
+    }
+    expect(siap(2)).toEqual([0, 0, 0, 0])
+    expect(siap(3)).toEqual([2, 2, 2, 2])
+    // Diambil satu, langsung diisi lagi.
+    const s = buatSim(4, { tenang: true, upgrade: SEMUA })
+    s.jedaDatang = Infinity
+    main(s, 60, () => diam)
+    s.tungku[1]!.siap = 1
+    main(s, 12, () => diam)
+    expect(s.tungku.map((t) => t.siap)).toEqual([2, 2, 2, 2])
+  })
+
+  it('di ruko dapurnya tertutup, tapi semua makanan bisa diambil dari loket', () => {
+    const s = buatSim(1, { upgrade: SEMUA })
+    // Dari loket ke tempat koki tidak ada jalan.
+    s.pemain.pos = { x: 6.4, z: 2.9 }
+    main(s, 3, () => ({ x: 0, z: 1, aksi: false }))
+    expect(s.pemain.pos.z).toBeLessThan(3.5)
+    for (const { menu, x } of STASIUN.filter((q) => s.stat.menu.includes(q.menu))) {
+      const jalur = cariJalan(s.peta, POSISI_KASIR, { x, z: Z_MASAK })
+      expect(Math.hypot(jalur.at(-1)!.x - x, jalur.at(-1)!.z - Z_MASAK), menu).toBeLessThan(0.05)
+      s.pemain.pos = { x, z: Z_MASAK }
+      const t = s.tungku.find((q) => q.menu === menu)
+      if (t) t.siap = 1
+      s.kejutan = null
+      langkah(s, DT, diam)
+      expect(s.aksi?.menu, menu).toBe(menu)
+    }
   })
 
   it('cabang yang ditinggal cuma setor kalau karyawannya lengkap', () => {

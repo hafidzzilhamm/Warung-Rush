@@ -152,6 +152,55 @@ export const BUNYI = {
 
 export type NamaBunyi = keyof typeof BUNYI
 
+/** Dua puncak suara tiap vokal, dalam Hz. Ini yang bikin "a" kedengaran beda dari "i". */
+const VOKAL: Record<string, [number, number]> = { a: [820, 1350], i: [330, 2450], u: [360, 850], e: [540, 1950], o: [520, 980] }
+const DESIS = 'sctkjzfh'
+
+/**
+ * Celoteh lucu: tiap suku kata dari teksnya jadi satu bunyi pendek dengan vokal yang sama, jadi iramanya ikut kalimatnya
+ * walau katanya tidak jelas. Satu osilator untuk satu kalimat. Hasilnya lama ucapannya dalam detik.
+ */
+export function ucap(ctx: Ctx, out: AudioNode, t: number, teks: string, f0: number, rasa: 'biasa' | 'senang' | 'marah') {
+  const suku = [...teks.toLowerCase().matchAll(/([^aiueo]*)([aiueo])/g)].slice(0, 15)
+  if (!suku.length) return 0
+  const naik = teks.endsWith('?') ? 1.35 : rasa === 'senang' ? 1.12 : 0.84
+  const tempo = rasa === 'senang' ? 0.092 : rasa === 'marah' ? 0.104 : 0.1
+  const lompat = rasa === 'senang' ? 0.2 : rasa === 'marah' ? 0.07 : 0.11
+  const o = ctx.createOscillator()
+  o.type = rasa === 'marah' ? 'square' : 'sawtooth'
+  const g = ctx.createGain()
+  g.gain.setValueAtTime(0.0001, t)
+  const puncak = [0, 1].map((k) => {
+    const b = ctx.createBiquadFilter()
+    b.type = 'bandpass'
+    b.Q.value = k ? 7 : 4.5
+    const kuat = ctx.createGain()
+    kuat.gain.value = k ? 0.5 : 1
+    o.connect(b).connect(kuat).connect(g)
+    return b
+  })
+  g.connect(out)
+  // Suara tinggi berasal dari badan kecil, jadi puncak vokalnya ikut naik sedikit.
+  const badan = 1 + (f0 - 200) / 900
+  let w = t
+  suku.forEach(([, depan, vokal], i) => {
+    const maju = suku.length > 1 ? i / (suku.length - 1) : 1
+    // Spasi dan koma jadi jeda kecil.
+    if (i > 0 && /[\s,.!?]/.test(depan!)) w += /[,.!?]/.test(depan!) ? 0.09 : 0.028
+    if ([...depan!].some((h) => DESIS.includes(h))) desis(ctx, out, w, depan!.includes('s') ? 5200 : 2600, { lama: 0.03, kuat: 0.05 })
+    const f = f0 * (1 + (naik - 1) * maju ** 2) * (1 + lompat * Math.sin(i * 2.3 + teks.length)) * (rasa === 'senang' ? 1.1 : rasa === 'marah' ? 0.94 : 1)
+    o.frequency.setValueAtTime(f * 1.06, w)
+    o.frequency.exponentialRampToValueAtTime(f * 0.95, w + tempo)
+    VOKAL[vokal!]!.forEach((hz, k) => puncak[k]!.frequency.setTargetAtTime(hz * badan, w, 0.008))
+    g.gain.setTargetAtTime(0.42, w, 0.008)
+    g.gain.setTargetAtTime(0.0001, w + tempo * 0.58, 0.014)
+    w += tempo
+  })
+  o.start(t)
+  o.stop(w + 0.12)
+  return w + 0.12 - t
+}
+
 /** Render satu potongan jadi buffer yang menyambung mulus: ekornya ditumpuk ke awal. */
 async function potongan(detik: number, ekor: number, isi: (c: OfflineAudioContext) => void) {
   const SR = 24000

@@ -1,12 +1,15 @@
 import { DAPUR, STASIUN } from '../game/peta'
 import type { Kejadian } from '../game/sim'
+import { posisiPenceloteh, type OcehanTampil } from '../game/celoteh'
+import { ID_OJEK } from '../game/sim'
+import { dengarCeloteh } from '../store/celoteh'
 import { dengarKejadian, dunia, permainanJalan, useGame } from '../store/game'
 import { useSetelan } from '../store/setelan'
 import { SUASANA, type KejutanId } from '../config'
 import { derasHujan } from '../game/hari'
-import { BUNYI, buatHujan, buatMalam, buatMusik, derau, type NamaBunyi } from './bunyi'
+import { BUNYI, buatHujan, buatMalam, buatMusik, derau, ucap, type NamaBunyi } from './bunyi'
 
-const KUAT = { utama: 0.9, musik: 0.34, malam: 0.8, gemuruh: 0.035, wajan: 0.055, hujan: 0.62 }
+const KUAT = { utama: 0.9, musik: 0.34, malam: 0.8, gemuruh: 0.035, wajan: 0.055, hujan: 0.62, celoteh: 0.65 }
 /** Jeda terpendek antara dua bunyi yang sama, supaya tidak menumpuk waktu warung ramai. */
 const JEDA = 0.07
 
@@ -99,6 +102,24 @@ const redam = (p: { x: number; z: number }) => {
   return 1 / (1 + (Math.hypot(p.x - pos.x, p.z - pos.z) / 4) ** 2)
 }
 
+/** Nada suara karyawan. Pembeli dapat nadanya dari wajahnya, jadi orang yang sama suaranya selalu sama. */
+const NADA_KARYAWAN: Record<string, number> = { koki: 138, kasir: 285, pelayan1: 330, pelayan2: 178 }
+const NADA_KHUSUS: Record<string, number> = { pakBudi: 128, buSri: 262, vlogger: 350, [ID_OJEK]: 158 }
+
+function nadaSuara(siapa: OcehanTampil['siapa']) {
+  if (typeof siapa === 'string') return NADA_KARYAWAN[siapa] ?? 220
+  const tampang = siapa === ID_OJEK ? ID_OJEK : (dunia.sim.pelanggan.find((p) => p.id === siapa)?.tampang ?? 0)
+  return NADA_KHUSUS[tampang] ?? 150 + ((Number(tampang) * 67) % 13) * 17
+}
+
+function dariCeloteh(o: OcehanTampil) {
+  const pos = posisiPenceloteh(dunia.sim, o.siapa)
+  if (!m || m.ctx.state !== 'running' || !pos) return
+  const g = gain(m.ctx, KUAT.celoteh * redam(pos), m.efek)
+  const lama = ucap(m.ctx, g, m.ctx.currentTime + 0.02, o.teks, nadaSuara(o.siapa), o.rasa)
+  setTimeout(() => g.disconnect(), lama * 1000 + 300)
+}
+
 function dariKejadian(k: Kejadian) {
   if (useGame.getState().layar !== 'main') return
   switch (k.jenis) {
@@ -183,6 +204,7 @@ export function pasangSuara() {
   document.addEventListener('visibilitychange', terapkan)
   const lepas = [
     dengarKejadian(dariKejadian),
+    dengarCeloteh(dariCeloteh),
     useSetelan.subscribe((s, l) => {
       if (s.suara !== l.suara || s.musik !== l.musik) {
         bangunkan()

@@ -152,7 +152,7 @@ export function tutupHari() {
   const { sim } = dunia
   const { jualan, tip, kembalian, dilayani, kabur, ojek, bonus, biaya } = sim.catatan
   const { simpanan: lama, upgrade, belanja } = useGame.getState()
-  const setoran = Object.values(lama.cabang).reduce((a, t) => a + setoranCabang(t), 0)
+  const setoran = Object.entries(lama.cabang).reduce((a, [l, t]) => a + setoranCabang(t, l as LokasiId), 0)
   const penghasilan = jualan + ojek + tip + bonus + setoran - kembalian - biaya
   const uang = sim.uang + setoran
   // Hadiah pencapaian sejak kemarin ikut masuk buku kas hari ini.
@@ -187,8 +187,8 @@ export function beli(id: UpgradeId) {
   const s = useGame.getState()
   const { sim } = dunia
   const uang = s.layar === 'main' ? sim.uang : s.uang
-  const t = berikutnya(id, s.upgrade)
-  if (s.layar === 'rekap' || !t || uang < t.harga || (id === 'ruko' && syaratRuko(s.upgrade).length)) return
+  const t = berikutnya(id, s.upgrade, s.simpanan.lokasi)
+  if (s.layar === 'rekap' || !t || uang < t.harga || (id === 'ruko' && syaratRuko(s.upgrade, s.simpanan.lokasi).length)) return
   const belanja = s.belanja + t.harga
   const upgrade = { ...s.upgrade, [id]: (s.upgrade[id] ?? 0) + 1 }
   if (s.layar === 'toko') return catat({ ...s.simpanan, uang: uang - t.harga, belanja, upgrade })
@@ -196,7 +196,7 @@ export function beli(id: UpgradeId) {
   useGame.setState({ uang: sim.uang, belanja, upgrade })
 }
 
-/** Upgrade di cabang lain, termasuk barang pribadi yang selalu dibawa. */
+/** Upgrade di cabang lain, termasuk resep yang selalu dibawa. */
 const upgradeCabang = (s: Simpanan, id: LokasiId): Tingkat => ({ ...s.cabang[id], ...bawaan(s.upgrade) })
 
 /** Pindah jualan ke cabang lain sebelum buka. Kalau belum punya, dibeli dulu, asal semua warung yang ada sudah mentok. */

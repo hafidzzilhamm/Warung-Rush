@@ -1,4 +1,4 @@
-import { BAWAAN, KARYAWAN, MEJA_AWAL, MENU, PEMAIN, UPGRADE, type MenuId, type UpgradeId } from '../config'
+import { BAWAAN, KARYAWAN, LOKASI, MEJA_AWAL, MENU, PEMAIN, UPGRADE, type LokasiId, type MenuId, type Upgrade, type UpgradeId } from '../config'
 
 export type Tingkat = Partial<Record<UpgradeId, number>>
 
@@ -19,17 +19,28 @@ export interface Stat {
   lamaKasir: number
   koki: boolean
   lajuKoki: number
+  /** Porsi matang yang selalu dijaga koki di tiap kompor. 0 = masak kalau ada pesanan saja. */
+  stokKoki: number
   /** Tingkat langganan ojek online. 0 = belum daftar. */
   ojek: number
   ruko: boolean
   faktorHarga: number
 }
 
-export function hitungStat(t: Tingkat): Stat {
+/** Yang dijual di toko satu tempat, dengan harga ruko tempat itu. */
+const TOKO = Object.fromEntries(
+  (Object.keys(LOKASI) as LokasiId[]).map((lokasi) => [
+    lokasi,
+    UPGRADE.filter((u) => !u.lokasi || u.lokasi === lokasi).map((u) => (u.id === 'ruko' ? { ...u, tingkat: [{ ...u.tingkat[0]!, harga: LOKASI[lokasi].hargaRuko }] } : u)),
+  ]),
+) as Record<LokasiId, Upgrade[]>
+export const upgradeDi = (lokasi: LokasiId) => TOKO[lokasi]
+
+export function hitungStat(t: Tingkat, lokasi: LokasiId = 'tenda'): Stat {
   const l = (id: UpgradeId) => t[id] ?? 0
   return {
     ramai: [1, 1.3, 1.7, 2, 2.6, 3.3][l('promosi')]!,
-    menu: MENU.filter((m) => m.awal || l(m.id as UpgradeId) > 0).map((m) => m.id),
+    menu: MENU.filter((m) => m.awal || (l(m.id as UpgradeId) > 0 && (!m.lokasi || m.lokasi === lokasi))).map((m) => m.id),
     jumlahMeja: MEJA_AWAL + l('meja'),
     muatNampan: PEMAIN.muatNampan + l('nampan'),
     kecepatan: PEMAIN.kecepatan * [1, 1.12, 1.25][l('sepatu')]!,
@@ -42,6 +53,7 @@ export function hitungStat(t: Tingkat): Stat {
     lamaKasir: KARYAWAN.terimaPesanan / (l('kasir') >= 2 ? 2 : 1),
     koki: l('koki') > 0,
     lajuKoki: KARYAWAN.kecepatan * (l('koki') >= 2 ? KARYAWAN.gesit : 1),
+    stokKoki: l('koki') >= 3 ? KARYAWAN.stokKoki : 0,
     ojek: l('ojek'),
     ruko: l('ruko') > 0,
     faktorHarga: l('ruko') ? 1.25 : 1,
@@ -49,15 +61,15 @@ export function hitungStat(t: Tingkat): Stat {
 }
 
 /** Tingkat berikutnya yang bisa dibeli, atau null kalau sudah mentok. */
-export function berikutnya(id: UpgradeId, t: Tingkat) {
-  return UPGRADE.find((u) => u.id === id)!.tingkat[t[id] ?? 0] ?? null
+export function berikutnya(id: UpgradeId, t: Tingkat, lokasi: LokasiId = 'tenda') {
+  return upgradeDi(lokasi).find((u) => u.id === id)?.tingkat[t[id] ?? 0] ?? null
 }
 
-/** Barang pribadi yang selalu ikut ke cabang mana pun. */
+/** Resep yang selalu ikut ke cabang mana pun. */
 export const bawaan = (t: Tingkat): Tingkat => Object.fromEntries(BAWAAN.filter((b) => t[b]).map((b) => [b, t[b]!]))
 
 /** Upgrade yang belum mentok. */
-export const belumMentok = (t: Tingkat) => UPGRADE.filter((u) => (t[u.id] ?? 0) < u.tingkat.length)
+export const belumMentok = (t: Tingkat, lokasi: LokasiId = 'tenda') => upgradeDi(lokasi).filter((u) => (t[u.id] ?? 0) < u.tingkat.length)
 
 /** Jadi ruko itu puncaknya: semua upgrade lain harus mentok dulu. Hasilnya yang masih kurang. */
-export const syaratRuko = (t: Tingkat) => belumMentok(t).filter((u) => u.id !== 'ruko')
+export const syaratRuko = (t: Tingkat, lokasi: LokasiId = 'tenda') => belumMentok(t, lokasi).filter((u) => u.id !== 'ruko')

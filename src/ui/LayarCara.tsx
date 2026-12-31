@@ -5,7 +5,7 @@ import { Lembar } from './Lembar'
 
 const LANGKAH: { judul: string; isi: string; menu: MenuId }[] = [
   { judul: 'Terima pesanan', isi: 'Pembeli antre di kasir. Berdiri di belakang meja kasir, lalu tekan tombol oranye. Mereka langsung bayar.', menu: 'kopi' },
-  { judul: 'Masak', isi: 'Nasi dan mie goreng dimasak dulu di kompor. Gorengan dan minuman tinggal ambil.', menu: 'nasiGoreng' },
+  { judul: 'Masak', isi: 'Nasi, mie, bakso, dan menu bakaran dimasak dulu. Gorengan dan minuman tinggal ambil.', menu: 'nasiGoreng' },
   { judul: 'Antar ke meja', isi: 'Bawa beberapa makanan sekaligus di nampan. Nomor mejanya ada di kartu pesanan.', menu: 'gorengan' },
   { judul: 'Bereskan meja', isi: 'Piring kotor harus diangkat dulu sebelum mejanya bisa dipakai lagi.', menu: 'mieGoreng' },
 ]
@@ -52,14 +52,15 @@ export function LayarCara() {
       <p className="mt-3 text-lg leading-6">Pembeli yang kelamaan menunggu bakal kabur dan bintangmu turun. Makin tinggi bintangnya, makin sering pembeli datang.</p>
       <h2 className="font-judul mt-4 text-xl">Yang bikin tiap hari beda</h2>
       <ul className="mt-1 grid gap-1.5 text-lg leading-6">
-        <li>Cek ramalan sebelum buka. Waktu hujan bakso dan kopi laris, waktu nobar pembeli datang rombongan.</li>
+        <li>Cek ramalan sebelum buka. Waktu hujan bakso, kopi, dan wedang jahe laris, tapi ojeknya libur. Waktu nobar pembeli datang rombongan.</li>
         <li>Kerjakan tiga target di kanan atas. Hadiahnya langsung masuk.</li>
         <li>Orang buru-buru cepat kesal tapi tipnya besar. Vlogger bisa menaikkan atau menjatuhkan bintangmu.</li>
         <li>Gas habis, listrik mati, dan kucing cuma bisa kamu yang bereskan. Ojek online juga kamu yang antar.</li>
+        <li>Tiap cabang punya menu khas: sate ayam di pinggir jalan, ikan bakar di pantai, roti bakar di stasiun.</li>
         <li>Pesanan di atas layar digabung per meja. Yang sedang kamu bawa ditandai oranye.</li>
         <li>Pembeli yang selesai makan masuk album. Pencapaian dan hiasan ada di menu utama dan di persiapan.</li>
       </ul>
-      <p className="mt-3 text-lg leading-6">Uangnya dipakai di toko buat karyawan, meja, dan menu baru. Kalau semuanya sudah penuh kamu bisa jadi ruko, lalu buka cabang di pantai dan stasiun. Belanja di tengah hari baru aktif besok.</p>
+      <p className="mt-3 text-lg leading-6">Uangnya dipakai di toko buat karyawan, meja, dan menu baru. Kalau semuanya sudah penuh kamu bisa jadi ruko dengan dapur sendiri dan loket, lalu buka cabang di pantai dan stasiun. Belanja di tengah hari baru aktif besok.</p>
     </Lembar>
   )
 }

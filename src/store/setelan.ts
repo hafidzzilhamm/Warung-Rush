@@ -1,18 +1,13 @@
 import { create } from 'zustand'
-import type { GRAFIS, TingkatGrafis } from '../config'
+import type { TingkatGrafis } from '../config'
 
 export const PILIHAN_GRAFIS: readonly TingkatGrafis[] = ['rendah', 'sedang', 'tinggi']
-
-export type PilihanLaju = keyof typeof GRAFIS.laju
-export const PILIHAN_LAJU: readonly PilihanLaju[] = ['normal', 'maks']
 
 export const layarSentuh = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches
 
 /** Yang diingat browser. */
 export interface Setelan {
   grafis: TingkatGrafis
-  /** Batas gambar per detik. */
-  laju: PilihanLaju
   /** Pengali geseran kamera. */
   kepekaan: number
   /** Kamera pelan-pelan berputar ke belakang karakter waktu jalan menyamping. */
@@ -25,13 +20,15 @@ export interface Setelan {
   /** Semua suara. */
   suara: boolean
   musik: boolean
+  /** Ocehan pembeli dan karyawan, beserta balon teksnya. */
+  celoteh: boolean
   /** Cara main sudah pernah dibaca, jadi tidak muncul sendiri lagi. */
   tahuCara: boolean
 }
 
 export const KEPEKAAN = { min: 0.4, maks: 2, langkah: 0.2 }
 const KUNCI = 'warung-rush-setelan-1'
-export const SETELAN_BAWAAN: Setelan = { grafis: layarSentuh ? 'sedang' : 'tinggi', laju: 'normal', kepekaan: 1, kameraIkut: true, kidal: false, tampilFps: false, balik: false, suara: true, musik: true, tahuCara: false }
+export const SETELAN_BAWAAN: Setelan = { grafis: layarSentuh ? 'sedang' : 'tinggi', kepekaan: 1, kameraIkut: true, kidal: false, tampilFps: false, balik: false, suara: true, musik: true, celoteh: true, tahuCara: false }
 
 export function rapikanSetelan(mentah: unknown): Setelan {
   const d = (typeof mentah === 'object' && mentah !== null ? mentah : {}) as Record<string, unknown>
@@ -39,8 +36,6 @@ export function rapikanSetelan(mentah: unknown): Setelan {
   const ya = (v: unknown, c: boolean) => (typeof v === 'boolean' ? v : c)
   return {
     grafis: PILIHAN_GRAFIS.find((p) => p === d.grafis) ?? b.grafis,
-    // 'penuh' itu nama lamanya.
-    laju: PILIHAN_LAJU.find((p) => p === d.laju) ?? (d.laju === 'penuh' ? 'maks' : b.laju),
     kepekaan: typeof d.kepekaan === 'number' && Number.isFinite(d.kepekaan) ? Math.min(KEPEKAAN.maks, Math.max(KEPEKAAN.min, d.kepekaan)) : b.kepekaan,
     kameraIkut: ya(d.kameraIkut, b.kameraIkut),
     kidal: ya(d.kidal, b.kidal),
@@ -48,6 +43,7 @@ export function rapikanSetelan(mentah: unknown): Setelan {
     balik: ya(d.balik, b.balik),
     suara: ya(d.suara, b.suara),
     musik: ya(d.musik, b.musik),
+    celoteh: ya(d.celoteh, b.celoteh),
     tahuCara: ya(d.tahuCara, b.tahuCara),
   }
 }

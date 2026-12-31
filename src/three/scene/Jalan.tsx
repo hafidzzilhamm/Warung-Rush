@@ -4,6 +4,7 @@ import type { Group } from 'three'
 import { GANG, GEROBAK, X_RUKO_SEBELAH, X_UJUNG_TOKO, Z_RUKO_SEBELAH, Z_RUKO_SEBERANG, Z_TEMBOK } from '../../game/peta'
 import { sekaliPer } from '../../lib/sekali'
 import { satukan, type V3 } from '../geometry/helpers'
+import { emplasemen } from '../geometry/emplasemen'
 import { gang } from '../geometry/gang'
 import { pesisir } from '../geometry/pesisir'
 import { dindingSamping, gerobak, ruko, tiangListrik } from '../geometry/jalan'
@@ -25,11 +26,11 @@ interface Neon {
   kotak: [number, number]
 }
 
-/** Ujung jalan: gang kampung, atau saung dan jalan setapak kalau di pantai. Dipisah kiri dan kanan, supaya yang di luar layar tidak ikut digambar. */
+/** Ujung jalan: gang kampung, saung dan jalan setapak kalau di pantai, atau pintu tiket kalau di stasiun. Dipisah kiri dan kanan, supaya yang di luar layar tidak ikut digambar. */
 const modelUjung = sekaliPer((kunci) => {
   const [lokasi, arah] = kunci.split(' ')
   const sisi = arah === 'kanan' ? 1 : -1
-  return satukan([{ parts: lokasi === 'pantai' ? pesisir(sisi) : gang(sisi, lokasi === 'stasiun') }])
+  return satukan([{ parts: (lokasi === 'pantai' ? pesisir : lokasi === 'stasiun' ? emplasemen : gang)(sisi) }])
 })
 
 /** Seluruh kota yang diam, sudah digabung. Di pantai dan stasiun seberang jalannya bukan ruko. Tembok samping tetangga ketutup kalau warungnya sudah jadi ruko. */

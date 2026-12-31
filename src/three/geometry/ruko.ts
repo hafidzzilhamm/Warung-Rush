@@ -1,15 +1,15 @@
 import { BoxGeometry, CylinderGeometry, PlaneGeometry, SphereGeometry, TorusGeometry, type BufferGeometry as Geo } from 'three'
-import { MENU, SEED, type MenuId } from '../../config'
-import { KULKAS, MEJA_MAKAN, PALEM_RUKO, POS_TENDA, RUKO, STASIUN } from '../../game/peta'
+import { MENU, SEED, type LokasiId, type MenuId } from '../../config'
+import { DAPUR, DINDING_DAPUR, KULKAS, MEJA_MAKAN, PALEM_RUKO, POS_TENDA, RUKO, STASIUN } from '../../game/peta'
 import { createRng } from '../../lib/rng'
 import { bidangTeks } from '../textures/papanTeks'
-import { bidangPoster } from '../textures/poster'
+import { bidangPoster, bidangTulisan } from '../textures/poster'
 import { ball, box, lathe, merge, paint, paintBy, place, tube, uv, type Part, type V3 } from './helpers'
 import { neonKotak, neonTeks } from './warung'
 
 /** Ruko dua lantai: tembok samping tertutup, etalase kaca di kedua sayapnya, dan perabot kayu yang lebih bagus. */
 
-const namaMenu = (id: MenuId) => MENU.find((m) => m.id === id)!.nama
+const infoMenu = (id: MenuId) => MENU.find((m) => m.id === id)!
 
 const KREM = '#f6e6c6'
 const KAYU = '#9a6238'
@@ -36,9 +36,10 @@ const sorotDinding = (g: Geo) => {
   return g
 }
 
-export function bangunanRuko([papanNama, lis]: string[]): { dalam: Part[]; belakang: Part[]; muka: Part[] } {
+export function bangunanRuko([papanNama, lis]: string[], lokasi: LokasiId): { dalam: Part[]; belakang: Part[]; muka: Part[]; loket: Part[] } {
   const { x: X, zJalan: Z0, zBelakang: Z1, plafon: H } = RUKO
   const rng = createRng(SEED + 640)
+  const menu = STASIUN.map((s) => ({ x: s.x, ...infoMenu(s.menu) })).filter((m) => !m.lokasi || m.lokasi === lokasi)
   const samping: Geo[] = []
   const plester: Geo[] = []
   const kayu: Geo[] = []
@@ -68,10 +69,10 @@ export function bangunanRuko([papanNama, lis]: string[]): { dalam: Part[]; belak
   }
   // Tembok kanan: papan menu dan wastafel dengan cermin.
   benda.push(balok([X - 0.05, 1.22, 1.0], [X, 2.72, 2.5], '#3a2114'))
-  STASIUN.forEach((m, i) => teks.push(place(bidangTeks(namaMenu(m.menu), 1.3, 0.185), [X - 0.056, 2.6 - i * 0.2, 1.75], [0, -Math.PI / 2, 0])))
-  benda.push(balok([X - 0.42, 0.74, 4.0], [X, 0.86, 4.7], '#f4f6f8'), balok([X - 0.3, 0.1, 4.25], [X - 0.08, 0.74, 4.45], '#dfe3ea'))
-  benda.push(paint(place(new CylinderGeometry(0.15, 0.13, 0.02, 20), [X - 0.22, 0.862, 4.35]), '#9fb3c4'), paint(tube([[X - 0.04, 0.86, 4.35], [X - 0.04, 1.06, 4.35], [X - 0.16, 1.07, 4.35], [X - 0.17, 1.0, 4.35]], 0.014, 14, 7), '#c4c8d0'))
-  benda.push(balok([X - 0.03, 1.22, 4.02], [X, 2.0, 4.68], KAYU), balok([X - 0.036, 1.27, 4.07], [X, 1.95, 4.63], '#b9d3e2'))
+  menu.forEach((m, i) => teks.push(place(bidangTeks(m.nama, 1.3, 0.146), [X - 0.056, 2.62 - i * 0.162, 1.75], [0, -Math.PI / 2, 0])))
+  benda.push(balok([X - 0.42, 0.74, 2.75], [X, 0.86, 3.45], '#f4f6f8'), balok([X - 0.3, 0.1, 3.0], [X - 0.08, 0.74, 3.2], '#dfe3ea'))
+  benda.push(paint(place(new CylinderGeometry(0.15, 0.13, 0.02, 20), [X - 0.22, 0.862, 3.1]), '#9fb3c4'), paint(tube([[X - 0.04, 0.86, 3.1], [X - 0.04, 1.06, 3.1], [X - 0.16, 1.07, 3.1], [X - 0.17, 1.0, 3.1]], 0.014, 14, 7), '#c4c8d0'))
+  benda.push(balok([X - 0.03, 1.22, 2.77], [X, 2.0, 3.43], KAYU), balok([X - 0.036, 1.27, 2.82], [X, 1.95, 3.38], '#b9d3e2'))
   // Tembok kiri: neon merah muda di atas sofanya.
   const neon = merge([neonTeks('MAKAN', 0.3, '#ff2f7d', 3, 0.02), neonTeks('ENAK', 0.3, '#ffb400', 3, 0.02).translate(0, -0.42, 0)])
   benda.push(balok([-X, 1.42, -1.62], [-X + 0.035, 2.4, -0.34], '#141826'))
@@ -103,14 +104,13 @@ export function bangunanRuko([papanNama, lis]: string[]): { dalam: Part[]; belak
     }
   }
 
-  // Tembok belakang dapur: keramik putih, penyedot asap, rak, dan nama menu di atas tiap tempat masak.
-  const [bPlester, bBenda, bLampu, bTeks]: Geo[][] = [[], [], [], []]
+  // Tembok belakang dapur: keramik putih, penyedot asap, dan rak.
+  const [bPlester, bBenda, bLampu]: Geo[][] = [[], [], []]
   bPlester.push(balok([-X, 0, Z1], [X, H + 0.1, Z1 + 0.12], KREM, 1.05, 0.8))
   for (let r = 0; r < 9; r++) for (let k = 0; k < 27; k++) bPlester.push(balok([-4.86 + k * 0.36 + (r % 2 ? 0.18 : 0), 0.95 + r * 0.19, Z1 - 0.02], [-4.52 + k * 0.36 + (r % 2 ? 0.18 : 0), 1.125 + r * 0.19, Z1], '#eef1ee', rng.range(0.92, 1.08)))
   bPlester.push(balok([-4.9, 2.67, Z1 - 0.05], [5.1, 2.75, Z1], lis!))
-  STASIUN.forEach((m) => bTeks.push(place(bidangTeks(namaMenu(m.menu), 1.2, 0.25), [m.x, 2.93, Z1 - 0.012], [0, Math.PI, 0])))
-  bBenda.push(balok([-4.7, 2.08, Z1 - 0.75], [-0.75, 2.24, Z1], '#b9c0c9'), balok([-4.5, 2.24, Z1 - 0.55], [-0.95, 2.52, Z1], '#a4acb6'), balok([-2.95, 2.52, Z1 - 0.4], [-2.5, H, Z1], '#b9c0c9'))
-  bLampu.push(balok([-4.4, 2.065, Z1 - 0.5], [-1.05, 2.08, Z1 - 0.42], '#ffe0b0', 2))
+  bBenda.push(balok([-4.7, 2.08, Z1 - 0.75], [0.02, 2.24, Z1], '#b9c0c9'), balok([-4.5, 2.24, Z1 - 0.55], [-0.2, 2.52, Z1], '#a4acb6'), balok([-2.95, 2.52, Z1 - 0.4], [-2.5, H, Z1], '#b9c0c9'))
+  bLampu.push(balok([-4.4, 2.065, Z1 - 0.5], [-0.3, 2.08, Z1 - 0.42], '#ffe0b0', 2))
   for (const y of [1.55, 2.05]) {
     bBenda.push(balok([0.2, y, Z1 - 0.26], [4.7, y + 0.035, Z1], KAYU))
     for (let k = 0; k < 13; k++) {
@@ -120,6 +120,39 @@ export function bangunanRuko([papanNama, lis]: string[]): { dalam: Part[]; belak
       else if (jenis === 1) bBenda.push(paint(place(new CylinderGeometry(0.06, 0.06, 0.18, 12), [x, y + 0.125, Z1 - 0.13]), rng.pick(['#d9563a', '#e8b53a', '#7fb356'])), paint(place(new CylinderGeometry(0.064, 0.064, 0.03, 12), [x, y + 0.23, Z1 - 0.13]), '#4a2a18'))
       else bBenda.push(paint(place(new CylinderGeometry(0.028, 0.045, 0.24, 10), [x, y + 0.155, Z1 - 0.13]), rng.pick(['#2f6b5c', '#8a3208', '#c3211a'])))
     }
+  }
+
+  // Dinding depan dapur. Di tengahnya loket selebar konter, tempat makanannya diambil.
+  const [lPlester, lBenda, lLampu, lPoster]: Geo[][] = [[], [], [], []]
+  const { z0: D0, z1: D1, x: DX } = DINDING_DAPUR
+  const ATAS = TINGGI_LOKET
+  for (const s of [-1, 1]) {
+    const papan = (a: number, b: number, y0: number, y1: number, z0: number, z1: number, warna: string, ke = lPlester) => ke.push(balok([s > 0 ? a : -b, y0, z0], [s > 0 ? b : -a, y1, z1], warna, 1, ke === lPlester ? 0.45 : 0))
+    papan(DX, X, 0, H, D0, D1, KREM)
+    papan(DX, X, 0.1, 1.02, D0 - 0.03, D0, KAYU, lBenda)
+    papan(DX, X, 1.02, 1.09, D0 - 0.055, D0, lis!, lBenda)
+    papan(DX, X, 0, 0.1, D0 - 0.045, D0, '#4a2a18', lBenda)
+    papan(DX - 0.03, DX + 0.08, DAPUR.tinggi, ATAS, D0 - 0.04, D1 + 0.03, '#6b4226', lBenda)
+  }
+  lPlester.push(balok([-DX, ATAS, D0], [DX, H, D1], KREM, 1, 0.45))
+  // Kusen kayu, dan tiang tipis di antara loketnya.
+  lBenda.push(balok([-DX - 0.08, ATAS - 0.02, D0 - 0.05], [DX + 0.08, ATAS + 0.07, D1 + 0.03], '#6b4226'))
+  for (const x of [-2.1, 1.17]) lBenda.push(balok([x - 0.035, DAPUR.tinggi, D0], [x + 0.035, ATAS, D1], '#6b4226'))
+  // Kanopi kain pendek dan neon di atas loket.
+  for (let k = 0; k < 24; k++) lBenda.push(paint(place(new BoxGeometry((DX * 2 + 0.2) / 24, 0.02, 0.3), [-DX - 0.1 + ((k + 0.5) * (DX * 2 + 0.2)) / 24, 2.5, D0 - 0.13], [-0.5, 0, 0]), k % 2 ? '#fff1d6' : papanNama!))
+  lBenda.push(balok([-1.75, 2.72, D0 - 0.05], [1.75, 3.3, D0], '#141826'))
+  const ambil = neonTeks('AMBIL DI SINI', 0.3, '#ffb400', 3, 0.02)
+  lLampu.push(place(ambil, [0, 2.86, D0 - 0.08], [0, Math.PI, 0]), place(neonKotak(3.3, 0.48, '#ff2f6d', 2.6, 0.016), [0, 3.01, D0 - 0.07], [0, Math.PI, 0]))
+  // Lampu kecil di bawah kusen, menerangi piring di loket.
+  lLampu.push(balok([-DX + 0.1, ATAS - 0.035, D0 + 0.03], [DX - 0.1, ATAS - 0.02, D0 + 0.08], '#ffd9a0', 1.8))
+  // Pintu ayun dapur dengan jendela bulat, di kanan. Di kiri papan pengingat dan gambar.
+  lBenda.push(balok([5.98, 0, D0 - 0.06], [7.02, 2.2, D0], '#6b4226'), balok([6.06, 0.02, D0 - 0.08], [6.94, 2.12, D0 - 0.02], '#2f6b5c'), balok([6.16, 0.1, D0 - 0.09], [6.84, 0.42, D0 - 0.07], '#b9c0c9'))
+  lBenda.push(paint(place(new CylinderGeometry(0.21, 0.21, 0.03, 26), [6.5, 1.58, D0 - 0.08], [Math.PI / 2, 0, 0]), '#b9c0c9'), balok([6.12, 0.9, D0 - 0.12], [6.17, 1.25, D0 - 0.08], '#b9c0c9'))
+  lLampu.push(paint(place(new CylinderGeometry(0.17, 0.17, 0.035, 26), [6.5, 1.58, D0 - 0.082], [Math.PI / 2, 0, 0]), '#ffd9a0', 0.9))
+  lPoster.push(place(bidangTulisan(10, 1.0), [6.5, 2.52, D0 - 0.02], [0, Math.PI, 0]), place(bidangTulisan(11, 0.76), [7.45, 1.62, D0 - 0.02], [0, Math.PI, 0]))
+  for (const [x, i] of [[-5.75, 1], [-6.95, 5]] as const) {
+    lBenda.push(balok([x - 0.42, 1.28, D0 - 0.035], [x + 0.42, 2.46, D0], '#3a2114'))
+    lPoster.push(place(bidangPoster(i, 1.06), [x, 1.87, D0 - 0.04], [0, Math.PI, 0]))
   }
 
   // Muka bangunan: etalase kaca di sayap kiri dan kanan, papan nama, lalu lantai dua dengan balkon.
@@ -190,7 +223,12 @@ export function bangunanRuko([papanNama, lis]: string[]): { dalam: Part[]; belak
       { geo: merge(bPlester), mat: 'plester' },
       { geo: merge(bBenda), mat: 'plastik' },
       { geo: merge(bLampu), mat: 'lampu' },
-      { geo: merge(bTeks), mat: 'papanTeks' },
+    ],
+    loket: [
+      { geo: merge(lPlester), mat: 'plester' },
+      { geo: merge(lBenda), mat: 'plastik' },
+      { geo: merge(lLampu), mat: 'lampu' },
+      { geo: merge(lPoster), mat: 'poster' },
     ],
     muka: [
       { geo: merge(mPlester), mat: 'plester' },
@@ -276,3 +314,4 @@ export function lampuRotan(): Part[] {
   ]
 }
 export const TINGGI_LAMPU_RUKO = 2.95
+export const TINGGI_LOKET = 1.98

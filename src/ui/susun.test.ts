@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { susunBalon, type Balon } from './susun'
+import { susunBalon, tempatOcehan, type Balon, type Kotak } from './susun'
 
 const balon = (id: number, x: number, y: number, lain: Partial<Balon> = {}): Balon => ({ id, x, y, jauh: id, skala: 1, lebar: 100, tinggi: 76, penting: false, tadiPenuh: false, ...lain })
 const susun = (b: Balon[], penuh = true) => susunBalon(b, 130, 0, 844, penuh)
@@ -34,5 +34,25 @@ describe('susunan balon', () => {
   it('yang ketutup bagian atas disembunyikan, kecuali penting', () => {
     expect(susun([balon(1, 200, 60)]).size).toBe(0)
     expect(susun([balon(1, 200, 60, { penting: true })]).size).toBe(1)
+  })
+})
+
+describe('balon ocehan', () => {
+  it('naik melewati balon pesanan yang menghalangi, dan tidak masuk ke kartu atas', () => {
+    const terisi: Kotak[] = []
+    const b = susunBalon([balon(1, 400, 330)], 130, 0, 844, true, terisi).get(1)!
+    const o = tempatOcehan(400, 330, 160, 34, terisi, 130, 0, 844)!
+    expect(o.y).toBeLessThan(b.y - 76)
+    expect(o.y - 34).toBeGreaterThanOrEqual(130)
+    // Kalau atasnya sudah penuh, pindah ke samping.
+    const samping = tempatOcehan(400, 330, 160, 34, [{ x0: 350, x1: 450, y0: 140, y1: 340 }], 130, 0, 844)!
+    expect(Math.abs(samping.x - 400)).toBeGreaterThan(100)
+  })
+
+  it('digeser masuk kalau orangnya di pinggir layar', () => {
+    expect(tempatOcehan(20, 330, 160, 34, [], 130, 0, 844)!.x).toBe(80)
+    expect(tempatOcehan(-30, 330, 160, 34, [], 130, 0, 844)).toBeNull()
+    // Kepala yang ketutup kartu atas tidak usah dibuatkan balon.
+    expect(tempatOcehan(400, 90, 160, 34, [], 130, 0, 844)).toBeNull()
   })
 })

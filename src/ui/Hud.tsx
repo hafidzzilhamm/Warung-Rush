@@ -9,7 +9,9 @@ import { TargetHud } from './DaftarTarget'
 import { rupiah } from './rupiah'
 import { TombolSetelan } from './TombolSetelan'
 import { TombolToko } from './TombolToko'
-import { barSabar, batasLayar, cincinAksi, fpsLayar, jamHari, gelembung, melayang, type Melayang } from './lapisan'
+import type { OcehanTampil } from '../game/celoteh'
+import { useCeloteh } from '../store/celoteh'
+import { balonOcehan, barSabar, batasLayar, cincinAksi, fpsLayar, jamHari, gelembung, melayang, type Melayang } from './lapisan'
 
 function Ikon({ menu, className = '', redup = false }: { menu: MenuId; className?: string; redup?: boolean }) {
   const src = useGame((s) => s.ikon[menu])
@@ -82,6 +84,37 @@ function Gelembung({ p }: { p: TampilPelanggan }) {
       <div className="hidden w-12 rounded-full bg-krem p-1 shadow-[0_2px_0_rgb(0_0_0/.3)] group-data-[bentuk=ringkas]:block">
         <BarSabar ids={[p.id]} />
       </div>
+    </div>
+  )
+}
+
+const WARNA_OCEHAN = { biasa: 'bg-white text-malam', senang: 'bg-[#fff0b8] text-malam', marah: 'bg-[#ffd3cb] text-[#8a1a10]' }
+
+function BalonOcehan({ o }: { o: OcehanTampil }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = ref.current!
+    balonOcehan.set(o.nomor, { el, siapa: o.siapa, lebar: el.offsetWidth, tinggi: el.offsetHeight })
+    return () => void balonOcehan.delete(o.nomor)
+  }, [o.nomor, o.siapa])
+  return (
+    <div ref={ref} className="invisible absolute top-0 left-0 z-[90]">
+      <div className="ocehan origin-bottom">
+        <p className={`rounded-full px-3 py-0.5 text-base leading-6 font-bold whitespace-nowrap shadow-[0_2px_0_rgb(0_0_0/.3)] ${WARNA_OCEHAN[o.rasa]}`}>{o.teks}</p>
+        <div className={`mx-auto -mt-px h-1.5 w-3 [clip-path:polygon(0_0,100%_0,50%_100%)] ${WARNA_OCEHAN[o.rasa]}`} />
+      </div>
+    </div>
+  )
+}
+
+/** Yang diucapkan pembeli dan karyawan. Cuma hiasan, jadi tidak dibacakan pembaca layar. */
+function SemuaOcehan() {
+  const daftar = useCeloteh((s) => s.daftar)
+  return (
+    <div aria-hidden>
+      {daftar.map((o) => (
+        <BalonOcehan key={o.nomor} o={o} />
+      ))}
     </div>
   )
 }
@@ -395,6 +428,7 @@ export function Hud() {
           <Gelembung key={p.id} p={p} />
         ))}
       {ojek && <Gelembung p={ojek} />}
+      <SemuaOcehan />
       <TeksMelayang />
       <Pengumuman />
       <header ref={kepala} className="@container absolute inset-x-0 top-0 z-[300] pt-[max(10px,var(--aman-atas))] pr-[max(14px,var(--aman-kanan))] pl-[max(14px,var(--aman-kiri))]">

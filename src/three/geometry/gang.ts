@@ -30,7 +30,7 @@ const LAMPU: [number, number, number, number][] = [
  * Lorong sempit di antara rumah bergenteng, dengan jemuran, bendera, kabel, motor parkir, dan lampu di tiap rumah.
  * Di dekat stasiun rumah sebelah jauhnya lebih pendek supaya tidak menembus pagar rel.
  */
-export function gang(sisi: 1 | -1, stasiun: boolean): Part[] {
+export function gang(sisi: 1 | -1): Part[] {
   const { z0, z1, ujung } = GANG
   const [x0, belok, x1] = [X0, BELOK, X1]
   const kanan = sisi > 0
@@ -139,7 +139,7 @@ export function gang(sisi: 1 | -1, stasiun: boolean): Part[] {
   rumah(0, x0, belok, z1, -1.7, 2.8, 1.15, '#a8472c')
   rumah(1, x1, DALAM - 0.2, z1, -2.2, 2.65, 1.05, '#8f3d2a')
   // Di kota temboknya diteruskan sampai deretan toko seberang, jadi tokonya berhenti pas di tembok ini.
-  rumah(2, x0, 15.1, stasiun ? -10.75 : -14.7, z0, 2.95, stasiun ? 1 : 1.75, '#94452f')
+  rumah(2, x0, 15.1, -14.7, z0, 2.95, 1.75, '#94452f')
   rumah(3, 15.2, DALAM + 1.5, -10.75, z0, 3.5, 1, '#a8472c')
   // Rumah di sela toko tetangga dan gang, jadi latar pos ronda dan toko kelontong.
   balok([X_UJUNG_TOKO - GESER + 0.02, 0, Z_RUKO_SEBELAH], [x0 + 0.1, 3.3, -0.6], warna[0]!, cat, 1.8)

@@ -76,7 +76,7 @@ export function Pajangan() {
       )}
       {akuarium && <Akuarium />}
       {maneki && <Maneki />}
-      {piala && <Model parts={MODEL.piala()} position={[2.04, DAPUR.tinggi, DAPUR.z - 0.12]} rotation={[0, Math.PI, 0]} scale={1.15} />}
+      {piala && <Model parts={MODEL.piala()} position={[2.06, DAPUR.tinggi, DAPUR.z - 0.12]} rotation={[0, Math.PI, 0]} scale={1.15} />}
     </>
   )
 }

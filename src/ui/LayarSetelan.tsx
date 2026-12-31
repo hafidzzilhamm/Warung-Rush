@@ -1,16 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { bukaCara, bukaSetelan, keMenu, mulaiDariAwal, useGame } from '../store/game'
 import type { TingkatGrafis } from '../config'
-import { KEPEKAAN, layarSentuh, PILIHAN_GRAFIS, PILIHAN_LAJU, useSetelan, type PilihanLaju } from '../store/setelan'
+import { KEPEKAAN, layarSentuh, PILIHAN_GRAFIS, useSetelan } from '../store/setelan'
 import { Lembar } from './Lembar'
 import { bisaLayarPenuh, gantiLayarPenuh } from './panggung'
 
 const NAMA: Record<TingkatGrafis, string> = { rendah: 'Rendah', sedang: 'Sedang', tinggi: 'Tinggi' }
-
-const LAJU: Record<PilihanLaju, [string, string]> = {
-  normal: ['Normal 60', 'Mulus dan adem. Cocok buat main lama.'],
-  maks: ['Max 90', 'Lebih mulus di layar 90 Hz ke atas, tapi HP lebih cepat hangat.'],
-}
 
 const ISI = {
   rendah: 'Paling ringan. Tanpa pantulan dan cahaya di udara.',
@@ -80,12 +75,11 @@ export function LayarSetelan() {
       <Kartu judul="Suara">
         <Saklar label="Suara" nyala={s.suara} onUbah={(suara) => s.ubah({ suara })} />
         {s.suara && <Saklar label="Musik" nyala={s.musik} onUbah={(musik) => s.ubah({ musik })} />}
+        <Saklar label="Celoteh orang" isi="Pembeli dan karyawan ngobrol, dengan balon teks" nyala={s.celoteh} onUbah={(celoteh) => s.ubah({ celoteh })} />
       </Kartu>
       <Kartu judul="Tampilan">
         <Pilihan label="Kualitas grafis" nilai={s.grafis} daftar={PILIHAN_GRAFIS.map((p) => [p, NAMA[p]] as const)} onPilih={(grafis) => s.ubah({ grafis })} />
         <p className="-mt-2 text-base leading-5">{ISI[s.grafis]}</p>
-        <Pilihan label="FPS" nilai={s.laju} daftar={PILIHAN_LAJU.map((p) => [p, LAJU[p][0]] as const)} onPilih={(laju) => s.ubah({ laju })} />
-        <p className="-mt-2 text-base leading-5">{LAJU[s.laju][1]}</p>
         <Saklar label="Tampilkan FPS" nyala={s.tampilFps} onUbah={(tampilFps) => s.ubah({ tampilFps })} />
         {layarSentuh && <Saklar label="Balik layar" isi="Buat yang pegang HP dari sisi satunya" nyala={s.balik} onUbah={(balik) => s.ubah({ balik })} />}
         {bisaLayarPenuh() && <Saklar label="Layar penuh" nyala={penuh} onUbah={() => void gantiLayarPenuh()} />}

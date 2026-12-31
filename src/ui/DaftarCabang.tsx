@@ -27,7 +27,7 @@ export function DaftarCabang() {
               <p className="flex-1 text-base leading-5">{l.teks}</p>
               {tingkat && (
                 <p className="mt-1 text-base leading-5 font-bold text-[#14693a]">
-                  {bisaDitinggal(tingkat) ? `Setoran ${rupiah(setoranCabang(tingkat))} per hari kalau ditinggal` : <span className="text-[#a8261a]">Belum bisa jalan sendiri</span>}
+                  {bisaDitinggal(tingkat) ? `Setoran ${rupiah(setoranCabang(tingkat, id))} per hari kalau ditinggal` : <span className="text-[#a8261a]">Belum bisa jalan sendiri</span>}
                 </p>
               )}
               <div className="mt-2">
@@ -60,7 +60,7 @@ export function DaftarCabang() {
                     {kurang > 0 ? `${rupiah(l.harga)}, kurang ${rupiah(kurang)}` : `Beli ${rupiah(l.harga)}`}
                   </button>
                 )}
-                {yakin === id && !belum.length && kurang <= 0 && <p className="mt-1.5 text-base leading-5">Warungnya mulai kecil lagi. Nampan, sandal, dan resep ikut pindah.</p>}
+                {yakin === id && !belum.length && kurang <= 0 && <p className="mt-1.5 text-base leading-5">Warungnya mulai kecil lagi. Resep ikut pindah, tapi nampan, sandal, dan karyawan mulai dari awal.</p>}
               </div>
             </li>
           )

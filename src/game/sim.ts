@@ -1,8 +1,8 @@
 import { BINTANG, DURASI, HARI, KEJUTAN, KENALAN, LANGGANAN, LOKASI, MENU, OJEK, PELANGGAN, PEMAIN, SIFAT, SUASANA, type KejutanId, type LokasiId, type MenuId, type MenuItem, type SifatId, type SuasanaId } from '../config'
 import { createRng, type Rng } from '../lib/rng'
 import { buatPeta, cariJalan, tabrakan, type Peta } from './navigasi'
-import { bobotMenu, buatTarget, mejaDipakai, suasanaHari, type Target } from './hari'
-import { ANTREAN, batasPemain, GAS, KASIR, KURSI, MEJA, MEJA_MAKAN, PARKIR_OJEK, pintuDunia, POS_KOKI, POS_PELAYAN, POSISI_GAS, POSISI_KASIR, POSISI_KUCING, POSISI_OJEK, POSISI_PENGAMEN, POSISI_SEKRING, RINTANGAN_RUKO, rintanganMeja, rintanganTetap, SEKRING, STASIUN, X_UJUNG_TOKO, Z_MASAK, DAPUR, type Kotak, type Titik2 } from './peta'
+import { adaOjek, bobotMenu, buatTarget, mejaDipakai, suasanaHari, type Target } from './hari'
+import { ANTREAN, batasPemain, GAS, KASIR, KURSI, MEJA, MEJA_MAKAN, PARKIR_OJEK, pintuDunia, POS_KOKI, POS_PELAYAN, POSISI_GAS, POSISI_KASIR, POSISI_KUCING, POSISI_OJEK, POSISI_PENGAMEN, POSISI_SEKRING, RINTANGAN_RUKO, rintanganMeja, rintanganTetap, SEKRING, STASIUN, X_UJUNG_TOKO, Z_KOKI, Z_MASAK, DAPUR, type Kotak, type Titik2 } from './peta'
 
 import { hitungStat, type Stat, type Tingkat } from './upgrade'
 
@@ -235,13 +235,13 @@ function buatJadwal(rng: Rng, hari: number, stat: Stat) {
 }
 
 export function buatSim(seed: number, awal: Awal = {}): Sim {
-  const stat = hitungStat(awal.upgrade ?? {})
+  const lokasi = awal.lokasi ?? 'tenda'
+  const stat = hitungStat(awal.upgrade ?? {}, lokasi)
   const hari = awal.hari ?? 1
   const suasana = awal.suasana ?? suasanaHari(hari)
-  const lokasi = awal.lokasi ?? 'tenda'
   const bintang = awal.bintang ?? BINTANG.awal
   const dipakai = mejaDipakai(stat, suasana)
-  const orang = (id: string, peran: Karyawan['peran'], rumah: Titik2, laju: number): Karyawan => ({ id, peran, pos: { ...rumah }, arah: peran === 'koki' ? 0 : Math.PI, jalur: [], laju, jalan: false, nampan: [], tugas: null, klaim: [], mengantar: false, proses: 0, rumah })
+  const orang = (id: string, peran: Karyawan['peran'], rumah: Titik2, laju: number): Karyawan => ({ id, peran, pos: { ...rumah }, arah: Math.PI, jalur: [], laju, jalan: false, nampan: [], tugas: null, klaim: [], mengantar: false, proses: 0, rumah })
   const karyawan = Array.from({ length: stat.pelayan }, (_, i) => orang(`pelayan${i + 1}`, 'pelayan', POS_PELAYAN[i]!, stat.lajuPelayan))
   if (stat.kasir) karyawan.push(orang('kasir', 'kasir', POSISI_KASIR, 0))
   if (stat.koki) karyawan.push(orang('koki', 'koki', POS_KOKI, stat.lajuKoki))
@@ -258,7 +258,7 @@ export function buatSim(seed: number, awal: Awal = {}): Sim {
     kejutan: null,
     jadwalKejutan: awal.tenang ? [] : buatJadwal(createRng(seed + 31), hari, stat),
     ojek: null,
-    jedaOjek: awal.tenang || !stat.ojek ? Infinity : 22,
+    jedaOjek: awal.tenang || !adaOjek(stat, suasana) ? Infinity : 22,
     sudahMampir: new Set(),
     fase: 'buka',
     waktu: 0,
@@ -291,7 +291,7 @@ const antrean = (s: Sim) => s.pelanggan.filter((p) => p.status === 'antre')
 /** Urutan melayani: yang buru-buru dulu, lalu yang datang duluan. Nomor pembeli selalu naik, jadi sekalian urutan datangnya. */
 export const duluan = (a: Pick<Pelanggan, 'id' | 'sifat'>, b: Pick<Pelanggan, 'id' | 'sifat'>) => Number(b.sifat === 'buruBuru') - Number(a.sifat === 'buruBuru') || a.id - b.id
 const kursiKosong = (s: Sim) => s.kursi.find((k) => k.pelanggan === null && !k.kotor && !k.tutup)
-const posStasiun = (menu: MenuId): Titik2 => ({ x: STASIUN.find((s) => s.menu === menu)!.x, z: Z_MASAK })
+const posStasiun = (menu: MenuId, z = Z_MASAK): Titik2 => ({ x: STASIUN.find((s) => s.menu === menu)!.x, z })
 
 function putarKe(arah: number, tuju: number, maks: number) {
   let d = (tuju - arah) % (Math.PI * 2)
@@ -714,8 +714,8 @@ function majukanKejutan(s: Sim, dt: number) {
   usirKejutan(k, s)
 }
 
-/** Ojeknya keluar dari gang yang sama dengan pembeli. Di pantai jalannya lurus, jadi datang dari jauh. */
-const pintuOjek = (s: Sim): Titik2 => (s.lokasi === 'pantai' ? { x: 34, z: PARKIR_OJEK.z } : pintuDunia(s.lokasi)[1]!)
+/** Ojeknya keluar dari gang yang sama dengan pembeli. Di pantai dan stasiun jalannya lurus, jadi datang dari jauh. */
+const pintuOjek = (s: Sim): Titik2 => (s.lokasi === 'tenda' ? pintuDunia(s.lokasi)[1]! : { x: 34, z: PARKIR_OJEK.z })
 
 function majukanOjek(s: Sim, dt: number) {
   const o = s.ojek
@@ -875,11 +875,12 @@ function pilihTugas(s: Sim, k: Karyawan) {
 
   if (k.peran === 'koki') {
     if (gasHabis(s)) return
-    const menu = perluDimasak(s).find((m) => {
-      const t = tungkuUntuk(s, m)!
-      return !t.masak && t.siap < MAKS_SIAP
-    })
-    if (menu) ke({ jenis: 'masak', menu }, posStasiun(menu))
+    const kosong = s.tungku.filter((t) => !t.masak && t.siap < MAKS_SIAP)
+    const menu =
+      perluDimasak(s).find((m) => kosong.some((t) => t.menu === m)) ??
+      // Tidak ada pesanan yang kurang: isi stok, dari yang paling sedikit.
+      (s.fase === 'buka' ? kosong.filter((t) => t.siap < s.stat.stokKoki).sort((a, b) => a.siap - b.siap)[0]?.menu : undefined)
+    if (menu) ke({ jenis: 'masak', menu }, posStasiun(menu, Z_KOKI))
     return
   }
 
@@ -955,14 +956,15 @@ function majukanKaryawan(s: Sim, k: Karyawan, dt: number) {
     pilihTugas(s, k)
     if (!k.tugas) {
       if (jarak(k.pos, k.rumah) > 0.3) k.jalur = cariJalan(s.peta, k.pos, k.rumah)
-      else k.arah = putarKe(k.arah, k.peran === 'koki' ? 0 : Math.PI, dt * 6)
+      else k.arah = putarKe(k.arah, Math.PI, dt * 6)
     }
     return
   }
 
   const g = k.tugas
   const lama = g.jenis === 'antar' ? DURASI.antar * 1.6 : g.jenis === 'beres' ? DURASI.bereskan * 1.6 : g.jenis === 'masak' ? 0.6 : infoMenu[g.menu].cara === 'racik' ? infoMenu[g.menu].durasi * 1.3 : 0.4
-  k.arah = putarKe(k.arah, g.jenis === 'antar' || g.jenis === 'beres' ? Math.PI : 0, dt * 10)
+  // Cuma waktu mengambil makanan badannya menghadap dapur. Koki di balik konter menghadap pembeli.
+  k.arah = putarKe(k.arah, g.jenis === 'ambil' ? 0 : Math.PI, dt * 10)
   k.proses += dt / lama
   if (k.proses < 1) return
   k.proses = 0

@@ -2,12 +2,15 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import { DataTexture, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, MathUtils, PlaneGeometry, RedFormat, RepeatWrapping, ShaderMaterial, Vector3 } from 'three'
 import { SEED } from '../../config'
-import { DAPUR, STASIUN } from '../../game/peta'
+import { DAPUR, STASIUN, X_KHAS } from '../../game/peta'
 import { createNoise } from '../../lib/noise'
 import { createRng } from '../../lib/rng'
+import { infoMenu } from '../../game/sim'
 import { dunia } from '../../store/game'
 
-const TUNGKU = ['nasiGoreng', 'mieGoreng', 'bakso'] as const
+/** Tempat asapnya keluar. Panggangan menu khas selalu di tempat yang sama. */
+const TUNGKU = ['nasiGoreng', 'mieGoreng', 'bakso', 'khas', 'wedangJahe'] as const
+const X = (m: (typeof TUNGKU)[number]) => (m === 'khas' ? X_KHAS : STASIUN.find((s) => s.menu === m)!.x + (m === 'wedangJahe' ? 0.03 : 0))
 
 function teksturAsap() {
   const N = 64
@@ -21,7 +24,7 @@ function teksturAsap() {
   return t
 }
 
-/** Asap tipis dari wajan yang sedang dipakai, dan uap panci bakso. Semua gumpalan satu draw call. */
+/** Asap tipis dari wajan dan panggangan yang sedang dipakai, uap panci bakso, dan uap kendi jahe. Semua gumpalan satu draw call. */
 export function Asap({ gumpal }: { gumpal: number }) {
   const tekstur = useMemo(teksturAsap, [])
   const geo = useMemo(() => {
@@ -43,14 +46,14 @@ export function Asap({ gumpal }: { gumpal: number }) {
       new ShaderMaterial({
         uniforms: {
           uWaktu: { value: 0 },
-          uKuat: { value: [0, 0, 0] },
-          uAsal: { value: TUNGKU.map((m) => new Vector3(STASIUN.find((s) => s.menu === m)!.x, DAPUR.tinggi + 0.2, DAPUR.z)) },
+          uKuat: { value: TUNGKU.map(() => 0) },
+          uAsal: { value: TUNGKU.map((m) => new Vector3(X(m), DAPUR.tinggi + 0.2, DAPUR.z)) },
           uNoise: { value: tekstur },
         },
         transparent: true,
         depthWrite: false,
         vertexShader: `
-          attribute vec3 sifat; uniform float uWaktu; uniform float uKuat[3]; uniform vec3 uAsal[3];
+          attribute vec3 sifat; uniform float uWaktu; uniform float uKuat[${TUNGKU.length}]; uniform vec3 uAsal[${TUNGKU.length}];
           varying vec2 vUv; varying float vAlfa, vUmur, vAcak;
           void main() {
             int k = int( sifat.x + 0.5 );
@@ -83,8 +86,9 @@ export function Asap({ gumpal }: { gumpal: number }) {
     const kuat = mat.uniforms.uKuat!.value as number[]
     const { sim } = dunia
     TUNGKU.forEach((m, i) => {
-      const t = sim.tungku.find((k) => k.menu === m)
-      const uap = m === 'bakso' && sim.stat.menu.includes('bakso') ? 0.4 : 0
+      const t = sim.tungku.find((k) => (m === 'khas' ? infoMenu[k.menu].lokasi : k.menu === m))
+      // Panci bakso dan kendi jahe selalu mengepul pelan.
+      const uap = (m === 'bakso' || m === 'wedangJahe') && sim.stat.menu.includes(m) ? 0.4 : 0
       kuat[i] = MathUtils.damp(kuat[i]!, t?.masak && sim.kejutan?.jenis !== 'gas' ? 1 : uap, 2.5, Math.min(dt, 0.1))
     })
   })

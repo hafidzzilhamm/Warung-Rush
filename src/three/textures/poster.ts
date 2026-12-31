@@ -2,7 +2,7 @@ import { CanvasTexture, PlaneGeometry, SRGBColorSpace } from 'three'
 
 /** Semua poster di rolling door dan papan nama gang dilukis di satu tekstur, jadi cukup satu draw call. */
 const W = 1024
-const H = 1408
+const H = 1664
 const PW = 256
 const PH = 384
 
@@ -214,7 +214,7 @@ const POSTER: Lukis[] = [
   },
 ]
 
-/** Tulisan khas gang dan pantai: [teks tiap baris, warna dasar, warna huruf]. Ukurannya setengah papan nama. */
+/** Tulisan khas gang, pantai, stasiun, dan dapur ruko: [teks tiap baris, warna dasar, warna huruf]. Ukurannya setengah papan nama. */
 const TULISAN: [string[], string, string][] = [
   [['TAMU 1 x 24 JAM', 'WAJIB LAPOR', 'RT 03 / RW 05'], '#fff6df', '#1d4fa8'],
   [['NGEBUT', 'BENJOL!'], '#ffd23d', '#c3211a'],
@@ -222,6 +222,12 @@ const TULISAN: [string[], string, string][] = [
   [['TOKO BU TINI', 'Sembako & pulsa'], '#c3211a', '#fff6df'],
   [['KE PENGINAPAN', '50 meter'], '#fff1d6', '#7a3a1c'],
   [['PONDOK OMBAK', 'Ada kamar kosong'], '#1f5f7a', '#ffe9b0'],
+  [['PINTU MASUK', 'Siapkan tiketmu'], '#ffc21f', '#1b2a4a'],
+  [['PINTU KELUAR', 'Hati-hati di jalan'], '#ffc21f', '#1b2a4a'],
+  [['RUANG TUNGGU', 'Peron 1 & 2'], '#1d4fa8', '#fff6df'],
+  [['PARKIR MOTOR', 'Jangan lupa kunci'], '#1f5f7a', '#fff6df'],
+  [['KHUSUS KOKI', 'yang laper antre'], '#c3211a', '#fff6df'],
+  [['CUCI TANGAN', 'dulu, baru makan'], '#1f6b4a', '#fff6df'],
 ]
 
 /** Mural tembok kampung. */
@@ -261,11 +267,11 @@ const mural: Lukis = (c) => {
 }
 
 /** Papan nama panjang: [tulisan, warna dasar, warna huruf]. */
-const PAPAN = [['GANG MELATI', '#1f6b4a', '#ffe9b0'], ['GANG KENANGA', '#1f6b4a', '#ffe9b0'], ['SEWA PAPAN SELANCAR', '#c3422a', '#fff1d6'], ['ES KELAPA MUDA', '#2f7a4a', '#fff1d6']] as const
+const PAPAN = [['GANG MELATI', '#1f6b4a', '#ffe9b0'], ['GANG KENANGA', '#1f6b4a', '#ffe9b0'], ['SEWA PAPAN SELANCAR', '#c3422a', '#fff1d6'], ['ES KELAPA MUDA', '#2f7a4a', '#fff1d6'], ['LOKET TIKET', '#1d3f7a', '#fff1d6'], ['MINIMARKET 24 JAM', '#c3211a', '#fff1d6']] as const
 
 /** Letak tiap papan dan tulisan di atlas. */
-const kotakPapan = (i: number) => [(i % 2) * 512, i < 2 ? 768 : 1152] as const
-const kotakTulisan = (i: number) => (i < 4 ? ([512 + (i % 2) * 256, 896 + (i >> 1) * 128] as const) : ([(i - 4) * 256, 1280] as const))
+const kotakPapan = (i: number) => [(i % 2) * 512, [768, 1152, 1408][i >> 1]!] as const
+const kotakTulisan = (i: number) => (i < 4 ? ([512 + (i % 2) * 256, 896 + (i >> 1) * 128] as const) : ([((i - 4) % 4) * 256, i < 8 ? 1280 : 1536] as const))
 
 let cache: CanvasTexture | undefined
 
@@ -329,8 +335,8 @@ function bidang(lebar: number, tinggi: number, x: number, y: number, w: number, 
 
 export const JUMLAH_POSTER = POSTER.length
 export const bidangPoster = (i: number, tinggi: number) => bidang((tinggi * PW) / PH, tinggi, (i % 4) * PW, Math.floor(i / 4) * PH, PW, PH)
-/** Urutannya: gang kanan, gang kiri, sewa selancar, kelapa muda. */
+/** Urutannya: gang kanan, gang kiri, sewa selancar, kelapa muda, loket tiket, minimarket. */
 export const bidangPapan = (i: number, lebar: number) => bidang(lebar, lebar / 4, ...kotakPapan(i), 512, 128)
 export const bidangMural = (lebar: number) => bidang(lebar, lebar / 2, 0, 896, 512, 256)
-/** Urutannya: wajib lapor, ngebut, pos ronda, toko, arah penginapan, nama penginapan. */
+/** Urutannya: wajib lapor, ngebut, pos ronda, toko, arah penginapan, nama penginapan, pintu masuk, pintu keluar, ruang tunggu, parkir, khusus koki, cuci tangan. */
 export const bidangTulisan = (i: number, lebar: number) => bidang(lebar, lebar / 2, ...kotakTulisan(i), 256, 128)

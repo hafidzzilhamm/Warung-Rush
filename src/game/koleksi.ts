@@ -108,6 +108,8 @@ export function ukur(u: Ukuran, k: Keadaan): number {
       return jual('esTeh') + jual('esJeruk')
     case 'menuLengkap':
       return MENU.filter((m) => jual(m.id) >= 10).length
+    case 'menuKhas':
+      return MENU.filter((m) => m.lokasi && jual(m.id) >= 25).length
     case 'kucing':
       return kejutan('kucing')
     case 'perbaikan':

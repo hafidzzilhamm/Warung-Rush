@@ -9,7 +9,7 @@ import { payungTangan } from '../geometry/tambahan'
 import { dunia, permainanJalan, useGame } from '../../store/game'
 import { getMakanan } from '../geometry/makanan'
 import { nampan } from '../geometry/warung'
-import { Orang3D } from '../orang/Orang3D'
+import { mataKamera, Orang3D } from '../orang/Orang3D'
 import type { IdOrang } from '../orang/rangka'
 import { useHias } from '../hias'
 import { Muncul } from './Gerak'
@@ -98,11 +98,20 @@ function IsiNampan({ orang, isi }: { orang: Orang3D; isi: MenuId[] }) {
   )
 }
 
+/** Koki di balik konter bisa berdiri persis di antara kamera dan pemain yang menghadap jalan. */
+function menghalangi({ x, z }: { x: number; z: number }) {
+  const { pos } = dunia.sim.pemain
+  const dz = mataKamera.z - pos.z
+  if (dz < 0.5 || z < pos.z || z > mataKamera.z + 0.3) return false
+  return Math.abs(pos.x + ((mataKamera.x - pos.x) * (z - pos.z)) / dz - x) < 0.75
+}
+
 function Pekerja({ id, isi }: { id: string; isi: MenuId[] }) {
   const orang = useOrang(id)
   useFrame((_, dt) => {
     const k = dunia.sim.karyawan.find((x) => x.id === id)
     if (!k) return
+    orang.visible = k.peran !== 'koki' || !menghalangi(k.pos)
     orang.position.set(k.pos.x, 0.02, k.pos.z)
     orang.rotation.y = k.arah
     orang.gerak({ laju: k.jalan ? k.laju : 0, bawaNampan: k.nampan.length > 0, sibuk: !k.jalan && k.proses > 0 }, langkahGerak(dt))

@@ -1,5 +1,5 @@
 import { LOKASI, UPGRADE, type Upgrade } from '../config'
-import { berikutnya, syaratRuko } from '../game/upgrade'
+import { berikutnya, syaratRuko, upgradeDi } from '../game/upgrade'
 import { beli, bukaBuku, bukaTokoHariIni, bukaWarung, useGame } from '../store/game'
 import { DaftarCabang } from './DaftarCabang'
 import { Persiapan } from './DaftarTarget'
@@ -23,13 +23,14 @@ export function Syarat({ awal, daftar }: { awal: string; daftar: Upgrade[] }) {
 function Barang({ u }: { u: Upgrade }) {
   const uang = useGame((s) => s.uang)
   const upgrade = useGame((s) => s.upgrade)
+  const lokasi = useGame((s) => s.simpanan.lokasi)
   // Dibeli waktu warungnya sedang buka.
   const besok = useGame((s) => s.layar === 'main' && (s.upgrade[u.id] ?? 0) > (s.simpanan.upgrade[u.id] ?? 0))
   const punya = upgrade[u.id] ?? 0
-  const t = berikutnya(u.id, upgrade)
+  const t = berikutnya(u.id, upgrade, lokasi)
   const kurang = t ? t.harga - uang : 0
   // Ruko baru terbuka setelah semua upgrade lain mentok.
-  const syarat = t && u.id === 'ruko' ? syaratRuko(upgrade) : []
+  const syarat = t && u.id === 'ruko' ? syaratRuko(upgrade, lokasi) : []
   return (
     <li className="flex items-center gap-3 rounded-2xl bg-krem p-3 text-malam">
       <div className="min-w-0 flex-1">
@@ -65,7 +66,7 @@ function Barang({ u }: { u: Upgrade }) {
 
 /** Belanja sebelum warung buka atau di tengah hari. Belanjaannya dicatat sebagai pengeluaran hari itu. */
 export function LayarToko() {
-  const lokasi = useGame((s) => LOKASI[s.simpanan.lokasi].nama)
+  const lokasi = useGame((s) => s.simpanan.lokasi)
   const hari = useGame((s) => s.simpanan.hari)
   const uang = useGame((s) => s.uang)
   const belanja = useGame((s) => s.belanja)
@@ -80,7 +81,7 @@ export function LayarToko() {
       kepala={
         <>
         {sedangMain && <p className="mb-2 text-lg leading-6 font-semibold text-[#ffd9a8]">Yang kamu beli sekarang baru aktif di Hari {hari + 1}.</p>}
-        {!sedangMain && <p className="mb-2 text-lg leading-6 font-semibold text-[#ffd9a8]">{lokasi}</p>}
+        {!sedangMain && <p className="mb-2 text-lg leading-6 font-semibold text-[#ffd9a8]">{LOKASI[lokasi].nama}</p>}
         <dl aria-live="polite">
           <dt className="text-lg leading-6 font-semibold">Uang kamu</dt>
           <dd className="font-judul text-3xl leading-10 text-kuning tabular-nums">{rupiah(uang)}</dd>
@@ -106,7 +107,7 @@ export function LayarToko() {
         <section key={k} className="mb-5">
           <h2 className="font-judul mb-2 text-xl">{k}</h2>
           <ul className="grid gap-2 @3xl:grid-cols-2">
-            {UPGRADE.filter((u) => u.kelompok === k).map((u) => (
+            {upgradeDi(lokasi).filter((u) => u.kelompok === k).map((u) => (
               <Barang key={u.id} u={u} />
             ))}
           </ul>

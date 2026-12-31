@@ -9,6 +9,7 @@ import { sekaliPer } from '../../lib/sekali'
 import { perbaruiSuara } from '../../audio/suara'
 import { useApp } from '../../store/app'
 import { dunia, siarkanKejadian, sinkron, tutupHari, permainanJalan, ulangiLatar, useGame } from '../../store/game'
+import { majukanCeloteh } from '../../store/celoteh'
 import { useSetelan } from '../../store/setelan'
 import { mataKamera } from '../orang/Orang3D'
 import { perbaruiLapisan } from '../../ui/lapisan'
@@ -92,6 +93,7 @@ export function Mesin() {
     sinkron()
     siarkanKejadian()
     perbaruiSuara(dt)
+    majukanCeloteh(dt)
 
     mataKamera.copy(camera.position)
     if (camera instanceof PerspectiveCamera) {
