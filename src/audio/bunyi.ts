@@ -150,6 +150,14 @@ export const BUNYI = {
   },
 } satisfies Record<string, Bunyi>
 
+const TANGGA = [1047, 1175, 1319, 1568, 1760, 2093]
+
+/** Nada piring mendarat. Makin beruntun sajiannya, makin tinggi. */
+export function nadaSaji(c: Ctx, o: AudioNode, t: number, tingkat: number) {
+  nada(c, o, t, TANGGA[tingkat]!, { kuat: 0.085, lama: 0.24, tipe: 'triangle' })
+  nada(c, o, t + 0.05, TANGGA[tingkat]! * 1.5, { kuat: 0.03, lama: 0.16 })
+}
+
 export type NamaBunyi = keyof typeof BUNYI
 
 /** Dua puncak suara tiap vokal, dalam Hz. Ini yang bikin "a" kedengaran beda dari "i". */

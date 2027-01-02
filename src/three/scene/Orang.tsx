@@ -6,13 +6,15 @@ import { SUASANA, type MenuId } from '../../config'
 import { atapWarung } from '../../game/peta'
 import { cuaca } from '../efek/seragam'
 import { payungTangan } from '../geometry/tambahan'
-import { dunia, permainanJalan, useGame } from '../../store/game'
+import type { Kejadian } from '../../game/sim'
+import { LAMA_TERBANG } from '../../lib/rasa'
+import { dengarKejadian, dunia, permainanJalan, useGame } from '../../store/game'
 import { getMakanan } from '../geometry/makanan'
 import { nampan } from '../geometry/warung'
 import { mataKamera, Orang3D } from '../orang/Orang3D'
 import type { IdOrang } from '../orang/rangka'
 import { useHias } from '../hias'
-import { Muncul } from './Gerak'
+import { Mendarat } from './Gerak'
 import { Model } from './Model'
 
 /** Semua orang diam di tempat waktu permainan berhenti. */
@@ -23,6 +25,22 @@ export function useOrang(id: IdOrang) {
   useEffect(() => () => orang.buang(), [orang])
   return orang
 }
+
+/** Badannya melonjak kecil waktu ada kejadian miliknya. `kapan` memberi tundanya dalam detik, atau null. */
+function useLonjak(orang: Orang3D, kapan: (k: Kejadian) => number | null) {
+  useEffect(
+    () =>
+      dengarKejadian((k) => {
+        const tunda = kapan(k)
+        if (tunda !== null) orang.lonjak(tunda)
+      }),
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- isinya cuma bergantung pada id, yang ikut mengganti orangnya
+    [orang],
+  )
+}
+
+/** Yang membawa nampan: waktu makanannya mendarat di nampan, dan waktu diserahkan. */
+const lonjakNampan = (id: string, k: Kejadian) => (k.jenis === 'ambil' && k.siapa === id ? LAMA_TERBANG : k.jenis === 'saji' && k.siapa === id ? 0 : null)
 
 const WARNA_PAYUNG = ['#e2382b', '#2f7fe0', '#ffcb3d', '#27a567', '#d35a94', '#7d59c4']
 
@@ -35,6 +53,7 @@ const kehujanan = (p: { x: number; z: number }) => {
 function Pelanggan({ id, tampang }: { id: number; tampang: IdOrang }) {
   const orang = useOrang(tampang)
   const hujan = useGame((s) => SUASANA[s.suasana].hujan)
+  useLonjak(orang, (k) => (k.jenis === 'saji' && k.pelanggan === id ? LAMA_TERBANG : null))
   const payung = useRef<Group>(null)
   const bentuk = useMemo(() => (hujan ? payungTangan(WARNA_PAYUNG[id % WARNA_PAYUNG.length]!) : null), [hujan, id])
   useEffect(() => () => bentuk?.forEach((b) => b.geo.dispose()), [bentuk])
@@ -86,9 +105,9 @@ function IsiNampan({ orang, isi }: { orang: Orang3D; isi: MenuId[] }) {
           const n = baris ? isi.length - depan : depan
           return (
             <group key={i} position={[((i - baris * depan) - (n - 1) / 2) * 0.2, 0.014, isi.length > 3 ? (baris ? -0.082 : 0.082) : 0]}>
-              <Muncul>
+              <Mendarat>
                 <Model parts={getMakanan(m)} scale={skala} />
-              </Muncul>
+              </Mendarat>
             </group>
           )
         })}
@@ -108,6 +127,7 @@ function menghalangi({ x, z }: { x: number; z: number }) {
 
 function Pekerja({ id, isi }: { id: string; isi: MenuId[] }) {
   const orang = useOrang(id)
+  useLonjak(orang, (k) => (k.jenis === 'bayar' && id === 'kasir' ? 0 : lonjakNampan(id, k)))
   useFrame((_, dt) => {
     const k = dunia.sim.karyawan.find((x) => x.id === id)
     if (!k) return
@@ -132,6 +152,7 @@ export function SemuaKaryawan() {
 export function Pemain() {
   const orang = useOrang(useHias('baju'))
   const isi = useGame((s) => s.nampan)
+  useLonjak(orang, (k) => (k.jenis === 'aksi' ? (k.aksi === 'ambil' || k.aksi === 'racik' ? null : 0) : lonjakNampan('pemain', k)))
   useFrame((_, dt) => {
     const { pemain, proses } = dunia.sim
     orang.position.set(pemain.pos.x, 0.02, pemain.pos.z)

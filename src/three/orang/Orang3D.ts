@@ -1,4 +1,5 @@
 import { Bone, Group, MathUtils, Skeleton, SkinnedMesh, Sphere, Vector3 } from 'three'
+import { pegas } from '../../lib/rasa'
 import { getMaterials } from '../materials'
 import { getKarakter, SENDI, TULANG, type IdOrang, type Karakter, type NamaTulang } from './rangka'
 
@@ -24,6 +25,7 @@ export interface Pose {
 }
 
 const damp = MathUtils.damp
+const LAMA_LONJAK = 0.38
 
 /** Tempat kamera berdiri, diisi `Mesin` tiap frame. */
 export const mataKamera = new Vector3()
@@ -46,6 +48,7 @@ export class Orang3D extends Group {
   private luap = 0
   private buka = 0
   private senyum = 1
+  private lonjakan = 1
   /** Tempat menaruh nampan, ikut naik-turun bersama badan. */
   readonly tangan = new Group()
 
@@ -101,6 +104,11 @@ export class Orang3D extends Group {
     if (this.mesh.geometry === geo ? d > JAUH.masuk : d < JAUH.keluar) this.mesh.geometry = this.mesh.geometry === geo ? geoJauh : geo
   }
 
+  /** Badan mengkeret sebentar lalu melenting, tanda baru selesai sesuatu. `tunda` dalam detik. */
+  lonjak(tunda = 0) {
+    this.lonjakan = -tunda / LAMA_LONJAK
+  }
+
   gerak(p: Pose, dt: number) {
     const { t } = this
     this.pilihRincian()
@@ -121,7 +129,8 @@ export class Orang3D extends Group {
     t.akar.position.y = Math.abs(Math.cos(this.fase)) * 0.028 * j + lompat - this.duduk * 0.045
     t.badan.rotation.set(j * 0.09 + (p.makan ? 0.1 + Math.sin(w * 3.4) * 0.04 : 0), Math.sin(this.fase) * -0.1 * j, Math.sin(w * 0.9) * 0.018 + hentak * Math.sin(w * 22) * 0.05)
     // Gepeng waktu mendarat, memanjang waktu di udara.
-    const lentur = marah ? 0 : this.luap * (pantul - 0.45) * 0.16
+    if (this.lonjakan < 1) this.lonjakan += dt / LAMA_LONJAK
+    const lentur = (marah ? 0 : this.luap * (pantul - 0.45) * 0.16) - pegas(this.lonjakan) * 0.13
     t.akar.scale.set(1 - lentur * 0.6, 1 + lentur, 1 - lentur * 0.6)
     t.akar.rotation.z = this.luap * (marah ? 0 : Math.sin(w * 8) * 0.09)
     t.badan.scale.y = 1 + napas * 0.008

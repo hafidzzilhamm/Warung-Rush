@@ -5,9 +5,10 @@ import { ID_OJEK } from '../game/sim'
 import { dengarCeloteh } from '../store/celoteh'
 import { dengarKejadian, dunia, permainanJalan, useGame } from '../store/game'
 import { useSetelan } from '../store/setelan'
+import { buatBeruntun, LAMA_TERBANG } from '../lib/rasa'
 import { SUASANA, type KejutanId } from '../config'
 import { derasHujan } from '../game/hari'
-import { BUNYI, buatHujan, buatMalam, buatMusik, derau, ucap, type NamaBunyi } from './bunyi'
+import { BUNYI, buatHujan, buatMalam, buatMusik, derau, nadaSaji, ucap, type NamaBunyi } from './bunyi'
 
 const KUAT = { utama: 0.9, musik: 0.34, malam: 0.8, gemuruh: 0.035, wajan: 0.055, hujan: 0.62, celoteh: 0.65 }
 /** Jeda terpendek antara dua bunyi yang sama, supaya tidak menumpuk waktu warung ramai. */
@@ -96,6 +97,21 @@ export function bunyikan(nama: NamaBunyi, kuat = 1) {
   setTimeout(() => g.disconnect(), 2500)
 }
 
+/** Piring berbunyi waktu mendarat, bukan waktu dilepas. Beberapa piring sekaligus dibunyikan berurutan. */
+const beruntun = buatBeruntun()
+let sajiLalu = 0
+function bunyiSaji(pemain: boolean, kuat: number) {
+  if (!m || m.ctx.state !== 'running' || kuat < 0.03) return
+  const t = Math.max(m.ctx.currentTime + LAMA_TERBANG, sajiLalu + JEDA)
+  // Antrean yang menumpuk tidak ada gunanya dibunyikan belakangan.
+  if (t > m.ctx.currentTime + LAMA_TERBANG + JEDA * 6) return
+  sajiLalu = t
+  const g = gain(m.ctx, kuat, m.efek)
+  BUNYI.saji(m.ctx, g, t)
+  if (pemain) nadaSaji(m.ctx, g, t, beruntun(t))
+  setTimeout(() => g.disconnect(), 2500)
+}
+
 /** Makin jauh dari pemain makin pelan. */
 const redam = (p: { x: number; z: number }) => {
   const { pos } = dunia.sim.pemain
@@ -132,6 +148,8 @@ function dariKejadian(k: Kejadian) {
     case 'ulasan':
     case 'ojekBatal':
       return
+    case 'saji':
+      return bunyiSaji(k.siapa === 'pemain', redam(k.pos))
     case 'puncak':
     case 'tutup':
     case 'kereta':

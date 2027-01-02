@@ -4,6 +4,7 @@ import type { Group } from 'three'
 import type { MenuId } from '../../config'
 import { DAPUR, DINDING_DAPUR, STASIUN, X_KHAS } from '../../game/peta'
 import { infoMenu } from '../../game/sim'
+import { gepeng } from '../../lib/rasa'
 import { dunia, useGame } from '../../store/game'
 import * as K from '../geometry/khas'
 import { getMakanan } from '../geometry/makanan'
@@ -11,21 +12,39 @@ import * as P from '../geometry/perabot'
 import { TINGGI_LOKET } from '../geometry/ruko'
 import * as W from '../geometry/warung'
 import { bidangTeks } from '../textures/papanTeks'
+import { LAMA_LONCAT } from './Gerak'
 import { Model } from './Model'
 
 const Y = DAPUR.tinggi
 
+const SELESAI = LAMA_LONCAT + 0.42
+
 /** Porsi matang yang siap diambil di samping tungkunya. */
 function Siap({ menu, x }: { menu: MenuId; x: number }) {
   const ref = useRef<Group>(null)
-  useFrame(() => {
+  const umur = useRef<number[]>([])
+  const lalu = useRef(Infinity)
+  useFrame((_, delta) => {
     const n = dunia.sim.tungku.find((k) => k.menu === menu)?.siap ?? 0
-    ref.current!.children.forEach((c, i) => (c.visible = i < n))
+    // Yang baru matang loncat dulu dari tungkunya.
+    for (let i = lalu.current; i < n; i++) umur.current[i] = 0
+    lalu.current = n
+    ref.current!.children.forEach((c, i) => {
+      c.visible = i < n
+      const t = umur.current[i] ?? SELESAI
+      if (t >= SELESAI) return
+      umur.current[i] = Math.min(SELESAI, t + Math.min(delta, 0.1))
+      const u = Math.min(1, umur.current[i]! / LAMA_LONCAT)
+      const [datar, tegak] = gepeng((umur.current[i]! - LAMA_LONCAT) / 0.42, 0.45)
+      c.position.x = -0.52 * (1 - u)
+      c.position.y = Math.sin(u * Math.PI) * 0.3 + 0.12 * (1 - u)
+      c.scale.set(datar, tegak, datar)
+    })
   })
   return (
     <group ref={ref} position={[x + 0.52, Y, DAPUR.z]}>
       {[-0.27, 0, 0.27].map((z) => (
-        <group key={z} position={[0, 0, z]}>
+        <group key={z} position-z={z}>
           <Model parts={getMakanan(menu)} scale={0.78} />
         </group>
       ))}
@@ -63,6 +82,8 @@ function Panggangan({ menu }: { menu: K.MenuKhas }) {
   )
 }
 
+const JEDA_LAMBUNG = 1.9
+
 /** Kompor dengan wajan atau panci. Api, isi, sutil, dan piring yang sudah matang mengikuti tungku di simulasi. */
 function Tungku({ menu, x, koki }: { menu: 'nasiGoreng' | 'mieGoreng' | 'bakso'; x: number; koki: boolean }) {
   const g = useMemo(() => {
@@ -73,14 +94,23 @@ function Tungku({ menu, x, koki }: { menu: 'nasiGoreng' | 'mieGoreng' | 'bakso';
   const wajan = useRef<Group>(null)
   const isi = useRef<Group>(null)
   const sutil = useRef<Group>(null)
+  const mulai = useRef(-1)
   useFrame(({ clock }) => {
     const t = clock.elapsedTime
     const masak = sedangMasak(menu)
+    if (!masak) mulai.current = -1
+    else if (mulai.current < 0) mulai.current = t
+    // Wajannya dihentak waktu mulai masak dan tiap beberapa saat, isinya ikut melambung.
+    const u = ((t - mulai.current) % JEDA_LAMBUNG) / 0.42
+    const lambung = masak && g.sutil && u < 1 ? Math.sin(u * Math.PI) : 0
     api.current!.visible = masak
     api.current!.scale.set(1.35, 1.35 + Math.sin(t * 23) * 0.12 + Math.sin(t * 37) * 0.1, 1.35)
     // Panci bakso selalu berisi, wajan hanya waktu dipakai.
     isi.current!.visible = masak || !g.sutil
-    isi.current!.position.y = masak ? Math.abs(Math.sin(t * 7)) * (g.sutil ? 0.016 : 0.006) : 0
+    isi.current!.position.y = (masak ? Math.abs(Math.sin(t * 7)) * (g.sutil ? 0.016 : 0.006) : 0) + lambung * 0.17
+    isi.current!.rotation.x = lambung * 0.35
+    wajan.current!.position.y = 0.142 + lambung * 0.045
+    wajan.current!.rotation.x = lambung * -0.16
     isi.current!.rotation.y = masak ? t * (g.sutil ? 1.6 : 0.5) : 0
     wajan.current!.rotation.z = masak ? Math.sin(t * 14) * (g.sutil ? 0.03 : 0.008) : 0
     sutil.current?.position.set(masak ? Math.cos(t * 6) * 0.07 : 0.05, 0.07, masak ? Math.sin(t * 6) * 0.06 : 0.04)

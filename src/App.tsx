@@ -14,6 +14,7 @@ import { LayarMenu } from './ui/LayarMenu'
 import { LayarRekap } from './ui/LayarRekap'
 import { LayarSetelan } from './ui/LayarSetelan'
 import { LayarToko } from './ui/LayarToko'
+import { pasangGetar } from './ui/getar'
 import { pasangPanggung, pasangPembalik } from './ui/panggung'
 import { useSetelan } from './store/setelan'
 
@@ -42,6 +43,7 @@ export function App() {
   const buku = useGame((s) => s.buku)
   useEffect(() => void siapkan(), [])
   useEffect(pasangSuara, [])
+  useEffect(pasangGetar, [])
   useEffect(pasangPembalik, [])
   const balik = useSetelan((s) => s.balik)
   return (

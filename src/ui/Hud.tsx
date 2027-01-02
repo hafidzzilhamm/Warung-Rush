@@ -9,6 +9,7 @@ import { TargetHud } from './DaftarTarget'
 import { rupiah } from './rupiah'
 import { TombolSetelan } from './TombolSetelan'
 import { TombolToko } from './TombolToko'
+import { UangHud } from './UangHud'
 import type { OcehanTampil } from '../game/celoteh'
 import { useCeloteh } from '../store/celoteh'
 import { balonOcehan, barSabar, batasLayar, cincinAksi, fpsLayar, jamHari, gelembung, melayang, type Melayang } from './lapisan'
@@ -183,18 +184,22 @@ function TombolAksi() {
   const aksi = useGame((s) => s.aksi)
   const kidal = useSetelan((s) => s.kidal)
   const cincin = useRef<SVGCircleElement>(null)
+  const tombol = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     cincinAksi.el = cincin.current
     return () => {
       cincinAksi.el = null
     }
   }, [])
+  // Mengkeret lalu melenting tiap satu pekerjaan selesai.
+  useEffect(() => dengarKejadian((k) => void (k.jenis === 'aksi' && tombol.current!.animate([{ scale: '1' }, { scale: '.88', offset: 0.25 }, { scale: '1.08', offset: 0.6 }, { scale: '1' }], { duration: 260, easing: 'ease-out' }))), [])
   return (
     <div className={`absolute bottom-[calc(var(--aman-bawah)+18px)] flex w-40 flex-col items-center gap-1.5 ${kidal ? 'left-[max(8px,var(--aman-kiri))]' : 'right-[max(8px,var(--aman-kanan))]'}`}>
       <p className={`rounded-lg bg-malam/80 px-2 py-0.5 text-center text-base leading-5 font-semibold text-krem transition-opacity ${aksi ? '' : 'opacity-0'}`} aria-live="polite">
         {aksi?.label ?? ' '}
       </p>
       <button
+        ref={tombol}
         type="button"
         data-aksi
         disabled={!aksi}
@@ -408,7 +413,6 @@ function Fps() {
 }
 
 export function Hud() {
-  const uang = useGame((s) => s.uang)
   const tujuan = useGame((s) => s.tujuan)
   const pelanggan = useGame(useShallow((s) => s.pelanggan))
   const tampilFps = useSetelan((s) => s.tampilFps)
@@ -433,7 +437,7 @@ export function Hud() {
       <Pengumuman />
       <header ref={kepala} className="@container absolute inset-x-0 top-0 z-[300] pt-[max(10px,var(--aman-atas))] pr-[max(14px,var(--aman-kanan))] pl-[max(14px,var(--aman-kiri))]">
         <div className="flex items-center gap-2">
-          <p className="font-judul rounded-full bg-malam/75 px-3 py-1 text-lg text-kuning tabular-nums">{rupiah(uang)}</p>
+          <UangHud />
           <Jam />
           <div className="flex min-w-0 flex-1 justify-center">
             <p className="rounded-xl bg-malam/75 px-3 py-1 text-center text-lg leading-6 font-semibold text-balance" role="status">

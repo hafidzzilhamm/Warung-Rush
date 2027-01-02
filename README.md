@@ -50,5 +50,6 @@ Buka alamat `Local` di laptop. Untuk HP, sambungkan ke Wi-Fi yang sama lalu buka
 - [x] Tambahan: ruko dua lantai dengan perabot baru, gang kampung, layar bisa dibalik, karyawan urut kedatangan, batas 60 atau 90 FPS
 - [x] Tambahan: nampan pelayan ikut upgrade, hari selesai setelah meja bersih, gang dimundurkan ke belakang deretan toko, ujung jalan pantai jadi saung dan jalan setapak
 - [x] Tambahan: wedang jahe, menu khas tiap cabang, koki menghadap pembeli, dapur ruko dengan loket, ujung jalan stasiun, celoteh orang, dikunci 60 FPS
+- [x] Rasa: wajan melambung, piring loncat dan melenting, koin terbang ke kotak uang, nada sajian beruntun, kertas warna-warni waktu target beres, getar HP
 
 `three` ditahan di 0.187 karena `postprocessing` 6.39 baru mendukung three di bawah 0.188.

@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { bukaCara, bukaSetelan, keMenu, mulaiDariAwal, useGame } from '../store/game'
 import type { TingkatGrafis } from '../config'
 import { KEPEKAAN, layarSentuh, PILIHAN_GRAFIS, useSetelan } from '../store/setelan'
+import { bisaGetar } from './getar'
 import { Lembar } from './Lembar'
 import { bisaLayarPenuh, gantiLayarPenuh } from './panggung'
 
@@ -85,6 +86,7 @@ export function LayarSetelan() {
         {bisaLayarPenuh() && <Saklar label="Layar penuh" nyala={penuh} onUbah={() => void gantiLayarPenuh()} />}
       </Kartu>
       <Kartu judul="Kontrol">
+        {bisaGetar && <Saklar label="Getar" isi="HP bergetar sebentar tiap kamu selesai kerja" nyala={s.getar} onUbah={(getar) => s.ubah({ getar })} />}
         <Pilihan
           label="Posisi joystick"
           nilai={s.kidal ? 'kanan' : 'kiri'}

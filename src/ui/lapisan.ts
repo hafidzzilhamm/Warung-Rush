@@ -41,6 +41,11 @@ function proyeksi(camera: Camera, x: number, y: number, z: number, w: number, h:
   return v.z < 1 && v.z > -1 ? { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h } : null
 }
 
+let terakhir: { camera: Camera; w: number; h: number } | null = null
+
+/** Titik di dunia jadi titik di panggung, menurut kamera di frame terakhir. Null kalau ada di belakang kamera. */
+export const titikLayar = (x: number, y: number, z: number) => terakhir && proyeksi(terakhir.camera, x, y, z, terakhir.w, terakhir.h)
+
 /** Pembeli, atau driver ojek yang sedang menunggu. */
 function cari(id: number) {
   const { ojek, pelanggan } = dunia.sim
@@ -51,6 +56,7 @@ function cari(id: number) {
 const warnaSabar = (s: number) => (s > 0.5 ? '#46d17a' : s > 0.25 ? '#ffb52e' : '#ff4b3a')
 
 export function perbaruiLapisan(camera: Camera, w: number, h: number) {
+  terakhir = { camera, w, h }
   const { sim } = dunia
   const { pemain } = sim
   const depan = sim.pelanggan.find((p) => p.status === 'antre')

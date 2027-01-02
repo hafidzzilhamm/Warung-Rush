@@ -22,13 +22,15 @@ export interface Setelan {
   musik: boolean
   /** Ocehan pembeli dan karyawan, beserta balon teksnya. */
   celoteh: boolean
+  /** HP bergetar sebentar tiap pemain menyelesaikan sesuatu. */
+  getar: boolean
   /** Cara main sudah pernah dibaca, jadi tidak muncul sendiri lagi. */
   tahuCara: boolean
 }
 
 export const KEPEKAAN = { min: 0.4, maks: 2, langkah: 0.2 }
 const KUNCI = 'warung-rush-setelan-1'
-export const SETELAN_BAWAAN: Setelan = { grafis: layarSentuh ? 'sedang' : 'tinggi', kepekaan: 1, kameraIkut: true, kidal: false, tampilFps: false, balik: false, suara: true, musik: true, celoteh: true, tahuCara: false }
+export const SETELAN_BAWAAN: Setelan = { grafis: layarSentuh ? 'sedang' : 'tinggi', kepekaan: 1, kameraIkut: true, kidal: false, tampilFps: false, balik: false, suara: true, musik: true, celoteh: true, getar: true, tahuCara: false }
 
 export function rapikanSetelan(mentah: unknown): Setelan {
   const d = (typeof mentah === 'object' && mentah !== null ? mentah : {}) as Record<string, unknown>
@@ -44,6 +46,7 @@ export function rapikanSetelan(mentah: unknown): Setelan {
     suara: ya(d.suara, b.suara),
     musik: ya(d.musik, b.musik),
     celoteh: ya(d.celoteh, b.celoteh),
+    getar: ya(d.getar, b.getar),
     tahuCara: ya(d.tahuCara, b.tahuCara),
   }
 }

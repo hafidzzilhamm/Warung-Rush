@@ -13,7 +13,7 @@ import * as R from '../geometry/ruko'
 import { bidangTeks } from '../textures/papanTeks'
 import { getTeksturSpanduk } from '../textures/spanduk'
 import { useHias, warnaHias } from '../hias'
-import { Muncul } from './Gerak'
+import { Mendarat } from './Gerak'
 import { Instances, ModelInstances, type Titik } from './Instances'
 import { TanpaPantulan } from '../efek/Pantulan'
 import { JauhLensa, MukaWarung } from './JauhLensa'
@@ -219,9 +219,9 @@ function SajianMeja() {
     <>
       {sajian.map((s) => (
         <group key={s.kunci} position={s.pos}>
-          <Muncul>
+          <Mendarat>
             <Model parts={getMakanan(s.menu)} rotation={[0, s.pos[0], 0]} scale={s.skala} />
-          </Muncul>
+          </Mendarat>
         </group>
       ))}
       {kotor.map((id) => {

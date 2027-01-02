@@ -107,6 +107,19 @@ button {
   -webkit-tap-highlight-color: transparent;
 }
 
+.koin {
+  position: absolute;
+  top: -10px;
+  left: -10px;
+  width: 20px;
+  height: 20px;
+  border: 2px solid #b86a00;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff3b0 12%, #ffc531 45%, #f0a010);
+  opacity: 0;
+  pointer-events: none;
+}
+
 .pengumuman {
   animation: umum 2.6s ease-out forwards;
 }
