@@ -1,6 +1,7 @@
 import { BINTANG, HIASAN, KENALAN, LOKASI, PENCAPAIAN, SUASANA, UPGRADE, type LokasiId, type PencapaianId, type SlotHias, type SuasanaId } from '../config'
 import { suasanaHari } from '../game/hari'
 import { dariRiwayat, HIAS_AWAL, infoHiasan, pasangHiasan, punyaHiasan, STATISTIK_KOSONG, type Hias, type Statistik } from '../game/koleksi'
+import { infoCerita, type Pesanan } from '../game/cerita'
 import type { Tingkat } from '../game/upgrade'
 
 /** Catatan satu hari, dibuat waktu warung tutup. */
@@ -28,6 +29,8 @@ export interface Rekap {
   dilayani: number
   kabur: number
   bintang: number
+  /** Hasil lomba, kalau hari itu ikut. */
+  lomba?: { nama: string; lawan: string; poin: number; poinLawan: number; menang: boolean; hadiah: number }
 }
 
 /** Isi checkpoint: selalu keadaan di awal hari, sebelum warung buka. */
@@ -51,10 +54,15 @@ export interface Simpanan {
   /** Hadiah pencapaian yang sudah masuk `uang` tapi belum masuk buku kas. */
   hadiah: number
   hias: Hias
+  /** Bab cerita langganan yang sudah dibaca, dan pesanan yang sedang dikerjakan. */
+  cerita: Record<string, number>
+  acara: Pesanan | null
+  /** Berapa kali menang lomba. Tiga berarti juara kota. */
+  lomba: number
 }
 
 const KUNCI = 'warung-rush-1'
-export const SIMPANAN_BARU: Simpanan = { hari: 1, uang: 0, bintang: BINTANG.awal, lokasi: 'tenda', upgrade: {}, cabang: {}, belanja: 0, riwayat: [], statistik: STATISTIK_KOSONG, album: {}, pencapaian: [], baru: [], hadiah: 0, hias: HIAS_AWAL }
+export const SIMPANAN_BARU: Simpanan = { hari: 1, uang: 0, bintang: BINTANG.awal, lokasi: 'tenda', upgrade: {}, cabang: {}, belanja: 0, riwayat: [], statistik: STATISTIK_KOSONG, album: {}, pencapaian: [], baru: [], hadiah: 0, hias: HIAS_AWAL, cerita: {}, acara: null, lomba: 0 }
 
 const angka = (v: unknown, cadangan: number) => (typeof v === 'number' && Number.isFinite(v) ? v : cadangan)
 
@@ -95,6 +103,22 @@ function rapikanHias(v: unknown, pencapaian: PencapaianId[]): Hias {
   return hias
 }
 
+const rapikanCerita = (v: unknown) => Object.fromEntries(Object.entries(hitungan(v)).flatMap(([id, n]) => (infoCerita(id) ? [[id, Math.min(infoCerita(id)!.bab.length, Math.floor(n))]] : [])))
+
+/** Isinya selalu diambil dari ceritanya, yang dibaca dari simpanan cuma siapa dan sudah berapa. */
+function rapikanAcara(v: unknown, cerita: Record<string, number>): Pesanan | null {
+  const d = objek(v)
+  const id = typeof d.dari === 'string' ? d.dari : ''
+  const pesanan = infoCerita(id)?.bab[(cerita[id] ?? 0) - 1]?.pesanan
+  return pesanan ? { ...pesanan, dari: id, sudah: Math.min(pesanan.n, Math.max(0, Math.floor(angka(d.sudah, 0)))) } : null
+}
+
+function rapikanLomba(v: unknown): Rekap['lomba'] {
+  const d = objek(v)
+  if (typeof d.nama !== 'string' || typeof d.lawan !== 'string') return undefined
+  return { nama: d.nama, lawan: d.lawan, poin: angka(d.poin, 0), poinLawan: angka(d.poinLawan, 0), menang: d.menang === true, hadiah: angka(d.hadiah, 0) }
+}
+
 /** Rapikan data dari luar supaya simpanan rusak atau versi lama tidak bikin game macet. */
 export function rapikan(mentah: unknown): Simpanan {
   if (typeof mentah !== 'object' || mentah === null) return { ...SIMPANAN_BARU }
@@ -115,11 +139,13 @@ export function rapikan(mentah: unknown): Simpanan {
     setoran: angka(r.setoran, 0),
     hadiah: angka(r.hadiah, 0),
     pencapaian: daftarPencapaian(r.pencapaian),
-    suasana: r.suasana in SUASANA ? r.suasana : suasanaHari(r.hari),
+    suasana: Object.hasOwn(SUASANA, r.suasana) ? r.suasana : suasanaHari(r.hari),
     target: Array.isArray(r.target) ? r.target.filter((t) => typeof t?.teks === 'string').map((t) => ({ teks: t.teks, beres: Boolean(t.beres) })) : [],
+    lomba: rapikanLomba(r.lomba),
   }))
   const pencapaian = daftarPencapaian(d.pencapaian)
   const album = hitungan(d.album)
+  const cerita = rapikanCerita(d.cerita)
   return {
     hari: Math.max(1, Math.floor(angka(d.hari, 1))),
     // Bisa minus: uangnya sudah dibelanjakan, lalu ada pembeli kabur yang minta uangnya balik.
@@ -136,6 +162,9 @@ export function rapikan(mentah: unknown): Simpanan {
     baru: daftarPencapaian(d.baru),
     hadiah: Math.max(0, angka(d.hadiah, 0)),
     hias: rapikanHias(d.hias, pencapaian),
+    cerita,
+    acara: rapikanAcara(d.acara, cerita),
+    lomba: Math.max(0, Math.floor(angka(d.lomba, 0))),
   }
 }
 

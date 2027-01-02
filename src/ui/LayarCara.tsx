@@ -58,6 +58,8 @@ export function LayarCara() {
         <li>Gas habis, listrik mati, dan kucing cuma bisa kamu yang bereskan. Ojek online juga kamu yang antar.</li>
         <li>Tiap cabang punya menu khas: sate ayam di pinggir jalan, ikan bakar di pantai, roti bakar di stasiun.</li>
         <li>Pesanan di atas layar digabung per meja. Yang sedang kamu bawa ditandai oranye.</li>
+        <li>Langganan kadang cerita sesudah warung tutup, dan ada yang minta dimasakkan buat acaranya. Ceritanya bisa dibaca lagi di album.</li>
+        <li>Kalau ketiga warungmu sudah penuh, kamu diundang ke Lomba Kuliner Kota.</li>
         <li>Pembeli yang selesai makan masuk album. Pencapaian dan hiasan ada di menu utama dan di persiapan.</li>
       </ul>
       <p className="mt-3 text-lg leading-6">Uangnya dipakai di toko buat karyawan, meja, dan menu baru. Kalau semuanya sudah penuh kamu bisa jadi ruko dengan dapur sendiri dan loket, lalu buka cabang di pantai dan stasiun. Belanja di tengah hari baru aktif besok.</p>

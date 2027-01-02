@@ -36,6 +36,8 @@ export function Dunia() {
   const diam = useGame((s) => s.buku !== 'hias' && ((s.layar !== 'main' && s.layar !== 'menu') || s.tokoTerbuka || s.cara !== 'tutup' || s.buku !== null)) || jeda
   const diMenu = useGame((s) => s.layar === 'menu')
   const buku = useGame((s) => s.buku)
+  const tamat = useGame((s) => s.layar === 'tamat')
+  const cerita = useGame((s) => s.cerita?.id)
   const hujan = useGame((s) => SUASANA[s.suasana].hujan)
   const lokasi = useGame((s) => s.lokasi)
   const ruko = useGame((s) => s.ruko)
@@ -79,7 +81,8 @@ export function Dunia() {
       <SemuaTamu />
       {/* Cahaya sekitarnya beda di tiap lokasi, jadi dipotret ulang. */}
       <PotretLingkungan key={`${lokasi} ${ruko}`} onSelesai={siap} />
-      {buku === 'album' && <FotoAlbum />}
+      {(buku === 'album' || tamat) && <FotoAlbum />}
+      {cerita && <FotoAlbum key={cerita} hanya={cerita} />}
       {/* Paling akhir, setelah semua benda bergerak. */}
       {g.pantulan && <Pantulan {...g.pantulan} />}
       <Efek msaa={g.msaa} bloom={g.bloom} />

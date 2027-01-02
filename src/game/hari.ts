@@ -38,6 +38,9 @@ export interface Target {
   teks: string
   /** Nilainya uang, bukan jumlah. */
   uang?: boolean
+  /** Pesanan dari cerita langganan. Boleh dicicil, `sudah` itu yang terkumpul sebelum hari ini. */
+  acara?: boolean
+  sudah?: number
 }
 
 const bulat = (n: number, ke: number) => Math.max(ke, Math.round(n / ke) * ke)

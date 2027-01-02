@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { AKRAB, HIASAN, KENALAN, PENCAPAIAN } from '../config'
 import { rapikan, SIMPANAN_BARU } from '../store/simpan'
+import { CERITA } from './cerita'
 import { hasilSim, HIAS_AWAL, pasangHiasan, periksaPencapaian, tambahHari, STATISTIK_KOSONG, ukur } from './koleksi'
 import { rintanganPajangan } from './peta'
 import { buatSim, JUMLAH_TAMPANG, langkah, type Sim } from './sim'
@@ -31,6 +32,8 @@ describe('pencapaian', () => {
       upgrade: { pelayan: 1, kasir: 1, koki: 1, ruko: 1 },
       cabang: { pantai: {}, stasiun: {} },
       hias: { ...HIAS_AWAL, punya: HIASAN.filter((h) => h.harga).map((h) => h.id) },
+      cerita: Object.fromEntries(CERITA.map((c) => [c.id, c.bab.length])),
+      lomba: 3,
     })
     expect(s.pencapaian).toHaveLength(PENCAPAIAN.length)
   })

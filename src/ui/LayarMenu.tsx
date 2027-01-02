@@ -2,6 +2,7 @@ import { LOKASI, SUASANA } from '../config'
 import { suasanaHari } from '../game/hari'
 import { bukaBuku, bukaCara, bukaSetelan, mulaiMain, useGame } from '../store/game'
 import { layarSentuh, useSetelan } from '../store/setelan'
+import { pasangGame, usePasang } from './pasang'
 import { bukaLayarPenuh } from './panggung'
 import { rupiah } from './rupiah'
 import { TombolSuara } from './TombolSuara'
@@ -23,6 +24,7 @@ export function LayarMenu() {
   const { hari, uang, bintang, lokasi, baru: daftarBaru } = useGame((s) => s.simpanan)
   const lanjut = hari > 1
   const baru = daftarBaru.length
+  const ajakan = usePasang((p) => p.ajakan)
   return (
     <section className="absolute inset-0 z-10 flex flex-col justify-between bg-linear-to-r from-malam/92 via-malam/45 via-45% to-transparent to-70% pt-[max(20px,var(--aman-atas))] pr-[max(20px,var(--aman-kanan))] pb-[max(22px,var(--aman-bawah))] pl-[max(32px,var(--aman-kiri))]" aria-label="Menu utama">
       <div className="flex items-start justify-between">
@@ -32,6 +34,11 @@ export function LayarMenu() {
           <span className="text-jingga">Rush</span>
         </h1>
         <div className="flex gap-2">
+          {ajakan && (
+            <button type="button" onClick={() => void pasangGame()} className="h-11 shrink-0 rounded-full bg-malam/75 px-4 text-base font-bold active:bg-malam">
+              Pasang di HP
+            </button>
+          )}
           {layarSentuh && (
             <button type="button" onClick={() => useSetelan.getState().ubah({ balik: !useSetelan.getState().balik })} aria-label="Balik layar" className="grid size-11 shrink-0 place-items-center rounded-full bg-malam/75 active:bg-malam">
               <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>

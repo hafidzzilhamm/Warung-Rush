@@ -7,12 +7,14 @@ import { useGame } from './store/game'
 import { Hud } from './ui/Hud'
 import { Kendali } from './ui/Kendali'
 import { LayarCara } from './ui/LayarCara'
+import { LayarCerita } from './ui/LayarCerita'
 import { LayarHias } from './ui/LayarHias'
 import { LayarKoleksi } from './ui/LayarKoleksi'
 import { LayarLoading } from './ui/LayarLoading'
 import { LayarMenu } from './ui/LayarMenu'
 import { LayarRekap } from './ui/LayarRekap'
 import { LayarSetelan } from './ui/LayarSetelan'
+import { LayarTamat } from './ui/LayarTamat'
 import { LayarToko } from './ui/LayarToko'
 import { pasangGetar } from './ui/getar'
 import { pasangPanggung, pasangPembalik } from './ui/panggung'
@@ -41,6 +43,7 @@ export function App() {
   const setelan = useSetelan((s) => s.terbuka)
   const cara = useGame((s) => s.cara !== 'tutup')
   const buku = useGame((s) => s.buku)
+  const cerita = useGame((s) => s.cerita)
   useEffect(() => void siapkan(), [])
   useEffect(pasangSuara, [])
   useEffect(pasangGetar, [])
@@ -61,9 +64,16 @@ export function App() {
         </>
       )}
       {siap && layar === 'rekap' && <LayarRekap />}
+      {siap && layar === 'tamat' && <LayarTamat />}
+      {siap && cerita && <LayarCerita key={`${cerita.id} ${cerita.bab}`} cerita={cerita} />}
       {siap && (layar === 'toko' || tokoTerbuka) && !buku && <LayarToko />}
       {siap && buku === 'hias' && <LayarHias />}
-      {siap && (buku === 'pencapaian' || buku === 'album') && <LayarKoleksi buku={buku} />}
+      {siap && (buku === 'pencapaian' || buku === 'album') && (
+        // Selama ceritanya dibaca lagi cuma disembunyikan, supaya baliknya ke tempat yang sama di album.
+        <div className={cerita ? 'invisible contents' : 'contents'}>
+          <LayarKoleksi buku={buku} />
+        </div>
+      )}
       {siap && setelan && <LayarSetelan />}
       {siap && cara && <LayarCara />}
       <LayarLoading />

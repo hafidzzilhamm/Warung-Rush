@@ -1,5 +1,6 @@
 import { AKRAB, HIASAN, KENALAN, LOKASI, MENU, PENCAPAIAN, type Hiasan, type KejutanId, type MenuId, type PencapaianId, type SlotHias, type SuasanaId, type Ukuran } from '../config'
 import type { Rekap, Simpanan } from '../store/simpan'
+import { ceritaTamat } from './cerita'
 import type { Catatan, Sim } from './sim'
 
 /** Yang dikumpulkan dari hari ke hari: statistik, pencapaian, album pelanggan, dan hiasan. */
@@ -42,7 +43,7 @@ function jumlahkan<T extends Partial<Record<string, number>>>(a: T, b: T): T {
 
 interface HasilHari {
   suasana: SuasanaId
-  target: { beres: boolean }[]
+  target: { beres: boolean; acara?: boolean }[]
   bintang: number
   /** Uang yang masuk dari kerja hari itu, tanpa setoran cabang dan hadiah pencapaian. */
   penghasilan: number
@@ -53,7 +54,9 @@ interface HasilHari {
 export function tambahHari(st: Statistik, h: HasilHari): Statistik {
   const c = h.catatan
   const beres = h.target.filter((t) => t.beres).length
-  const sapu = h.target.length > 0 && beres === h.target.length ? 1 : 0
+  // Pesanan dari cerita boleh dicicil, jadi tidak menghalangi sapu bersih.
+  const harian = h.target.filter((t) => !t.acara)
+  const sapu = harian.length > 0 && harian.every((t) => t.beres) ? 1 : 0
   return {
     dilayani: st.dilayani + c.dilayani,
     jualan: st.jualan + c.jualan + c.ojek - c.kembalian,
@@ -95,7 +98,7 @@ export function hasilSim(s: Pick<Simpanan, 'statistik' | 'album'>, sim: Sim) {
   return { statistik: { ...statistik, hariUtuh, hariTerbaik, bintang, hujan, festival }, album: jumlahkan(s.album, c.tamu) }
 }
 
-type Keadaan = Pick<Simpanan, 'statistik' | 'album' | 'upgrade' | 'cabang' | 'hias'>
+type Keadaan = Pick<Simpanan, 'statistik' | 'album' | 'upgrade' | 'cabang' | 'hias' | 'cerita' | 'lomba'>
 
 /** Sudah sampai mana satu ukuran pencapaian. */
 export function ukur(u: Ukuran, k: Keadaan): number {
@@ -126,6 +129,10 @@ export function ukur(u: Ukuran, k: Keadaan): number {
       return KENALAN.filter((o) => (k.album[o.id] ?? 0) >= AKRAB).length
     case 'album':
       return KENALAN.filter((o) => k.album[o.id]).length
+    case 'cerita':
+      return ceritaTamat(k)
+    case 'lomba':
+      return k.lomba
     case 'hiasan':
       return k.hias.punya.length
     case 'dilayani': case 'cepat': case 'hariUtuh': case 'bintang': case 'vlogger': case 'jualan': case 'tip': case 'hariTerbaik': case 'ojek': case 'hujan': case 'festival': case 'festivalSapu': case 'sapuBersih': case 'target':

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { targetAcara } from '../game/cerita'
 import { bobotMenu, buatTarget, suasanaHari } from '../game/hari'
 import { infoMenu } from '../game/sim'
 import { hitungStat } from '../game/upgrade'
@@ -20,6 +21,7 @@ function Centang() {
 export function TargetHud() {
   const target = useGame((s) => s.target)
   const hari = useGame((s) => s.hari)
+  const ikon = useGame((s) => s.ikon)
   const [buka, setBuka] = useState(true)
   const beres = target.filter((t) => t.beres).length
   useEffect(() => setBuka(true), [hari, beres])
@@ -35,7 +37,14 @@ export function TargetHud() {
         <ul className="w-41 py-1 text-[15px] leading-5 font-semibold">
           {target.map((t: TampilTarget) => (
             <li key={t.teks} className={`flex items-center justify-between gap-2 ${t.beres ? 'text-[#7dffa6]' : ''}`}>
-              <span className="truncate">{t.teks}</span>
+              {t.acara ? (
+                <span className="flex min-w-0 items-center gap-1">
+                  {ikon[t.menu!] && <img src={ikon[t.menu!]} alt={infoMenu[t.menu!].nama} className="size-5 shrink-0" />}
+                  <span className="truncate">{t.teks.split(':')[0]}</span>
+                </span>
+              ) : (
+                <span className="truncate">{t.teks}</span>
+              )}
               {t.beres ? (
                 <Centang />
               ) : (
@@ -70,6 +79,7 @@ export function IkonSuasana({ id, className = 'size-7' }: { id: SuasanaId; class
     malamMinggu: 'M12 20s-7.500-4.600-7.500-10A4.200 4.200 0 0 1 12 7.500 4.200 4.200 0 0 1 19.500 10c0 5.400-7.500 10-7.500 10z',
     nobar: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8l3.800 2.800-1.500 4.400H9.700l-1.500-4.400zM12 8V3.200m3.800 7.600 4.600-1.500m-6.100 5.900 2.800 3.900m-7.400-3.900-2.800 3.900m1.300-8.300L3.600 9.300',
     festival: 'M5 21V4m0 1h14l-4 4 4 4H5',
+    lomba: 'M8 4h8v5a4 4 0 0 1-8 0zM8 5.500H4.500a3.500 3.500 0 0 0 3.800 4.500M16 5.500h3.500a3.500 3.500 0 0 1-3.800 4.500M12 13v4m-3.500 3.500h7M10 17h4',
   }
   return (
     <svg viewBox="0 0 24 24" className={`shrink-0 ${className}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -80,12 +90,12 @@ export function IkonSuasana({ id, className = 'size-7' }: { id: SuasanaId; class
 
 /** Ramalan dan target di layar persiapan, dihitung dari upgrade yang sudah dibeli. */
 export function Persiapan() {
-  const { hari, bintang, lokasi, upgrade } = useGame((s) => s.simpanan)
+  const { hari, bintang, lokasi, upgrade, acara } = useGame((s) => s.simpanan)
   const ikon = useGame((s) => s.ikon)
   const id = suasanaHari(hari)
   const suasana = SUASANA[id]
   const stat = useMemo(() => hitungStat(upgrade, lokasi), [upgrade, lokasi])
-  const target = buatTarget(hari, stat, bintang, id, lokasi)
+  const target = [...buatTarget(hari, stat, bintang, id, lokasi), ...(acara ? [targetAcara(acara)] : [])]
   const laris = stat.menu.filter((m) => bobotMenu(m, id, lokasi) >= 1.5)
   return (
     <section className="mb-5 grid gap-2 @xl:grid-cols-2">
@@ -109,7 +119,7 @@ export function Persiapan() {
             <li key={t.teks} className="flex items-baseline justify-between gap-3 border-malam/15 py-1 text-base leading-5 not-first:border-t">
               <span>
                 {t.teks}
-                {t.n > 1 && ` ${t.uang ? rupiah(t.n) : `${t.n}x`}`}
+                {t.sudah ? ` ${t.sudah} dari ${t.n}` : t.n > 1 && ` ${t.uang ? rupiah(t.n) : `${t.n}x`}`}
               </span>
               <span className="shrink-0 font-extrabold text-[#14693a] tabular-nums">+{rupiah(t.hadiah)}</span>
             </li>

@@ -1,9 +1,11 @@
 import { LOKASI, UPGRADE, type Upgrade } from '../config'
+import { syaratLomba } from '../game/lomba'
 import { berikutnya, syaratRuko, upgradeDi } from '../game/upgrade'
 import { beli, bukaBuku, bukaTokoHariIni, bukaWarung, useGame } from '../store/game'
 import { DaftarCabang } from './DaftarCabang'
 import { Persiapan } from './DaftarTarget'
 import { Lembar } from './Lembar'
+import { KartuLomba } from './Lomba'
 import { TombolSetelan } from './TombolSetelan'
 import { rupiah } from './rupiah'
 
@@ -72,11 +74,12 @@ export function LayarToko() {
   const belanja = useGame((s) => s.belanja)
   const baru = useGame((s) => s.simpanan.baru.length)
   const sedangMain = useGame((s) => s.layar === 'main')
+  const bolehLomba = useGame((s) => syaratLomba(s.simpanan).boleh)
   return (
     <Lembar
       judul={sedangMain ? 'Toko upgrade' : `Persiapan Hari ${hari}`}
       tombol={sedangMain ? 'Lanjut main' : `Buka warung Hari ${hari}`}
-      onTombol={sedangMain ? () => bukaTokoHariIni(false) : bukaWarung}
+      onTombol={sedangMain ? () => bukaTokoHariIni(false) : () => bukaWarung()}
       pojok={!sedangMain && <TombolSetelan />}
       kepala={
         <>
@@ -102,6 +105,7 @@ export function LayarToko() {
           </button>
         </div>
       )}
+      {!sedangMain && bolehLomba && <KartuLomba />}
       {!sedangMain && <Persiapan />}
       {KELOMPOK.map((k) => (
         <section key={k} className="mb-5">
@@ -114,6 +118,7 @@ export function LayarToko() {
         </section>
       ))}
       {!sedangMain && <DaftarCabang />}
+      {!sedangMain && !bolehLomba && <KartuLomba />}
     </Lembar>
   )
 }

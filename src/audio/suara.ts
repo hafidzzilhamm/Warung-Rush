@@ -120,12 +120,12 @@ const redam = (p: { x: number; z: number }) => {
 
 /** Nada suara karyawan. Pembeli dapat nadanya dari wajahnya, jadi orang yang sama suaranya selalu sama. */
 const NADA_KARYAWAN: Record<string, number> = { koki: 138, kasir: 285, pelayan1: 330, pelayan2: 178 }
-const NADA_KHUSUS: Record<string, number> = { pakBudi: 128, buSri: 262, vlogger: 350, [ID_OJEK]: 158 }
+const NADA_KHUSUS: Record<string, number> = { pakBudi: 128, buSri: 262, buruBuru: 172, anakKos: 205, vlogger: 350, [ID_OJEK]: 158 }
 
 function nadaSuara(siapa: OcehanTampil['siapa']) {
   if (typeof siapa === 'string') return NADA_KARYAWAN[siapa] ?? 220
   const tampang = siapa === ID_OJEK ? ID_OJEK : (dunia.sim.pelanggan.find((p) => p.id === siapa)?.tampang ?? 0)
-  return NADA_KHUSUS[tampang] ?? 150 + ((Number(tampang) * 67) % 13) * 17
+  return NADA_KHUSUS[tampang] ?? 150 + (((Number(tampang) || 0) * 67) % 13) * 17
 }
 
 function dariCeloteh(o: OcehanTampil) {
@@ -150,6 +150,8 @@ function dariKejadian(k: Kejadian) {
       return
     case 'saji':
       return bunyiSaji(k.siapa === 'pemain', redam(k.pos))
+    case 'lomba':
+      return bunyikan(k.unggul ? 'puas' : 'kabur', 1.6)
     case 'puncak':
     case 'tutup':
     case 'kereta':
@@ -230,7 +232,7 @@ export function pasangSuara() {
       }
     }),
     useGame.subscribe((s, l) => {
-      if (s.layar === 'rekap' && l.layar !== 'rekap') bunyikan('rekap')
+      if ((s.layar === 'rekap' && l.layar !== 'rekap') || (s.layar === 'tamat' && l.layar !== 'tamat')) bunyikan('rekap')
       if (s.belanja > l.belanja && s.layar === l.layar) bunyikan('beli')
     }),
   ]

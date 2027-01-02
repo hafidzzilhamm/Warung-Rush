@@ -1,6 +1,7 @@
 import { PENCAPAIAN, SUASANA } from '../config'
 import { suasanaHari } from '../game/hari'
-import { bukaToko, useGame } from '../store/game'
+import { infoMenu } from '../game/sim'
+import { lanjutMalam, useGame } from '../store/game'
 import { Lembar } from './Lembar'
 import { rupiah } from './rupiah'
 
@@ -15,7 +16,7 @@ function Baris({ nama, nilai, tebal = false }: { nama: string; nilai: string; te
 
 /** Hasil satu hari, lalu buku kas hari-hari sebelumnya. */
 export function LayarRekap() {
-  const { riwayat, uang } = useGame((s) => s.simpanan)
+  const { riwayat, uang, acara } = useGame((s) => s.simpanan)
   const gagalSimpan = useGame((s) => s.gagalSimpan)
   const r = riwayat.at(-1)
   if (!r) return null
@@ -37,7 +38,18 @@ export function LayarRekap() {
     </>
   )
   return (
-    <Lembar judul={`Hari ${r.hari} selesai!`} tombol="Belanja upgrade" onTombol={bukaToko} kepala={kepala}>
+    <Lembar judul={`Hari ${r.hari} selesai!`} tombol="Lanjut" onTombol={lanjutMalam} kepala={kepala}>
+      {r.lomba && (
+        <div className={`mb-3 rounded-3xl px-5 py-3 text-malam ${r.lomba.menang ? 'bg-[#7dffa6]' : 'bg-[#ffb3a6]'}`}>
+          <h2 className="font-judul text-xl leading-7">
+            {r.lomba.nama}: {r.lomba.menang ? 'kamu menang!' : 'kamu kalah'}
+          </h2>
+          <p className="text-lg leading-6 font-bold tabular-nums">
+            Kamu {r.lomba.poin}, {r.lomba.lawan} {r.lomba.poinLawan}
+          </p>
+          {!r.lomba.menang && <p className="text-base leading-5">Kurang {r.lomba.poinLawan - r.lomba.poin} poin lagi. Besok boleh coba lagi.</p>}
+        </div>
+      )}
       {r.pencapaian.length > 0 && (
         <div className="mb-3 rounded-3xl bg-kuning px-5 py-3 text-malam">
           <h2 className="font-judul text-xl leading-7">Pencapaian baru!</h2>
@@ -57,6 +69,7 @@ export function LayarRekap() {
           <Baris nama="Tip" nilai={rupiah(r.tip)} />
           {r.ojek > 0 && <Baris nama="Ojek online" nilai={rupiah(r.ojek)} />}
           {r.bonus > 0 && <Baris nama="Hadiah target" nilai={rupiah(r.bonus)} />}
+          {(r.lomba?.hadiah ?? 0) > 0 && <Baris nama="Hadiah lomba" nilai={rupiah(r.lomba!.hadiah)} />}
           {r.hadiah > 0 && <Baris nama="Hadiah pencapaian" nilai={rupiah(r.hadiah)} />}
           {r.setoran > 0 && <Baris nama="Setoran cabang" nilai={rupiah(r.setoran)} />}
           {r.biaya > 0 && <Baris nama="Saweran dan kucing" nilai={rupiah(-r.biaya)} />}
@@ -94,6 +107,12 @@ export function LayarRekap() {
             ))}
           </ul>
         </>
+      )}
+
+      {acara && (
+        <p className="mt-3 text-base leading-5">
+          {acara.acara}: {acara.sudah} dari {acara.n} {infoMenu[acara.menu].nama.toLowerCase()}, sisanya lanjut besok.
+        </p>
       )}
 
       {riwayat.length > 1 && (

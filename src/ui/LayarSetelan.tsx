@@ -3,7 +3,9 @@ import { bukaCara, bukaSetelan, keMenu, mulaiDariAwal, useGame } from '../store/
 import type { TingkatGrafis } from '../config'
 import { KEPEKAAN, layarSentuh, PILIHAN_GRAFIS, useSetelan } from '../store/setelan'
 import { bisaGetar } from './getar'
+import { KartuSimpanan } from './KartuSimpanan'
 import { Lembar } from './Lembar'
+import { pasangGame, pasangLewatSafari, usePasang } from './pasang'
 import { bisaLayarPenuh, gantiLayarPenuh } from './panggung'
 
 const NAMA: Record<TingkatGrafis, string> = { rendah: 'Rendah', sedang: 'Sedang', tinggi: 'Tinggi' }
@@ -65,6 +67,7 @@ export function LayarSetelan() {
   const [penuh, setPenuh] = useState(() => document.fullscreenElement !== null)
   const geser = (arah: number) => s.ubah({ kepekaan: Math.min(KEPEKAAN.maks, Math.max(KEPEKAAN.min, Math.round((s.kepekaan + arah * KEPEKAAN.langkah) * 10) / 10)) })
   const [yakin, setYakin] = useState<'hapus' | 'menu' | null>(null)
+  const ajakan = usePasang((p) => p.ajakan)
   const diMenu = useGame((g) => g.layar === 'menu')
   useEffect(() => {
     const ganti = () => setPenuh(document.fullscreenElement !== null)
@@ -108,6 +111,19 @@ export function LayarSetelan() {
         </div>
         <Saklar label="Kamera ikut berbelok" isi="Kamera berputar pelan waktu kamu jalan menyamping" nyala={s.kameraIkut} onUbah={(kameraIkut) => s.ubah({ kameraIkut })} />
       </Kartu>
+      <Kartu judul="Simpanan">
+        <KartuSimpanan onPulih={() => bukaSetelan(false)} />
+      </Kartu>
+      {(ajakan || pasangLewatSafari) && (
+        <Kartu judul="Pasang di HP">
+          <p className="text-base leading-5">{ajakan ? 'Jadi ikon di layar utama, langsung layar penuh, dan bisa dibuka tanpa internet.' : 'Di Safari, tekan tombol Bagikan lalu pilih Tambah ke Layar Utama.'}</p>
+          {ajakan && (
+            <button type="button" onClick={() => void pasangGame()} className="h-12 rounded-xl bg-malam text-base font-bold text-krem">
+              Pasang Warung Rush
+            </button>
+          )}
+        </Kartu>
+      )}
       <Kartu judul="Permainan">
         {yakin ? (
           <div>

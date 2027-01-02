@@ -273,7 +273,7 @@ export const GRAFIS = {
   batasTerang: 1.5,
 } as const
 
-export type SuasanaId = 'biasa' | 'hujan' | 'tanggalTua' | 'malamMinggu' | 'nobar' | 'festival'
+export type SuasanaId = 'biasa' | 'hujan' | 'tanggalTua' | 'malamMinggu' | 'nobar' | 'festival' | 'lomba'
 
 /** Pengali jumlah pembeli, kesabaran, dan tip. `bobot` membuat satu menu lebih sering dipesan. */
 interface Pengaruh {
@@ -328,6 +328,13 @@ export const SUASANA: Record<SuasanaId, Suasana> = {
     kabar: 'Hari berat, tapi hadiah targetnya paling besar!',
     ramalan: 'Hari berat. Pembeli membludak dan lebih cepat kesal, tapi hadiah targetnya paling besar.',
     ramai: 1.5, sabar: 0.85, tip: 1.4, hadiah: 1, berat: true, bobot: {},
+  },
+  // Tidak pernah muncul sendiri, cuma waktu kamu ikut lomba.
+  lomba: {
+    nama: 'Hari lomba',
+    kabar: 'Kumpulkan poin lebih banyak dari lawan!',
+    ramalan: 'Jurinya keliling kota. Pembeli ramai, dan tiap pembeli yang kamu layani jadi poin.',
+    ramai: 1.4, sabar: 0.95, tip: 1.2, hadiah: 0, bobot: {},
   },
 }
 
@@ -406,6 +413,20 @@ export const LOKASI: Record<LokasiId, Lokasi> = {
   stasiun: { nama: 'Depan stasiun', teks: 'Tiap kereta berhenti, pembeli turun berbarengan. Menu khasnya roti bakar.', harga: 6_000_000, hargaRuko: 3_000_000, ramai: 1.35, sabar: 0.9, tip: 1.2, bobot: { nasiGoreng: 1.4, kopi: 1.5, wedangJahe: 1.2, rotiBakar: 1.6 }, kereta: [10, 45, 80, 115] },
 }
 
+/** Tujuan akhir: lomba tiga babak, satu di tiap cabang. Terbuka kalau ketiga warung sudah penuh. */
+export const LOMBA = {
+  poin: { dilayani: 10, cepat: 5, ojek: 10, kabur: -15 },
+  babak: [
+    { nama: 'Penyisihan', lokasi: 'tenda', lawan: 'Warung Bang Jampang', ejekan: 'Warung terpal kemarin sore mau lawan saya? Saya jualan sejak kamu belum bisa pegang sendok.', hadiah: 500_000 },
+    { nama: 'Semifinal', lokasi: 'pantai', lawan: 'Kedai Nyonya Besar', ejekan: 'Piring saya keramik Eropa, Sayang. Piring kamu hadiah sabun cuci.', hadiah: 1_000_000 },
+    { nama: 'Final', lokasi: 'stasiun', lawan: 'Resto Juragan Rahmat', ejekan: 'Cabang saya dua belas. Kamu cuma tiga. Hitung sendiri peluangmu.', hadiah: 3_000_000 },
+  ] satisfies { nama: string; lokasi: LokasiId; lawan: string; ejekan: string; hadiah: number }[],
+  /** Poin akhir lawan di tiap tempat. */
+  lawan: { tenda: 495, pantai: 515, stasiun: 490 } satisfies Record<LokasiId, number>,
+  /** Setelah juara, penantangnya makin jago sampai batas ini. */
+  bertahan: { lawan: ['Warung Cabe Setan', 'Dapur Mak Nyak', 'Kedai Anak Senja', 'Warteg Galaksi'], ejekan: 'Gelar juaramu enak juga kalau pindah ke sini.', awal: 1.02, tambah: 0.015, maks: 1.1, hadiah: 1_000_000 },
+}
+
 /** Setoran harian cabang yang ditinggal: sekian persen dari nilai upgrade-nya. */
 export const SETORAN = { dasar: 40_000, persen: 0.045 }
 
@@ -456,12 +477,13 @@ export type PencapaianId =
   | 'nasi' | 'mie' | 'bakso' | 'es' | 'kopi' | 'hangat' | 'khas' | 'lengkap'
   | 'kucing' | 'tukang' | 'musik' | 'ojol' | 'hujan' | 'festival' | 'bintangFestival'
   | 'sapuBersih' | 'pemburu' | 'bos' | 'ruko' | 'cabang' | 'tigaCabang' | 'akrab' | 'hafal' | 'estetik'
+  | 'sahabat' | 'keluarga' | 'juara'
 
 /** Yang dihitung untuk satu pencapaian. Cara menghitungnya ada di `game/koleksi.ts`. */
 export type Ukuran =
   | 'dilayani' | 'cepat' | 'hariUtuh' | 'bintang' | 'vlogger' | 'jualan' | 'tip' | 'hariTerbaik' | 'menuLengkap' | 'menuKhas' | 'minumanEs'
   | 'kucing' | 'perbaikan' | 'sawer' | 'ojek' | 'hujan' | 'festival' | 'festivalSapu' | 'sapuBersih' | 'target'
-  | 'karyawan' | 'ruko' | 'cabang' | 'akrab' | 'album' | 'hiasan' | MenuId
+  | 'karyawan' | 'ruko' | 'cabang' | 'akrab' | 'album' | 'hiasan' | 'cerita' | 'lomba' | MenuId
 
 export interface Pencapaian {
   id: PencapaianId
@@ -517,6 +539,9 @@ export const PENCAPAIAN: Pencapaian[] = [
   { id: 'akrab', kelompok: 'Naik kelas', judul: 'Kayak keluarga', teks: `Akrab dengan 8 orang di album`, ukur: 'akrab', n: 8, hadiah: 100_000 },
   { id: 'hafal', kelompok: 'Naik kelas', judul: 'Hafal semua', teks: 'Kenal semua orang di album', ukur: 'album', n: KENALAN.length, hadiah: 200_000 },
   { id: 'estetik', kelompok: 'Naik kelas', judul: 'Warung estetik', teks: 'Beli 8 hiasan', ukur: 'hiasan', n: 8, hadiah: 100_000 },
+  { id: 'sahabat', kelompok: 'Naik kelas', judul: 'Pendengar yang baik', teks: 'Ikuti cerita satu langganan sampai tamat', ukur: 'cerita', n: 1, hadiah: 100_000 },
+  { id: 'keluarga', kelompok: 'Naik kelas', judul: 'Rumah kedua', teks: 'Ikuti cerita 6 langganan sampai tamat', ukur: 'cerita', n: 6, hadiah: 500_000 },
+  { id: 'juara', kelompok: 'Naik kelas', judul: 'Juara kota', teks: 'Menangkan 3 babak Lomba Kuliner Kota', ukur: 'lomba', n: 3, hadiah: 1_000_000 },
 ]
 
 export type SlotHias = 'atap' | 'lampu' | 'kursi' | 'lantai' | 'baju'
@@ -548,6 +573,7 @@ export const HIASAN: Hiasan[] = [
   { id: 'atap-daun', slot: 'atap', nama: 'Hijau kuning', harga: 60_000, warna: ['#1e6b3c', '#c98f1c'] },
   { id: 'atap-manis', slot: 'atap', nama: 'Pink ungu', harga: 90_000, warna: ['#c2457e', '#5b3a9c'] },
   { id: 'atap-emas', slot: 'atap', nama: 'Hitam emas', harga: 0, warna: ['#1a1a20', '#b8892b'], dari: 'juragan' },
+  { id: 'atap-juara', slot: 'atap', nama: 'Ungu juara', harga: 0, warna: ['#4a1f6b', '#c9952c'], dari: 'juara' },
 
   { id: 'lampu-pasar', slot: 'lampu', nama: 'Pasar malam', harga: 0, warna: ['#ff9a1f', '#ff1f4a', '#12b4ff', '#35ff2a'] },
   { id: 'lampu-hangat', slot: 'lampu', nama: 'Putih hangat', harga: 50_000, warna: ['#ffbf73'] },
@@ -569,6 +595,7 @@ export const HIASAN: Hiasan[] = [
   { id: 'baju-koki', slot: 'baju', nama: 'Koki hitam', harga: 90_000, warna: ['#23252e', '#c2262e', '#f4efe2'] },
   { id: 'baju-pantai', slot: 'baju', nama: 'Liburan', harga: 75_000, warna: ['#18a5a0', '#ffd35c', '#ff7a4a'] },
   { id: 'baju-emas', slot: 'baju', nama: 'Juragan emas', harga: 0, warna: ['#d9a42b', '#5b1f6e', '#ffd35c'], dari: 'legenda' },
+  { id: 'baju-kenangan', slot: 'baju', nama: 'Celemek Bu Sri', harga: 0, warna: ['#f2ead8', '#9c3f5c', '#e9b44c'], dari: 'keluarga' },
 
   { id: 'tanaman', slot: 'pajangan', nama: 'Pot tanaman', harga: 45_000, warna: ['#2f7a3b', '#b5562b'] },
   { id: 'lampion', slot: 'pajangan', nama: 'Lampion', harga: 70_000, warna: ['#d8261c', '#ffc02a'] },

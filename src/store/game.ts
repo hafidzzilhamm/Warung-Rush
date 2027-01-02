@@ -1,10 +1,12 @@
 import { create } from 'zustand'
-import { LOKASI, UPGRADE, type Hiasan, type KejutanId, type LokasiId, type MenuId, type SifatId, type SuasanaId, type UpgradeId } from '../config'
+import { LOKASI, LOMBA, UPGRADE, type Hiasan, type KejutanId, type LokasiId, type MenuId, type SifatId, type SuasanaId, type UpgradeId } from '../config'
 import { lepasSemua } from '../game/masukan'
 import { KURSI, MEJA, MEJA_MAKAN, rintanganPajangan } from '../game/peta'
 import { setoranCabang, warungBelumMentok } from '../game/hari'
 import { buatSim, capaian, ID_OJEK, kosongkanNampan, type Kejadian, type Karyawan, type Pelanggan, type Sim, type StatusPelanggan } from '../game/sim'
 import { hasilSim, infoHiasan, pasangHiasan, periksaPencapaian, punyaHiasan, tercapai } from '../game/koleksi'
+import { bacaBab, ceritaMalam, majukanAcara } from '../game/cerita'
+import { babakLomba, poinKamu, type Lomba, syaratLomba } from '../game/lomba'
 import { bawaan, berikutnya, syaratRuko, type Tingkat } from '../game/upgrade'
 import { useSetelan } from './setelan'
 import { muat, simpan, SIMPANAN_BARU, type Rekap, type Simpanan } from './simpan'
@@ -26,6 +28,8 @@ export interface TampilTarget {
   uang: boolean
   hadiah: number
   beres: boolean
+  acara: boolean
+  menu?: MenuId
 }
 
 export interface Sajian {
@@ -35,11 +39,21 @@ export interface Sajian {
   skala: number
 }
 
-/** menu: layar judul, warungnya jalan sendiri di belakang. main: warung buka. rekap: hasil hari yang baru selesai. toko: belanja sebelum buka. */
 /** Layar koleksi yang dibuka dari menu utama atau dari persiapan. */
 export type Buku = 'pencapaian' | 'album' | 'hias'
 
-export type Layar = 'menu' | 'main' | 'rekap' | 'toko'
+/**
+ * menu: layar judul, warungnya jalan sendiri di belakang. main: warung buka. rekap: hasil hari yang baru selesai.
+ * tamat: baru jadi juara kota. cerita: obrolan langganan. toko: belanja sebelum buka.
+ */
+export type Layar = 'menu' | 'main' | 'rekap' | 'tamat' | 'cerita' | 'toko'
+
+export interface BacaCerita {
+  id: string
+  bab: number
+  /** Dibaca lagi dari album, jadi baliknya ke situ. */
+  ulang: boolean
+}
 
 interface GameState {
   layar: Layar
@@ -48,6 +62,11 @@ interface GameState {
   /** Cara main sedang dibuka. 'mulai': dibuka otomatis sebelum hari pertama. */
   cara: 'tutup' | 'baca' | 'mulai'
   buku: Buku | null
+  cerita: BacaCerita | null
+  /** Siapa saja yang mampir di hari yang baru tutup. */
+  hadir: string[]
+  /** Papan poin di hari lomba. */
+  lomba: { nama: string; lawan: string; poin: number; poinLawan: number; /** Poin akhir lawannya. */ target: number } | null
   /** Jenis hiasan yang sedang dilihat, dan hiasan yang dicoba sebelum dibeli. */
   slotHias: Hiasan['slot']
   coba: string | null
@@ -91,7 +110,7 @@ interface GameState {
 
 // Simpanan lama langsung dapat pencapaian yang syaratnya sudah lewat.
 const awal = periksaPencapaian(muat())
-const simBaru = (s: Simpanan) => buatSim(Date.now() % 100000, { ...s, pajangan: rintanganPajangan(s.hias.pajangan, Boolean(s.upgrade.ruko)) })
+const simBaru = (s: Simpanan, babak?: Lomba) => buatSim(Date.now() % 100000, { ...s, babak, pajangan: rintanganPajangan(s.hias.pajangan, Boolean(s.upgrade.ruko)) })
 /** Warung lengkap yang dijalankan karyawan, dipakai sebagai latar layar judul. */
 const simLatar = ({ hari, lokasi, upgrade }: Simpanan) =>
   buatSim(Date.now() % 100000, { hari, lokasi, bintang: 5, tenang: true, upgrade: { ...Object.fromEntries(UPGRADE.map((u) => [u.id, u.id === 'promosi' ? 2 : u.tingkat.length])), ruko: upgrade.ruko ?? 0 } })
@@ -104,6 +123,9 @@ export const useGame = create<GameState>((set) => ({
   tokoTerbuka: false,
   cara: 'tutup',
   buku: null,
+  cerita: null,
+  hadir: [],
+  lomba: null,
   slotHias: 'atap',
   coba: null,
   sorot: null,
@@ -153,18 +175,23 @@ export function tutupHari() {
   const { jualan, tip, kembalian, dilayani, kabur, ojek, bonus, biaya } = sim.catatan
   const { simpanan: lama, upgrade, belanja } = useGame.getState()
   const setoran = Object.entries(lama.cabang).reduce((a, [l, t]) => a + setoranCabang(t, l as LokasiId), 0)
-  const penghasilan = jualan + ojek + tip + bonus + setoran - kembalian - biaya
-  const uang = sim.uang + setoran
+  const poin = poinKamu(sim.catatan)
+  // Seri tetap menang: kamu tuan rumahnya.
+  const menang = sim.lomba !== null && poin >= sim.lomba.poin
+  const lomba = sim.lomba ? { nama: sim.lomba.nama, lawan: sim.lomba.lawan, poin, poinLawan: sim.lomba.poin, menang, hadiah: menang ? sim.lomba.hadiah : 0 } : undefined
+  const penghasilan = jualan + ojek + tip + bonus + setoran + (lomba?.hadiah ?? 0) - kembalian - biaya
+  const uang = sim.uang + setoran + (lomba?.hadiah ?? 0)
+  const acara = majukanAcara(lama.acara, sim.catatan.terjual, sim.target.some((t) => t.acara && t.beres))
   // Hadiah pencapaian sejak kemarin ikut masuk buku kas hari ini.
-  const cek = periksaPencapaian({ ...lama, ...hasilSim(lama, sim), uang, upgrade })
+  const cek = periksaPencapaian({ ...lama, ...hasilSim(lama, sim), uang, upgrade, acara, lomba: lama.lomba + Number(menang) })
   const rekap: Rekap = {
-    ojek, bonus, biaya, setoran, hadiah: cek.hadiah, pencapaian: cek.pencapaian.filter((p) => !lama.pencapaian.includes(p)), suasana: sim.suasana, target: sim.target.map((t) => ({ teks: t.teks, beres: t.beres })),
-    hari: sim.hari, jualan, tip, kembalian, penghasilan: penghasilan + cek.hadiah, belanja, dilayani, kabur, bintang: sim.bintang,
+    ojek, bonus, biaya, setoran, hadiah: cek.hadiah, pencapaian: cek.pencapaian.filter((p) => !lama.pencapaian.includes(p)), suasana: sim.suasana, target: sim.target.filter((t) => !t.acara || t.beres).map((t) => ({ teks: t.teks, beres: t.beres })),
+    lomba, hari: sim.hari, jualan, tip, kembalian, penghasilan: penghasilan + cek.hadiah, belanja, dilayani, kabur, bintang: sim.bintang,
   }
   catat({ ...cek, hadiah: 0, hari: sim.hari + 1, bintang: sim.bintang, belanja: 0, riwayat: [...lama.riwayat, rekap] })
   // Jempolnya mungkin masih menempel waktu layarnya berganti.
   lepasSemua()
-  useGame.setState({ layar: 'rekap', tokoTerbuka: false })
+  useGame.setState({ layar: 'rekap', tokoTerbuka: false, hadir: Object.keys(sim.catatan.tamu) })
 }
 
 export function bukaSetelan(terbuka: boolean) {
@@ -172,7 +199,27 @@ export function bukaSetelan(terbuka: boolean) {
   useSetelan.setState({ terbuka })
 }
 
-export const bukaToko = () => useGame.setState({ layar: 'toko' })
+/** Sesudah rekap: layar juara kalau baru menang final, lalu obrolan kalau ada yang mau cerita, baru persiapan besok. */
+export function lanjutMalam() {
+  const { layar, simpanan: s, hadir } = useGame.getState()
+  if (layar === 'rekap' && s.lomba === LOMBA.babak.length && s.riwayat.at(-1)?.lomba?.menang) return useGame.setState({ layar: 'tamat' })
+  const c = ceritaMalam(s, hadir)
+  useGame.setState(c ? { layar: 'cerita', cerita: { ...c, ulang: false }, hadir: [] } : { layar: 'toko', cerita: null, hadir: [] })
+}
+
+/** Obrolannya selesai dibaca. */
+export function selesaiCerita() {
+  const { cerita, simpanan } = useGame.getState()
+  useGame.setState({ cerita: null })
+  if (!cerita || cerita.ulang) return
+  catat(bacaBab(simpanan, cerita.id, cerita.bab))
+  lanjutMalam()
+}
+
+export const bacaLagi = (id: string, bab: number) => useGame.setState({ cerita: { id, bab, ulang: true } })
+
+/** Lihat lagi layar juaranya dari persiapan. */
+export const bukaTamat = () => useGame.setState({ layar: 'tamat', hadir: [] })
 
 export function bukaTokoHariIni(tokoTerbuka: boolean) {
   lepasSemua()
@@ -248,11 +295,26 @@ export function tutupCara() {
   if (mulai) mulaiMain()
 }
 
-export function bukaWarung() {
+export function bukaWarung(babak?: Lomba) {
   const { simpanan } = useGame.getState()
-  gantiSim(simBaru(simpanan))
+  gantiSim(simBaru(simpanan, babak))
   // Belanja sebelumnya di tengah hari yang ditinggal ikut batal.
   useGame.setState({ layar: 'main', tokoTerbuka: false, upgrade: simpanan.upgrade, belanja: simpanan.belanja })
+}
+
+/** Buka warung di tempat lombanya, dengan poin lawan berjalan. */
+export function ikutLomba() {
+  const { layar, simpanan } = useGame.getState()
+  if (layar !== 'toko' || !syaratLomba(simpanan).boleh) return
+  const babak = babakLomba(simpanan.lomba, simpanan.lokasi)
+  pindahLokasi(babak.lokasi)
+  bukaWarung(babak)
+}
+
+/** Ganti semua progres dengan isi kode simpanan, lalu balik ke layar judul. */
+export function pulihkan(s: Simpanan) {
+  catat(s)
+  keMenu()
 }
 
 export function mulaiDariAwal() {
@@ -320,7 +382,8 @@ export function sinkron() {
     lokasi: sim.lokasi,
     suasana: sim.suasana,
     ruko: sim.stat.ruko,
-    target: sim.target.map((t) => ({ teks: t.teks, n: t.n, kini: t.beres ? t.n : Math.min(t.n, capaian(sim, t)), uang: Boolean(t.uang), hadiah: t.hadiah, beres: t.beres })),
+    target: sim.target.map((t) => ({ teks: t.teks, n: t.n, kini: t.beres ? t.n : Math.min(t.n, capaian(sim, t)), uang: Boolean(t.uang), hadiah: t.hadiah, beres: t.beres, acara: Boolean(t.acara), menu: t.menu })),
+    lomba: sim.lomba && { nama: sim.lomba.nama, lawan: sim.lomba.lawan, poin: poinKamu(sim.catatan), poinLawan: sim.lomba.kini, target: sim.lomba.poin },
     kejutan: kejutan?.jenis ?? null,
     ojek: ojek?.fase === 'tunggu' ? { id: ID_OJEK, tampang: 'ojek', sifat: 'biasa', status: 'menunggu', meja: -1, pesanan: ojek.pesanan.map((o) => ({ ...o })) } : null,
     adaOjek: ojek !== null,

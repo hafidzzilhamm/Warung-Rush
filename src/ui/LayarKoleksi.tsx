@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
 import { AKRAB, KENALAN, PENCAPAIAN, type Kenalan, type Pencapaian } from '../config'
+import { infoCerita, SYARAT_BAB } from '../game/cerita'
 import { ukur } from '../game/koleksi'
 import { infoMenu } from '../game/sim'
-import { bukaBuku, useGame, type Buku } from '../store/game'
+import { bacaLagi, bukaBuku, useGame, type Buku } from '../store/game'
 import { Lembar } from './Lembar'
 import { rupiah } from './rupiah'
 
@@ -70,6 +71,33 @@ function DaftarPencapaian() {
   ))
 }
 
+/** Bab yang sudah dibaca bisa dibuka lagi. */
+function DaftarBab({ id, n }: { id: string; n: number }) {
+  const baca = useGame((s) => s.simpanan.cerita[id] ?? 0)
+  const acara = useGame((s) => (s.simpanan.acara?.dari === id ? s.simpanan.acara : null))
+  const bab = infoCerita(id)?.bab
+  if (!bab) return null
+  const syarat = SYARAT_BAB[baca]
+  return (
+    <div className="mt-1.5 border-t-2 border-malam/15 pt-1.5">
+      {baca > 0 && (
+        <ul className="grid gap-1.5">
+          {bab.slice(0, baca).map((b, i) => (
+            <li key={b.judul}>
+              <button type="button" onClick={() => bacaLagi(id, i)} className="min-h-11 w-full rounded-xl bg-[#7a3a08] px-3 py-1.5 text-left text-base leading-5 font-bold text-krem">
+                Bab {i + 1}: {b.judul}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-1 text-base leading-5 font-semibold">
+        {baca >= bab.length ? 'Ceritanya sudah tamat.' : acara ? `Bereskan dulu ${acara.acara}, baru ${acara.sudah} dari ${acara.n}.` : n < syarat! ? `Bab ${baca + 1} terbuka di kunjungan ke-${syarat}, sekarang baru ${n}.` : `Ada yang mau diceritakan. Tunggu waktu mampir lagi.`}
+      </p>
+    </div>
+  )
+}
+
 function SatuKenalan({ k }: { k: Kenalan }) {
   const n = useGame((s) => s.simpanan.album[k.id] ?? 0)
   const foto = useGame((s) => s.potret[k.id])
@@ -92,8 +120,9 @@ function SatuKenalan({ k }: { k: Kenalan }) {
             {n >= AKRAB ? (
               <p className="mt-1 border-t-2 border-malam/15 pt-1 text-base leading-5 font-semibold text-[#7a3a08]">{k.cerita}</p>
             ) : (
-              <p className="text-base leading-5 font-bold text-[#14693a]">Ketemu {n} dari {AKRAB} kali buat buka ceritanya</p>
+              <p className="text-base leading-5 font-bold text-[#14693a]">Ketemu {n} dari {AKRAB} kali buat kenal dekat</p>
             )}
+            <DaftarBab id={k.id} n={n} />
           </>
         ) : (
           <p className="text-base leading-5">{k.id === 'ojek' ? 'Daftar ojek online dulu di toko.' : k.id === 'kucing' ? 'Usir dia waktu datang.' : k.id === 'pengamen' ? 'Sawer dia waktu datang.' : 'Layani sampai selesai makan.'}</p>

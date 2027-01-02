@@ -103,7 +103,7 @@ export function Jalan() {
       {lokasi === 'stasiun' && <Stasiun />}
       <Sekring />
       {suasana === 'nobar' && <TvNobar />}
-      {suasana === 'festival' && <Umbul />}
+      {(suasana === 'festival' || suasana === 'lomba') && <Umbul />}
     </>
   )
 }

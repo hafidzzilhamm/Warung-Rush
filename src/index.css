@@ -197,3 +197,30 @@ button {
     opacity: 0;
   }
 }
+
+.kertas {
+  position: absolute;
+  top: -16px;
+  width: 9px;
+  height: 14px;
+  border-radius: 2px;
+  animation: kertas 5s linear infinite;
+}
+
+@keyframes kertas {
+  from {
+    transform: translate(0, 0) rotate(0) rotateX(0);
+  }
+  50% {
+    transform: translate(26px, 55cqh) rotate(200deg) rotateX(360deg);
+  }
+  to {
+    transform: translate(-10px, 110cqh) rotate(400deg) rotateX(720deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kertas {
+    display: none;
+  }
+}

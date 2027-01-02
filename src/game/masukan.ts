@@ -30,6 +30,7 @@ const GERAK = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLef
 
 export function pasangKeyboard() {
   const turun = (e: KeyboardEvent) => {
+    if (e.target instanceof HTMLTextAreaElement) return
     // Biarkan Enter dan spasi bekerja normal di tombol yang sedang difokuskan.
     if (e.target instanceof HTMLButtonElement && (e.code === 'Space' || e.code === 'Enter')) return
     if (AKSI.has(e.code) || GERAK.includes(e.code)) e.preventDefault()

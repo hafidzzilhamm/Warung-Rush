@@ -3,7 +3,8 @@ import { createRng, type Rng } from '../lib/rng'
 import { buatPeta, cariJalan, tabrakan, type Peta } from './navigasi'
 import { adaOjek, bobotMenu, buatTarget, mejaDipakai, suasanaHari, type Target } from './hari'
 import { ANTREAN, batasPemain, GAS, KASIR, KURSI, MEJA, MEJA_MAKAN, PARKIR_OJEK, pintuDunia, POS_KOKI, POS_PELAYAN, POSISI_GAS, POSISI_KASIR, POSISI_KUCING, POSISI_OJEK, POSISI_PENGAMEN, POSISI_SEKRING, RINTANGAN_RUKO, rintanganMeja, rintanganTetap, SEKRING, STASIUN, X_UJUNG_TOKO, Z_KOKI, Z_MASAK, DAPUR, type Kotak, type Titik2 } from './peta'
-
+import { targetAcara, type Pesanan } from './cerita'
+import { poinKamu, poinLawan, type Lomba } from './lomba'
 import { hitungStat, type Stat, type Tingkat } from './upgrade'
 
 /** Logika permainan murni: tidak tahu apa-apa soal React, three.js, atau DOM. */
@@ -153,6 +154,8 @@ export type Kejadian =
   | { jenis: 'kejutan'; kejutan: KejutanId; beres: boolean }
   | { jenis: 'ulasan'; bagus: boolean; pos: Titik2 }
   | { jenis: 'target'; teks: string; jumlah: number }
+  /** Susul-susulan poin dengan lawan. */
+  | { jenis: 'lomba'; unggul: boolean; lawan: string }
 
 export interface Masukan {
   /** Arah jalan di dunia, panjang 0..1. */
@@ -176,6 +179,8 @@ export interface Sim {
   suasana: SuasanaId
   lokasi: LokasiId
   target: (Target & { beres: boolean })[]
+  /** Terisi kalau hari ini hari lomba. `kini`: poin lawan sekarang. */
+  lomba: (Lomba & { kini: number; unggul: boolean | null }) | null
   kejutan: Kejutan | null
   jadwalKejutan: { waktu: number; jenis: KejutanId }[]
   ojek: Ojek | null
@@ -219,6 +224,10 @@ export interface Awal {
   suasana?: SuasanaId
   /** Tanpa kejadian dadakan, ojek, dan target. Dipakai latar menu. */
   tenang?: boolean
+  /** Hari ini ikut lomba babak ini. */
+  babak?: Lomba
+  /** Pesanan dari cerita langganan, ikut jadi target. */
+  acara?: Pesanan | null
   /** Pajangan di lantai yang tidak bisa ditembus. */
   pajangan?: Kotak[]
 }
@@ -238,7 +247,7 @@ export function buatSim(seed: number, awal: Awal = {}): Sim {
   const lokasi = awal.lokasi ?? 'tenda'
   const stat = hitungStat(awal.upgrade ?? {}, lokasi)
   const hari = awal.hari ?? 1
-  const suasana = awal.suasana ?? suasanaHari(hari)
+  const suasana = awal.suasana ?? (awal.babak ? 'lomba' : suasanaHari(hari))
   const bintang = awal.bintang ?? BINTANG.awal
   const dipakai = mejaDipakai(stat, suasana)
   const orang = (id: string, peran: Karyawan['peran'], rumah: Titik2, laju: number): Karyawan => ({ id, peran, pos: { ...rumah }, arah: Math.PI, jalur: [], laju, jalan: false, nampan: [], tugas: null, klaim: [], mengantar: false, proses: 0, rumah })
@@ -254,7 +263,9 @@ export function buatSim(seed: number, awal: Awal = {}): Sim {
     stat,
     suasana,
     lokasi,
-    target: awal.tenang ? [] : buatTarget(hari, stat, bintang, suasana, lokasi).map((t) => ({ ...t, beres: false })),
+    // Di hari lomba tidak ada target, yang dikejar cuma poin.
+    target: awal.tenang || awal.babak ? [] : [...buatTarget(hari, stat, bintang, suasana, lokasi), ...(awal.acara ? [targetAcara(awal.acara)] : [])].map((t) => ({ ...t, beres: false })),
+    lomba: awal.babak ? { ...awal.babak, kini: 0, unggul: null } : null,
     kejutan: null,
     jadwalKejutan: awal.tenang ? [] : buatJadwal(createRng(seed + 31), hari, stat),
     ojek: null,
@@ -769,7 +780,7 @@ export function capaian(s: Sim, t: Target) {
   const c = s.catatan
   switch (t.jenis) {
     case 'jual':
-      return c.terjual[t.menu!] ?? 0
+      return (c.terjual[t.menu!] ?? 0) + (t.sudah ?? 0)
     case 'layani':
       return c.dilayani
     case 'cepat':
@@ -795,6 +806,22 @@ function periksaTarget(s: Sim) {
     s.kejadian.push({ jenis: 'target', teks: t.teks, jumlah: t.hadiah })
     s.versi++
   }
+}
+
+/** Poin lawan naik sendiri. Susul-menyusul dikabarkan kalau bedanya sudah kelihatan. */
+function majukanLomba(s: Sim) {
+  const l = s.lomba
+  if (!l) return
+  const kini = poinLawan(l.poin, s.waktu)
+  if (kini !== l.kini) {
+    l.kini = kini
+    s.versi++
+  }
+  const beda = poinKamu(s.catatan) - kini
+  if (Math.abs(beda) < 15 || beda > 0 === l.unggul) return
+  // Yang pertama tidak usah dikabarkan, belum ada yang disusul.
+  if (l.unggul !== null) s.kejadian.push({ jenis: 'lomba', unggul: beda > 0, lawan: l.lawan })
+  l.unggul = beda > 0
 }
 
 function kerjakan(s: Sim, a: Aksi) {
@@ -1161,4 +1188,5 @@ export function langkah(s: Sim, dt: number, masukan: Masukan) {
     s.versi++
   }
   periksaTarget(s)
+  majukanLomba(s)
 }

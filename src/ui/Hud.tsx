@@ -6,6 +6,7 @@ import { ID_OJEK, infoMenu, type Kejadian } from '../game/sim'
 import { buangIsiNampan, dengarKejadian, dunia, useGame, type TampilPelanggan } from '../store/game'
 import { useSetelan } from '../store/setelan'
 import { TargetHud } from './DaftarTarget'
+import { PapanLomba } from './Lomba'
 import { rupiah } from './rupiah'
 import { TombolSetelan } from './TombolSetelan'
 import { TombolToko } from './TombolToko'
@@ -340,6 +341,8 @@ function isiKabar(k: Kejadian): [string, NadaKabar] | null {
       return k.beres ? null : [KABAR_KEJUTAN[k.kejutan], k.kejutan === 'pengamen' ? 'info' : 'awas']
     case 'target':
       return [`Target beres! ${k.teks} +${rupiah(k.jumlah)}`, 'senang']
+    case 'lomba':
+      return k.unggul ? [`Kamu menyalip ${k.lawan}!`, 'senang'] : [`${k.lawan} menyalip kamu!`, 'awas']
     case 'pencapaian':
       return [`Pencapaian terbuka: ${k.judul}`, 'senang']
     case 'kereta':
@@ -390,7 +393,10 @@ function Pengumuman() {
   const hari = useGame((s) => s.hari)
   const suasana = SUASANA[useGame((s) => s.suasana)]
   const [kabar, setKabar] = useState<{ id: number; judul: string; isi: string } | null>(null)
-  useEffect(() => setKabar({ id: nomorTeks++, judul: hari > 1 ? suasana.nama : `Hari ${hari}`, isi: suasana.kabar }), [hari, suasana])
+  useEffect(() => {
+    const { lomba } = dunia.sim
+    setKabar({ id: nomorTeks++, judul: lomba ? lomba.nama : hari > 1 ? suasana.nama : `Hari ${hari}`, isi: lomba ? `Kalahkan ${lomba.lawan}!` : suasana.kabar })
+  }, [hari, suasana])
   useEffect(() => dengarKejadian((k) => (k.jenis === 'puncak' || k.jenis === 'tutup') && setKabar({ id: nomorTeks++, judul: KABAR[k.jenis][0], isi: KABAR[k.jenis][1] })), [])
   if (!kabar) return null
   return (
@@ -454,6 +460,7 @@ export function Hud() {
         <div className="mt-2 flex gap-2">
           <DaftarPesanan daftar={menunggu} />
           <TargetHud />
+          <PapanLomba />
         </div>
         <KabarKecil />
       </header>

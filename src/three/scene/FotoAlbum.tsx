@@ -4,12 +4,12 @@ import { KENALAN } from '../../config'
 import { useGame } from '../../store/game'
 import { studioAlbum } from '../potret'
 
-/** Memotret semua orang di album, sekali saja waktu albumnya pertama dibuka. */
-export function FotoAlbum() {
+/** Memotret semua orang di album, atau satu orang saja, sekali waktu pertama dibutuhkan. */
+export function FotoAlbum({ hanya }: { hanya?: string }) {
   const gl = useThree((s) => s.gl)
   const scene = useThree((s) => s.scene)
   useEffect(() => {
-    const antre = KENALAN.map((k) => k.id).filter((id) => !useGame.getState().potret[id])
+    const antre = (hanya ? [hanya] : KENALAN.map((k) => k.id)).filter((id) => !useGame.getState().potret[id])
     if (!antre.length) return
     const studio = studioAlbum(gl, scene.environment)
     let raf = 0
@@ -25,6 +25,6 @@ export function FotoAlbum() {
       cancelAnimationFrame(raf)
       studio.tutup()
     }
-  }, [gl, scene])
+  }, [gl, scene, hanya])
   return null
 }
